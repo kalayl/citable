@@ -12,17 +12,21 @@ import { auditSitemap } from "./auditors/sitemap";
 import { auditCanonicals } from "./auditors/canonicals";
 import { auditOgCards } from "./auditors/og-cards";
 import { auditInternalLinks } from "./auditors/internal-links";
+import { auditAiVisibility } from "./auditors/ai-visibility";
+import { auditContentGaps } from "./auditors/content-gaps";
 
 const WEIGHTS: Record<string, number> = {
-  "llms-txt": 0.15,
-  "json-ld": 0.15,
-  robots: 0.1,
-  extractability: 0.15,
-  sitemap: 0.1,
-  canonicals: 0.1,
-  "og-cards": 0.1,
-  "llms-full": 0.05,
-  "internal-links": 0.1,
+  "llms-txt": 0.12,
+  "json-ld": 0.12,
+  robots: 0.08,
+  extractability: 0.12,
+  sitemap: 0.08,
+  canonicals: 0.08,
+  "og-cards": 0.08,
+  "llms-full": 0.04,
+  "internal-links": 0.08,
+  "ai-visibility": 0.12,
+  "content-gaps": 0.08,
 };
 
 const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
@@ -191,6 +195,8 @@ export async function runAudit(inputUrl: string): Promise<AuditResult> {
       auditCanonicals(ctx),
       auditOgCards(ctx),
       auditInternalLinks(ctx),
+      auditAiVisibility(ctx),
+      auditContentGaps(ctx),
     ]);
 
     const overallScore = Math.round(
@@ -228,6 +234,25 @@ export async function runAudit(inputUrl: string): Promise<AuditResult> {
     };
     cache.set(norm.domain, { result, at: Date.now() });
     await setDbCachedAudit(norm.domain, result);
+
+    // Write snapshot for history tracking
+    try {
+      const db = getDb();
+      if (db) {
+        const { auditSnapshots } = await import("@/db/schema");
+        await db.insert(auditSnapshots).values({
+          domain: norm.domain,
+          overallScore: result.overallScore,
+          categoryScores: Object.fromEntries(
+            result.categories.map((c) => [c.key, c.score])
+          ),
+          result,
+        });
+      }
+    } catch (err) {
+      console.error("[audit] Snapshot write failed:", err);
+    }
+
     return result;
   })();
 

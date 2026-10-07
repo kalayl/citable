@@ -298,6 +298,7 @@ export async function POST(req: NextRequest) {
     });
   } catch (e) {
     const message = e instanceof Error ? e.message : "Fix failed";
+    console.error("[fix] Error:", message);
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

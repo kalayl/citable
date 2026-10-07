@@ -58,6 +58,52 @@ function SeverityBadge({ s }: { s: Severity }) {
 }
 
 type Repo = { fullName: string; url: string };
+type HistoryPoint = { overallScore: number; createdAt: string };
+
+function TrendSparkline({ points }: { points: HistoryPoint[] }) {
+  const scores = points.map((p) => p.overallScore);
+  const min = Math.min(...scores);
+  const max = Math.max(...scores);
+  const range = max - min || 1;
+  const w = 300;
+  const h = 40;
+  const step = points.length > 1 ? w / (points.length - 1) : w;
+  const path = points
+    .map((p, i) => {
+      const x = i * step;
+      const y = h - 4 - ((p.overallScore - min) / range) * (h - 8);
+      return `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(" ");
+  const delta = points[points.length - 1].overallScore - points[0].overallScore;
+  return (
+    <div className="mt-4 rounded-2xl border border-gray-200 bg-gray-50/60 px-4 py-3">
+      <div className="flex items-center gap-3">
+        <p className="font-mono text-xs uppercase tracking-wider text-gray-500">
+          Score history
+        </p>
+        <span
+          className={`font-mono text-xs font-semibold ${
+            delta > 0 ? "text-emerald-600" : delta < 0 ? "text-red-600" : "text-gray-400"
+          }`}
+        >
+          {delta > 0 ? "▲" : delta < 0 ? "▼" : ""}{" "}
+          {delta > 0 ? "+" : ""}
+          {delta}
+        </span>
+      </div>
+      <svg
+        viewBox={`0 0 ${w} ${h}`}
+        preserveAspectRatio="none"
+        className="mt-2 h-10 w-full"
+        role="img"
+        aria-label="Score trend over time"
+      >
+        <path d={path} fill="none" stroke="var(--color-accent-500, #6366f1)" strokeWidth="2" />
+      </svg>
+    </div>
+  );
+}
 type FixState =
   | { status: "idle" }
   | { status: "loading" }
@@ -219,6 +265,22 @@ export default function ReportView({ domain }: { domain: string }) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [github, setGithub] = useState<{ connected: boolean; repos: Repo[] } | null>(null);
+  const [history, setHistory] = useState<HistoryPoint[] | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/audit/${encodeURIComponent(domain)}/history?limit=12`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((d: HistoryPoint[]) => {
+        if (!cancelled) setHistory(Array.isArray(d) ? d : []);
+      })
+      .catch(() => {
+        if (!cancelled) setHistory([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [domain]);
 
   useEffect(() => {
     if (!audit) return;
@@ -324,6 +386,11 @@ export default function ReportView({ domain }: { domain: string }) {
           ))}
         </div>
       </div>
+
+      {/* Score history trend */}
+      {history && history.length >= 2 && (
+        <TrendSparkline points={[...history].reverse()} />
+      )}
 
       {/* Top fixes */}
       {audit.topFixes.length > 0 && (

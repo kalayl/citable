@@ -17,7 +17,7 @@ export default function Page() {
   return (
     <CheckShell
       slug="extractability"
-      annotation="check no. 5 of 9"
+      annotation="check no. 5 of 11"
       h1="Content extractability: will an AI engine actually cite your pages?"
     >
       <Tldr>

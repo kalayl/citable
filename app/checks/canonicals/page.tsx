@@ -17,7 +17,7 @@ export default function Page() {
   return (
     <CheckShell
       slug="canonicals"
-      annotation="check no. 7 of 9"
+      annotation="check no. 7 of 11"
       h1="Canonical coverage: is duplicate content splitting your citations?"
     >
       <Tldr>

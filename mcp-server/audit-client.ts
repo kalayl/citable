@@ -21,6 +21,8 @@ export const CATEGORY_KEYS = [
   "canonicals",
   "og-cards",
   "internal-links",
+  "ai-visibility",
+  "content-gaps",
 ] as const;
 
 export type CategoryKey = (typeof CATEGORY_KEYS)[number];
@@ -238,6 +240,69 @@ async function fallbackCategory(
       } else pass(`${internal.length} internal links on homepage`);
       break;
     }
+    case "ai-visibility": {
+      const titleM = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+      const brand = new URL(baseUrl).hostname.split(".")[0];
+      if (titleM && titleM[1].toLowerCase().includes(brand)) {
+        pass(`Brand "${brand}" found in homepage title`);
+      } else {
+        issues.push({
+          severity: "warning",
+          message: `Brand name "${brand}" not found in homepage title`,
+          fix: "Include your brand name in <title> tags - AI systems use titles to attribute citations.",
+        });
+      }
+      const orgSchema = matchAll(
+        /<script[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
+        html
+      ).map((m) => m[1]);
+      const hasOrg = orgSchema.some((b) => {
+        try {
+          const p = JSON.parse(b.trim());
+          const nodes = Array.isArray(p) ? p : p["@graph"] || [p];
+          return nodes.some((n: any) => n && n["@type"] === "Organization" && n.name);
+        } catch {
+          return false;
+        }
+      });
+      if (hasOrg) {
+        pass("Organization schema with name found");
+      } else {
+        issues.push({
+          severity: "critical",
+          message: "No Organization JSON-LD with name property on homepage",
+          fix: "Add Organization JSON-LD with brand name, logo URL, and sameAs social links so AI systems can identify your brand.",
+        });
+      }
+      break;
+    }
+    case "content-gaps": {
+      const text = stripTags(html);
+      const words = text.split(/\s+/).filter(Boolean).length;
+      if (words < 300) {
+        issues.push({
+          severity: "critical",
+          message: `Homepage has only ~${words} words of static content`,
+          fix: "Add 600+ words of homepage content describing what you do - AI crawlers need text to cite.",
+        });
+      } else if (words < 500) {
+        issues.push({
+          severity: "warning",
+          message: `Homepage has ~${words} words - could be deeper`,
+          fix: "Expand homepage content to 600+ words with clear value propositions.",
+        });
+      } else pass(`Homepage has ~${words} words`);
+      const hasMeta = /<meta\s+[^>]*name\s*=\s*["']description["']/i.test(html);
+      if (hasMeta) pass("Meta description present");
+      else {
+        issues.push({
+          severity: "warning",
+          message: "No meta description on homepage",
+          fix: "Write a unique meta description including your brand name.",
+        });
+      }
+      break;
+    }
   }
 
   const names: Record<CategoryKey, string> = {
@@ -250,6 +315,8 @@ async function fallbackCategory(
     canonicals: "Canonical URLs",
     "og-cards": "Open Graph cards",
     "internal-links": "Internal linking",
+    "ai-visibility": "AI visibility",
+    "content-gaps": "Content gaps",
   };
 
   const topFixes = issues

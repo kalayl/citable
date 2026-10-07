@@ -17,7 +17,7 @@ export default function Page() {
   return (
     <CheckShell
       slug="internal-links"
-      annotation="check no. 9 of 9"
+      annotation="check no. 9 of 11"
       h1="Internal linking: can crawlers reach your key pages within two clicks?"
     >
       <Tldr>

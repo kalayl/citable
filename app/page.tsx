@@ -81,11 +81,19 @@ export default function Home() {
             <span className="text-accent-600">to AI search.</span>
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-gray-500">
-            LLMScore audits 9 ways AI search engines misread your site, ranks
+            LLMScore audits 11 ways AI search engines misread your site, ranks
             the fixes by impact, and opens the GitHub PRs for you.
           </p>
           <div className="mx-auto mt-9 max-w-xl">
             <AuditWidget />
+            <p className="mt-3 text-center">
+              <Link
+                href="/compare"
+                className="font-hand text-sm text-accent-600 underline decoration-accent-100 underline-offset-4 transition hover:text-accent-700"
+              >
+                Compare with a competitor →
+              </Link>
+            </p>
           </div>
         </div>
 
@@ -149,7 +157,7 @@ export default function Home() {
                 </div>
               </div>
               <span className="mt-3 inline-block font-mono text-[11px] font-semibold tracking-[0.06em] text-signal">
-                9 CATEGORIES · RANKED FIXES
+                11 CATEGORIES · RANKED FIXES
               </span>
             </div>
 
@@ -223,7 +231,7 @@ export default function Home() {
           ============================================================ */}
       <section id="checks" className="border-b border-gray-200">
         <div className="mx-auto max-w-6xl px-6 py-24 sm:py-32">
-          <Annotation>nine checks · three matter most</Annotation>
+          <Annotation>eleven checks · three matter most</Annotation>
           <h2 className="mt-3 max-w-2xl font-sans text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">
             The layer traditional SEO tools don&apos;t see.
           </h2>
@@ -309,13 +317,15 @@ User-agent: PerplexityBot
 
           {/* remaining six — plain list, restraint */}
           <div className="mt-20 border-t border-gray-200 pt-10">
-            <p className="font-hand text-lg text-gray-400">plus six more:</p>
+            <p className="font-hand text-lg text-gray-400">plus eight more:</p>
             <ul className="mt-5 grid gap-x-12 gap-y-3 text-[15px] text-gray-500 sm:grid-cols-2">
               <li><span className="text-gray-800">Content extractability</span> — question-based H2s, TL;DR blocks</li>
               <li><span className="text-gray-800">Sitemap completeness</span> — missing pages, orphans</li>
               <li><span className="text-gray-800">Canonical coverage</span> — parameter and UTM risks</li>
               <li><span className="text-gray-800">OG / Twitter cards</span> — present and consistent everywhere</li>
               <li><span className="text-gray-800">Internal linking</span> — key pages within 2 clicks</li>
+              <li><span className="text-gray-800">AI visibility</span> — brand entity signals AI systems use to cite you</li>
+              <li><span className="text-gray-800">Content gaps</span> — thin pages and missing content that limit citations</li>
               <li><span className="text-gray-800">Schema-content alignment</span> — structured data matches the page</li>
             </ul>
           </div>
@@ -336,6 +346,8 @@ User-agent: PerplexityBot
                 { href: "/checks/canonicals", label: "Canonical coverage" },
                 { href: "/checks/og-cards", label: "OG / Twitter cards" },
                 { href: "/checks/internal-links", label: "Internal linking" },
+                { href: "/checks/ai-visibility", label: "AI visibility" },
+                { href: "/checks/content-gaps", label: "Content gaps" },
               ].map((c) => (
                 <li key={c.href}>
                   <Link
@@ -395,7 +407,7 @@ User-agent: PerplexityBot
               <div className="sketch-border-soft mt-3 bg-white px-3 py-2">
                 <div className="flex items-center gap-2 font-mono text-xs text-gray-500">
                   <span className="h-1.5 w-1.5 animate-pulse-soft rounded-full bg-accent-500" />
-                  checking 9 categories…
+                  checking 11 categories…
                 </div>
                 <div className="ink-bar mt-2 h-1 overflow-hidden bg-gray-100">
                   <div className="ink-bar h-full w-2/3 bg-accent-100" />

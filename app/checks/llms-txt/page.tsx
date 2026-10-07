@@ -17,7 +17,7 @@ export default function Page() {
   return (
     <CheckShell
       slug="llms-txt"
-      annotation="check no. 1 of 9"
+      annotation="check no. 1 of 11"
       h1="What is llms.txt and why does it matter for AI search?"
     >
       <Tldr>

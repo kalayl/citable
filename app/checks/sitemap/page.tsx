@@ -17,7 +17,7 @@ export default function Page() {
   return (
     <CheckShell
       slug="sitemap"
-      annotation="check no. 6 of 9"
+      annotation="check no. 6 of 11"
       h1="Sitemap completeness: can AI crawlers actually find all your pages?"
     >
       <Tldr>

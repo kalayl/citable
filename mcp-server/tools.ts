@@ -27,7 +27,7 @@ export function registerTools(server: McpServer) {
     {
       title: "LLMScore full audit",
       description:
-        "Run a full LLMScore audit on a URL. Scores how well a site is optimized for AI assistants and LLM crawlers across 9 categories (llms.txt, JSON-LD, robots, extractability, sitemap, canonicals, OG cards, internal links). Returns per-category scores, issues and prioritized fixes.",
+        "Run a full LLMScore audit on a URL. Scores how well a site is optimized for AI assistants and LLM crawlers across 11 categories (llms.txt, llms-full.txt, JSON-LD, robots, extractability, sitemap, canonicals, OG cards, internal links, AI visibility, content gaps). Returns per-category scores, issues and prioritized fixes.",
       inputSchema: {
         url: z.string().describe("The site URL or domain to audit, e.g. example.com"),
       },

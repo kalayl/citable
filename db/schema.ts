@@ -5,6 +5,7 @@ import {
   integer,
   jsonb,
   primaryKey,
+  index,
 } from "drizzle-orm/pg-core";
 import type { AdapterAccountType } from "next-auth/adapters";
 
@@ -52,6 +53,37 @@ export const auditCache = pgTable("audit_cache", {
   result: jsonb("result").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
+
+// ---------------------------------------------------------------------------
+// Audit history snapshots + scheduled audits
+// ---------------------------------------------------------------------------
+
+export const auditSnapshots = pgTable(
+  "audit_snapshots",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    domain: text("domain").notNull(),
+    overallScore: integer("overall_score").notNull(),
+    categoryScores: jsonb("category_scores").notNull(), // { "llms-txt": 40, "json-ld": 75, ... }
+    result: jsonb("result").notNull(), // full AuditResult
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("audit_snapshots_domain_idx").on(t.domain)]
+);
+
+export const scheduledAudits = pgTable("scheduled_audits", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  domain: text("domain").notNull(),
+  email: text("email"),
+  frequency: text("frequency").default("weekly").notNull(),
+  lastAuditAt: timestamp("last_audit_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  active: integer("active").default(1).notNull(),
 });
 
 // ---------------------------------------------------------------------------

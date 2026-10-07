@@ -17,7 +17,7 @@ export default function Page() {
   return (
     <CheckShell
       slug="robots"
-      annotation="check no. 4 of 9"
+      annotation="check no. 4 of 11"
       h1="Are GPTBot and ClaudeBot allowed to read your site?"
     >
       <Tldr>

@@ -17,7 +17,7 @@ export default function Page() {
   return (
     <CheckShell
       slug="json-ld"
-      annotation="check no. 3 of 9"
+      annotation="check no. 3 of 11"
       h1="JSON-LD for AI extraction: will an LLM get a clean answer from your page?"
     >
       <Tldr>

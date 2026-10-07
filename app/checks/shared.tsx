@@ -14,6 +14,8 @@ export const CHECKS = [
   { slug: "canonicals", name: "Canonicals" },
   { slug: "og-cards", name: "OG / Twitter cards" },
   { slug: "internal-links", name: "Internal linking" },
+  { slug: "ai-visibility", name: "AI visibility" },
+  { slug: "content-gaps", name: "Content gaps" },
 ] as const;
 
 export function checkMetadata(

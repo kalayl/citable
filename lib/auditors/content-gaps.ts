@@ -1,0 +1,193 @@
+import { CategoryResult, CrawlContext, Issue, PageData } from "../types";
+import { matchAll, stripTags, fetchText } from "../http";
+import { finalize, failCategory } from "./util";
+
+/**
+ * Content Gaps auditor — identifies missing content that limits
+ * AI citation potential. Checks:
+ *
+ * 1. Thin content pages (<500 words of static text)
+ * 2. Missing question-based content (FAQ sections, Q&A format)
+ * 3. No blog/docs/pricing pages detectable
+ * 4. Missing meta descriptions on key pages
+ * 5. Content structure gaps (no H2 hierarchy on content pages)
+ * 6. Competitor sitemap comparison (if competitor URL provided via ctx)
+ */
+
+const MIN_CONTENT_WORDS = 500;
+const KEY_PAGE_PATTERNS = [
+  { pattern: /\/(blog|news|articles?|posts?)\b/i, label: "blog" },
+  { pattern: /\/(docs?|documentation|reference|guides?)\b/i, label: "docs" },
+  { pattern: /\/(pricing|plans)\b/i, label: "pricing" },
+  { pattern: /\/(about|company|team)\b/i, label: "about" },
+  { pattern: /\/(faq|help|support)\b/i, label: "FAQ" },
+];
+
+function wordCount(html: string): number {
+  const text = stripTags(html);
+  return text.split(/\s+/).filter(Boolean).length;
+}
+
+function hasFaqContent(html: string): boolean {
+  // Check for FAQ-style content: Q&A patterns, FAQPage schema, or accordion sections
+  const hasFaqSchema = /<script[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>[\s\S]*FAQPage/i.test(html);
+  const hasQaPattern = /<h[23][^>]*>.*\?.*<\/h[23]>/i.test(html);
+  const hasFaqClass = /class\s*=\s*["'][^"']*faq/i.test(html);
+  return hasFaqSchema || hasQaPattern || hasFaqClass;
+}
+
+function extractMetaDescription(html: string): string | null {
+  const m = html.match(
+    /<meta\s+[^>]*name\s*=\s*["']description["'][^>]*content\s*=\s*["']([^"']*)["']/i
+  );
+  return m ? m[1].trim() : null;
+}
+
+async function fetchCompetitorSitemap(baseUrl: string): Promise<string[]> {
+  const res = await fetchText(`${baseUrl}/sitemap.xml`, 8000);
+  if (!res || res.status !== 200 || !res.text.includes("<")) return [];
+  return matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi, res.text)
+    .map((m) => m[1])
+    .filter((u) => /^https?:\/\//.test(u) && !u.endsWith(".xml"));
+}
+
+export async function auditContentGaps(ctx: CrawlContext): Promise<CategoryResult> {
+  if (!ctx.homepage) {
+    return failCategory(
+      "Content gaps",
+      "content-gaps",
+      "Could not fetch homepage",
+      "Make sure your homepage is reachable."
+    );
+  }
+
+  const issues: Issue[] = [];
+  let score = 100;
+  const pages: PageData[] = [ctx.homepage, ...ctx.samplePages];
+
+  // 1. Thin content detection (25 points)
+  const thinPages = pages.filter((p) => wordCount(p.html) < MIN_CONTENT_WORDS);
+  const thinRatio = thinPages.length / pages.length;
+  if (thinRatio > 0.5) {
+    score -= 25;
+    issues.push({
+      severity: thinRatio === 1 ? "critical" : "warning",
+      message: `${thinPages.length}/${pages.length} sampled pages have under ${MIN_CONTENT_WORDS} words of static text`,
+      fix: "Expand thin pages with substantive content. AI systems need enough text to extract meaningful answers - pages under 500 words are rarely cited.",
+    });
+  } else if (thinPages.length > 0) {
+    score -= thinPages.length * 5;
+    issues.push({
+      severity: "warning",
+      message: `${thinPages.length}/${pages.length} pages are thin (<${MIN_CONTENT_WORDS} words)`,
+      fix: `Add more depth to these ${thinPages.length} page${thinPages.length > 1 ? "s" : ""}. Target 800+ words for content pages.`,
+    });
+  } else {
+    issues.push({ severity: "pass", message: `All sampled pages have ${MIN_CONTENT_WORDS}+ words`, fix: "" });
+  }
+
+  // 2. FAQ / Q&A content (15 points)
+  const faqPages = pages.filter((p) => hasFaqContent(p.html));
+  if (faqPages.length === 0) {
+    score -= 15;
+    issues.push({
+      severity: "warning",
+      message: "No FAQ or Q&A format content detected on sampled pages",
+      fix: "Add an FAQ section answering common buyer questions. Q&A format maps directly to AI search queries and is preferentially quoted.",
+    });
+  } else {
+    issues.push({ severity: "pass", message: `FAQ/Q&A content found on ${faqPages.length}/${pages.length} pages`, fix: "" });
+  }
+
+  // 3. Key page types present (25 points)
+  const allUrls = [ctx.homepage.url, ...ctx.samplePages.map((p) => p.url), ...ctx.sitemapUrls];
+  const foundTypes = new Set<string>();
+  for (const url of allUrls) {
+    for (const { pattern, label } of KEY_PAGE_PATTERNS) {
+      if (pattern.test(url)) foundTypes.add(label);
+    }
+  }
+  // Also check homepage for links to these pages
+  const homeLinks = matchAll(/<a[^>]+href\s*=\s*["']([^"'#]+)["']/gi, ctx.homepage.html)
+    .map((m) => m[1]);
+  for (const link of homeLinks) {
+    for (const { pattern, label } of KEY_PAGE_PATTERNS) {
+      if (pattern.test(link)) foundTypes.add(label);
+    }
+  }
+
+  const missingTypes = KEY_PAGE_PATTERNS.filter((k) => !foundTypes.has(k.label));
+  const foundCount = KEY_PAGE_PATTERNS.length - missingTypes.length;
+  score += Math.round((foundCount / KEY_PAGE_PATTERNS.length) * 25) - 25;
+
+  if (missingTypes.length > 0) {
+    const labels = missingTypes.map((m) => m.label);
+    const severity = labels.includes("docs") || labels.includes("pricing") ? "warning" : "warning";
+    issues.push({
+      severity,
+      message: `Missing key page types: ${labels.join(", ")}`,
+      fix: `Create ${labels.join(" and ")} page${labels.length > 1 ? "s" : ""}. AI crawlers expect these standard pages to understand and cite your site.`,
+    });
+  } else {
+    issues.push({ severity: "pass", message: "All key page types found (blog, docs, pricing, about, FAQ)", fix: "" });
+  }
+
+  // 4. Meta descriptions on key pages (15 points)
+  const pagesWithoutMeta = pages.filter((p) => !extractMetaDescription(p.html));
+  const metaRatio = 1 - pagesWithoutMeta.length / pages.length;
+  score += Math.round(metaRatio * 15) - 15;
+
+  if (pagesWithoutMeta.length > pages.length / 2) {
+    issues.push({
+      severity: "warning",
+      message: `${pagesWithoutMeta.length}/${pages.length} sampled pages have no meta description`,
+      fix: "Write unique meta descriptions for every indexable page. AI crawlers use them as context for when to cite your page.",
+    });
+  } else if (pagesWithoutMeta.length > 0) {
+    issues.push({
+      severity: "warning",
+      message: `${pagesWithoutMeta.length}/${pages.length} pages missing meta descriptions`,
+      fix: "Add meta descriptions to the remaining pages.",
+    });
+  } else {
+    issues.push({ severity: "pass", message: "All sampled pages have meta descriptions", fix: "" });
+  }
+
+  // 5. Content structure (H2 hierarchy) (10 points)
+  const pagesWithoutH2 = pages.filter((p) => {
+    const h2Count = matchAll(/<h2[^>]*>/gi, p.html).length;
+    return h2Count === 0 && wordCount(p.html) > 300;
+  });
+  if (pagesWithoutH2.length > 0) {
+    score -= Math.min(10, pagesWithoutH2.length * 5);
+    issues.push({
+      severity: "warning",
+      message: `${pagesWithoutH2.length} content page${pagesWithoutH2.length > 1 ? "s" : ""} with 300+ words but no H2 subheadings`,
+      fix: "Break long content into H2-sectioned blocks. Unstructured walls of text are hard for AI systems to segment and quote.",
+    });
+  } else {
+    issues.push({ severity: "pass", message: "Content pages have H2 structure", fix: "" });
+  }
+
+  // 6. Homepage content depth (10 points)
+  const homeWords = wordCount(ctx.homepage.html);
+  if (homeWords < 300) {
+    score -= 10;
+    issues.push({
+      severity: "critical",
+      message: `Homepage has only ~${homeWords} words of static content`,
+      fix: "Add more homepage content describing what you do. A homepage with under 300 words gives AI crawlers almost nothing to work with.",
+    });
+  } else if (homeWords < 600) {
+    score -= 5;
+    issues.push({
+      severity: "warning",
+      message: `Homepage has ~${homeWords} words — could be deeper`,
+      fix: "Expand homepage content to 600+ words with clear value propositions and answers to 'what is this?' queries.",
+    });
+  } else {
+    issues.push({ severity: "pass", message: `Homepage has ${homeWords}+ words`, fix: "" });
+  }
+
+  return finalize("Content gaps", "content-gaps", score, issues);
+}

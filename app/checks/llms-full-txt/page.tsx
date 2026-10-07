@@ -17,7 +17,7 @@ export default function Page() {
   return (
     <CheckShell
       slug="llms-full-txt"
-      annotation="check no. 2 of 9"
+      annotation="check no. 2 of 11"
       h1="What is llms-full.txt, and why do AI crawlers need a complete page index?"
     >
       <Tldr>

@@ -17,7 +17,7 @@ export default function Page() {
   return (
     <CheckShell
       slug="og-cards"
-      annotation="check no. 8 of 9"
+      annotation="check no. 8 of 11"
       h1="OG and Twitter cards: how do AI engines see — and show — your pages?"
     >
       <Tldr>
