@@ -9,8 +9,8 @@ import {
 
 export const metadata = checkMetadata(
   "ai-visibility",
-  "AI visibility: does AI actually know your brand exists?",
-  "AI systems only cite brands they can confidently identify. LLMScore checks the entity signals — brand in titles, Organization schema, sameAs links, Wikidata — that make your brand citable by AI assistants."
+  "AI visibility: does your brand show up in AI-generated answers?",
+  "AI visibility checks whether AI search engines like ChatGPT, Perplexity, and Google AI Overviews can identify and cite your brand. Learn the signals LLMs use for entity resolution and how to fix gaps."
 );
 
 export default function Page() {
@@ -18,68 +18,99 @@ export default function Page() {
     <CheckShell
       slug="ai-visibility"
       annotation="check no. 10 of 11"
-      h1="AI visibility: will AI engines recognize — and cite — your brand?"
+      h1="AI visibility: will AI engines actually mention your brand?"
     >
       <Tldr>
-        Before an AI assistant can recommend you, it has to resolve who you are.
-        That resolution runs on entity signals: your brand name in titles and
-        schema, an Organization JSON-LD block with sameAs social links, a
-        Wikidata entry, an About page. LLMScore checks every signal AI systems
-        use to decide whether you&apos;re a real, citable entity — or a
-        no-name domain they&apos;ll skip in favour of a competitor.
+        AI search engines can only cite what they can identify. They resolve
+        brands as entities using title tags, Organization JSON-LD, Wikidata
+        entries, Crunchbase profiles, and sameAs social links. If those signals
+        are missing or inconsistent, your brand is invisible in AI answers
+        regardless of how good your content is.
       </Tldr>
 
-      <Section title="Why does brand entity resolution matter?">
+      <Section title="How do AI systems identify brands?">
         <p>
-          When ChatGPT or Perplexity answers &quot;what&apos;s the best tool
-          for X?&quot;, it doesn&apos;t rank pages like Google. It recalls
-          <em> entities</em> — companies it can confidently name, describe and
-          attribute. That confidence comes from a web of consistent signals:
-          your domain, your Organization schema, your social profiles, and
-          knowledge bases like Wikidata all pointing at the same brand. Miss
-          the signals and you don&apos;t rank lower — you simply don&apos;t
-          exist as an entity worth citing.
+          LLMs don&apos;t have a database of companies. They build entity
+          understanding from cross-referenced signals: your domain, your
+          Organization schema, your social profiles (via sameAs links), and
+          third-party knowledge bases like Wikidata and Crunchbase. When
+          someone asks an AI &quot;what are the best tools for X?&quot;, the
+          models surface brands they can confidently resolve as entities.
+        </p>
+        <p>
+          If your brand name isn&apos;t in your title tags, isn&apos;t in your
+          Organization JSON-LD, and isn&apos;t in Wikidata, you&apos;re betting
+          that the model memorized you from training data - which gets less
+          reliable as the model generalizes.
         </p>
       </Section>
 
-      <Section title="What does a citable entity look like?">
+      <Section title="What does invisible vs. visible look like?">
         <GoodBad
           bad={
-            <CodePanel label="invisible to AI">{`<title>Home — we build great tools</title>
-<!-- no brand name, no Organization schema,
-     no sameAs links, no Wikidata entry -->
-<!-- AI systems cannot attribute this
-     site to any known entity -->`}</CodePanel>
+            "<title>Home</title>\n<meta name=\"description\" content=\"Welcome to our website\">\n<!-- No JSON-LD, no sameAs links, no Wikidata entry -->"
           }
           good={
-            <CodePanel label="entity-resolvable">{`<title>Acme — The Widget Platform</title>
-<script type="application/ld+json">
-{
-  "@type": "Organization",
-  "name": "Acme",
-  "url": "https://acme.io",
-  "logo": "https://acme.io/logo.png",
-  "sameAs": [
-    "https://twitter.com/acme",
-    "https://www.linkedin.com/company/acme",
-    "https://github.com/acme"
-  ]
-}
-</script>
-<!-- plus a Wikidata entity and an /about page
-     confirming the same name, logo and story -->`}</CodePanel>
+            "<title>Acme — AI-powered analytics platform</title>\n<meta name=\"description\" content=\"Acme helps teams ship faster with AI analytics.\">\n<script type=\"application/ld+json\">\n{\n  \"@type\": \"Organization\",\n  \"name\": \"Acme\",\n  \"url\": \"https://acme.com\",\n  \"logo\": \"https://acme.com/logo.png\",\n  \"sameAs\": [\n    \"https://twitter.com/acme\",\n    \"https://linkedin.com/company/acme\",\n    \"https://github.com/acme\"\n  ]\n}\n</script>"
           }
         />
       </Section>
 
       <Section title="What LLMScore checks">
-        <p>
-          Brand name presence across page titles and meta descriptions,
-          Organization JSON-LD with a matching name, sameAs social profile
-          links, a Wikidata entity for your domain, a Crunchbase presence, brand
-          mention in llms.txt, and an About or Contact page for verification.
-          Each signal is scored and the weakest ones ranked first in your fix
-          list.
+        <ul className="list-disc space-y-2 pl-6 text-gray-700">
+          <li>Brand name presence in title tags across sampled pages</li>
+          <li>Brand name in meta descriptions</li>
+          <li>Organization JSON-LD with a name property matching the domain</li>
+          <li>sameAs social profile links (target: 3+)</li>
+          <li>Wikidata entity existence for the domain</li>
+          <li>Crunchbase profile existence</li>
+          <li>Brand mention in llms.txt</li>
+          <li>About/Contact page existence in sitemap or homepage links</li>
+        </ul>
+      </Section>
+
+      <Section title="How to fix low scores">
+        <CodePanel label="Minimum viable AI visibility setup">
+{`<!-- 1. Title tag with brand name -->
+<title>Acme — AI Analytics Platform</title>
+
+<!-- 2. Meta description with brand -->
+<meta name="description"
+  content="Acme helps teams ship faster with AI-powered analytics.">
+
+<!-- 3. Organization JSON-LD with sameAs -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "name": "Acme",
+  "url": "https://acme.com",
+  "logo": "https://acme.com/logo.png",
+  "sameAs": [
+    "https://twitter.com/acme",
+    "https://linkedin.com/company/acme",
+    "https://github.com/acme"
+  ]
+}
+</script>`}
+        </CodePanel>
+        <p className="mt-4">
+          Then create a{" "}
+          <a
+            href="https://www.wikidata.org/wiki/Special:NewItem"
+            className="text-accent-600 underline"
+          >
+            Wikidata entry
+          </a>{" "}
+          and a{" "}
+          <a
+            href="https://www.crunchbase.com/"
+            className="text-accent-600 underline"
+          >
+            Crunchbase profile
+          </a>{" "}
+          for your company. These are primary sources LLMs use for entity
+          resolution.
         </p>
       </Section>
     </CheckShell>
