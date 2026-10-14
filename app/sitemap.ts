@@ -12,6 +12,8 @@ const CHECK_SLUGS = [
   "canonicals",
   "og-cards",
   "internal-links",
+  "ai-visibility",
+  "content-gaps",
 ]
 
 export default function sitemap(): MetadataRoute.Sitemap {

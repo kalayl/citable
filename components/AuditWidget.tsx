@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { emitProductEvent } from "./ProductTelemetry";
 
 
 type Issue = {
@@ -50,6 +51,7 @@ export default function AuditWidget() {
     const value = url.trim();
     if (!value) return;
     setState("loading");
+    emitProductEvent("audit_started");
     setError("");
     setResult(null);
 
@@ -67,6 +69,7 @@ export default function AuditWidget() {
 
       const data: AuditResult = await res.json();
       setResult(data);
+      emitProductEvent("audit_completed");
       setState("done");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Audit failed");

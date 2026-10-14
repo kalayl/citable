@@ -1,148 +1,62 @@
-import { NextRequest, NextResponse } from "next/server";
-import { eq, desc } from "drizzle-orm";
+import { eq, and, desc, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { visibilityProjects, visibilityRuns } from "@/db/schema";
-import { tenant, apiFailure } from "@/lib/tenant";
-import { getProviderConfig, runVisibilityPanel, computeShareOfVoice, type VisibilityPrompt } from "@/lib/visibility";
+import { tenant, jsonBody, apiFailure, ApiError } from "@/lib/tenant";
+import { getProviderConfig, ProjectSchema, queryProvider, computeShareOfVoice, recommendations, type VisibilityAnswer } from "@/lib/visibility";
 import { z } from "zod";
-
+import { claimVisibility } from "@/lib/visibility-store";
 export const runtime = "nodejs";
-export const maxDuration = 120;
-
-const RunSchema = z.object({ idempotencyKey: z.string().min(1).max(128) });
-
-/** POST /api/visibility/projects/[id]/runs — start a visibility run (idempotent) */
-export async function POST(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export const maxDuration = 300;
+export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  let startedId: string | undefined;
   try {
-    const { owner } = await tenant();
-    const { id: projectId } = await params;
-    const body = await req.json().catch(() => ({}));
-    const parsed = RunSchema.parse(body);
-
-    const db = getDb();
-    if (!db) return NextResponse.json({ error: "DB not configured" }, { status: 503 });
-
-    // Verify ownership
-    const projects = await db
-      .select()
-      .from(visibilityProjects)
-      .where(eq(visibilityProjects.id, projectId))
-      .limit(1);
-    if (!projects[0] || projects[0].owner !== owner) {
-      return NextResponse.json({ error: "Not found" }, { status: 404 });
-    }
-
-    // Idempotency: return existing run if same key
-    const existing = await db
-      .select()
-      .from(visibilityRuns)
-      .where(eq(visibilityRuns.idempotencyKey, parsed.idempotencyKey))
-      .limit(1);
-    if (existing[0]) {
-      return NextResponse.json({ runId: existing[0].id, status: existing[0].status, result: existing[0].result });
-    }
-
+    const { owner } = await tenant(); const { id: projectId } = await params;
+    const { idempotencyKey } = z.object({ idempotencyKey: z.string().regex(/^[a-zA-Z0-9_-]{8,128}$/) }).parse(await jsonBody(req));
+    const db = getDb(); if (!db) throw new ApiError(503, "Durable database required");
+    const [project] = await db.select().from(visibilityProjects).where(and(eq(visibilityProjects.id, projectId), eq(visibilityProjects.owner, owner))).limit(1);
+    if (!project) throw new ApiError(404, "Not found");
+    const [prior] = await db.select().from(visibilityRuns).where(and(eq(visibilityRuns.projectId, projectId), eq(visibilityRuns.owner, owner), eq(visibilityRuns.idempotencyKey, idempotencyKey))).limit(1);
+    if (prior) return Response.json(prior);
     const config = getProviderConfig();
-    if (!config) {
-      const runId = crypto.randomUUID();
-      await db.insert(visibilityRuns).values({
-        id: runId, projectId, owner, idempotencyKey: parsed.idempotencyKey,
-        status: "unconfigured", result: { error: "No visibility provider configured" },
-      });
-      return NextResponse.json({ runId, status: "unconfigured" });
+    if (!config) return Response.json({ status: "unconfigured", error: "Visibility requires explicit provider activation, model, token and cost budgets. No requests were sent." }, { status: 503 });
+    const panel = ProjectSchema.parse(project.config), total = panel.prompts.length * panel.repeats;
+    if (total > 12) throw new ApiError(400, "Maximum 12 requests per run");
+    const micros = total * config.requestMicros;
+    const id = crypto.randomUUID(), day = new Date().toISOString().slice(0, 10);
+    const claim = await db.execute(claimVisibility({ id, projectId, owner, key: idempotencyKey, day, requests: total, micros, maxRequests: config.dailyRequests, maxMicros: config.dailyMicros,
+      metadata: { reservedRequests: total, reservedMicros: micros, mode: config.mode, model: config.model, deadlineAt: new Date(Date.now() + 240_000).toISOString() } }));
+    if (!claim.rows.length) {
+      const [same] = await db.select().from(visibilityRuns).where(and(eq(visibilityRuns.projectId, projectId), eq(visibilityRuns.owner, owner), eq(visibilityRuns.idempotencyKey, idempotencyKey))).limit(1);
+      if (same) return Response.json(same);
+      throw new ApiError(409, "Run claim unavailable; retry with the same idempotency key");
     }
-
-    const projectConfig = projects[0].config as any;
-    const prompts: VisibilityPrompt[] = projectConfig.prompts;
-    const repeats = projectConfig.repeats || 1;
-    const domain = projectConfig.domain;
-    const competitors = projectConfig.competitors || [];
-
-    // Reserve budget for all prompts * repeats
-    const totalRequests = prompts.length * repeats;
-    const { reserveBudget } = await import("@/lib/visibility");
-    const budgetOk = await reserveBudget(totalRequests);
-    if (!budgetOk) {
-      const runId = crypto.randomUUID();
-      await db.insert(visibilityRuns).values({
-        id: runId, projectId, owner, idempotencyKey: parsed.idempotencyKey,
-        status: "budget_exhausted", result: { error: "Daily request budget exhausted" },
-      });
-      return NextResponse.json({ runId, status: "budget_exhausted" });
+    if (!claim.rows[0].budget_ok) {
+      await db.update(visibilityRuns).set({ status: "budget_exhausted", result: { error: "Daily global request or cost reservation budget exhausted; no provider requests sent" } }).where(eq(visibilityRuns.id, id));
+      return Response.json({ id, status: "budget_exhausted" }, { status: 429 });
     }
-
-    const runId = crypto.randomUUID();
-    await db.insert(visibilityRuns).values({
-      id: runId, projectId, owner, idempotencyKey: parsed.idempotencyKey,
-      status: "running", result: null,
-    });
-
-    // Run asynchronously (best-effort; in production this would be a queue job)
-    const allAnswers = [];
-    for (let r = 0; r < repeats; r++) {
-      const answers = await runVisibilityPanel(prompts, domain, competitors, config);
-      allAnswers.push(...answers);
+    startedId = id;
+    const answers: VisibilityAnswer[] = [];
+    for (let repeat = 1; repeat <= panel.repeats; repeat++) for (const prompt of panel.prompts) {
+      answers.push(await queryProvider(panel, prompt, repeat, config));
+      await db.update(visibilityRuns).set({ result: { answers, reservedRequests: total, reservedMicros: micros } }).where(eq(visibilityRuns.id, id));
     }
-
-    const shareOfVoice = computeShareOfVoice(allAnswers, domain, competitors);
-    const result = {
-      answers: allAnswers,
-      shareOfVoice,
-      provider: config.provider,
-      model: config.model,
-      mode: config.mode,
-      timestamp: new Date().toISOString(),
-    };
-
-    const overallStatus = allAnswers.every((a) => a.status === "ok")
-      ? "ok"
-      : allAnswers.every((a) => a.status === "failed")
-        ? "failed"
-        : "partial";
-
-    await db
-      .update(visibilityRuns)
-      .set({ status: overallStatus, result })
-      .where(eq(visibilityRuns.id, runId));
-
-    return NextResponse.json({ runId, status: overallStatus, result });
-  } catch (e) {
-    return apiFailure(e);
+    const status = answers.every((a) => a.status === "ok") ? "ok" : answers.every((a) => a.status === "failed") ? "failed" : "partial";
+    const result = { answers, shareOfVoice: computeShareOfVoice(answers, panel), recommendations: recommendations(answers, panel), prompts: panel.prompts, repeats: panel.repeats,
+      provider: config.provider, model: config.model, mode: config.mode, completedAt: new Date().toISOString(), reservedRequests: total, reservedMicros: micros,
+      limitation: "Provider API panel only, not consumer ChatGPT or AI Overviews; cost is conservative reservation, not reconciled provider billing." };
+    await db.update(visibilityRuns).set({ status, result }).where(eq(visibilityRuns.id, id));
+    return Response.json({ id, projectId, status, result });
+  } catch (error) {
+    if (startedId) { try { await getDb()?.update(visibilityRuns).set({ status: "failed" }).where(eq(visibilityRuns.id, startedId)); } catch { /* preserve partial evidence */ } }
+    return apiFailure(error);
   }
 }
-
-/** GET /api/visibility/projects/[id]/runs — list runs for a project */
-export async function GET(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const { owner } = await tenant();
-    const { id: projectId } = await params;
-    const db = getDb();
-    if (!db) return NextResponse.json([]);
-
-    const projects = await db
-      .select()
-      .from(visibilityProjects)
-      .where(eq(visibilityProjects.id, projectId))
-      .limit(1);
-    if (!projects[0] || projects[0].owner !== owner) {
-      return NextResponse.json({ error: "Not found" }, { status: 404 });
-    }
-
-    const runs = await db
-      .select()
-      .from(visibilityRuns)
-      .where(eq(visibilityRuns.projectId, projectId))
-      .orderBy(desc(visibilityRuns.createdAt))
-      .limit(50);
-
-    return NextResponse.json(runs);
-  } catch (e) {
-    return apiFailure(e);
-  }
+    const { owner } = await tenant(), { id } = await params;
+    const db = getDb(); if (!db) throw new ApiError(503, "Durable database required");
+    const [project] = await db.select().from(visibilityProjects).where(and(eq(visibilityProjects.id, id), eq(visibilityProjects.owner, owner))).limit(1);
+    if (!project) throw new ApiError(404, "Not found");
+    return Response.json(await db.select().from(visibilityRuns).where(and(eq(visibilityRuns.projectId, id), eq(visibilityRuns.owner, owner))).orderBy(desc(visibilityRuns.createdAt)).limit(50));
+  } catch (error) { return apiFailure(error); }
 }

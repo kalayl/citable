@@ -1,28 +1,10 @@
-export const metadata = { title: "Privacy — LLMScore" };
-
+export const metadata = { title: "Privacy draft - LLMScore" };
 export default function PrivacyPage() {
-  return (
-    <main className="max-w-2xl mx-auto px-4 py-12">
-      <h1 className="text-3xl font-bold mb-6">Privacy Policy</h1>
-      <div className="prose prose-neutral space-y-4">
-        <p className="text-sm text-neutral-500">
-          <strong>Operator identity pending.</strong> This privacy policy requires
-          review and approval by the operator before public launch. The current
-          text is a placeholder.
-        </p>
-        <h2 className="text-xl font-semibold mt-6">What we collect</h2>
-        <p>Your email (if you sign in), audit URLs you submit, and audit results. We do not sell or transfer your data.</p>
-        <h2 className="text-xl font-semibold mt-6">Cookies</h2>
-        <p>We use a first-party session cookie for anonymous audit credits and authentication. No third-party tracking cookies.</p>
-        <h2 className="text-xl font-semibold mt-6">Analytics</h2>
-        <p>Anonymous usage analytics via PostHog, with PII redaction. Analytics are consent-based and can be disabled.</p>
-        <h2 className="text-xl font-semibold mt-6">Data retention</h2>
-        <p>Audit results are cached for 1 hour. Account data is retained until you delete your account. Visibility run data is retained until project deletion.</p>
-        <h2 className="text-xl font-semibold mt-6">Your rights</h2>
-        <p>You can delete your data at any time via the account settings. Contact the operator for data export.</p>
-        <h2 className="text-xl font-semibold mt-6">Contact</h2>
-        <p>For privacy questions, contact the operator (identity to be published before launch).</p>
-      </div>
-    </main>
-  );
+  return <main className="max-w-2xl mx-auto px-4 py-12"><h1 className="text-3xl font-bold">Privacy notice: operator approval required</h1>
+    <p className="mt-4">This is a technical disclosure draft, not an approved legal policy. Legal operator identity, contact address, jurisdiction, retention schedule and subprocessors must be approved before public launch.</p>
+    <h2 className="text-xl mt-6">Data used</h2><p>Authentication uses your email and encrypted session cookie. Database projects contain prompts, domain/brand configuration, provider answer evidence and optional feedback. Prompts are sent to OpenAI only on an explicitly activated run; response storage at OpenAI is requested disabled, subject to its own account policy.</p>
+    <h2 className="text-xl mt-6">Retention and deletion</h2><p>Readiness cache expires after one hour but database cleanup is operator-managed. Shared reports expire after 30 days and can be revoked. Project deletion cascades runs and learning records. Account deletion, backups retention and data export remain operator-assisted prerequisites, not implemented account-settings features.</p>
+    <h2 className="text-xl mt-6">Optional analytics</h2><p>Analytics are off by default and may be opted in or withdrawn using the consent control. Autocapture, session replay and automatic page URLs are disabled. Private prompts, audited domains, emails and repository URLs are excluded from product event payloads.</p>
+    <h2 className="text-xl mt-6">No marketing outreach</h2><p>No automated outreach. Email alerts are not available in this preview. No private prompt panels or evidence are automatically published. Sharing requires explicit consent and discloses only readiness category scores.</p>
+    <p className="mt-6">Contact: operator identity and support address pending approval. Do not submit confidential content during preview.</p></main>;
 }

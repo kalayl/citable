@@ -1,52 +1,23 @@
-import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { getDb } from "@/db";
-import { visibilityRuns, visibilityProjects } from "@/db/schema";
-import { tenant, apiFailure } from "@/lib/tenant";
-
+import { visibilityRuns } from "@/db/schema";
+import { tenant, jsonBody, apiFailure, ApiError } from "@/lib/tenant";
+import { evidenceRun, deleteRun } from "@/lib/visibility-store";
 export const runtime = "nodejs";
-
-/** GET /api/visibility/projects/[id]/runs/[runId] — get a single run result */
-export async function GET(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string; runId: string }> }
-) {
+export async function GET(_req: Request, { params }: { params: Promise<{ id: string; runId: string }> }) {
   try {
-    const { owner } = await tenant();
-    const { id: projectId, runId } = await params;
-    const db = getDb();
-    if (!db) return NextResponse.json({ error: "DB not configured" }, { status: 503 });
-
-    const runs = await db
-      .select()
-      .from(visibilityRuns)
-      .where(eq(visibilityRuns.id, runId))
-      .limit(1);
-    if (!runs[0] || runs[0].owner !== owner || runs[0].projectId !== projectId) {
-      return NextResponse.json({ error: "Not found" }, { status: 404 });
-    }
-    return NextResponse.json(runs[0]);
-  } catch (e) {
-    return apiFailure(e);
-  }
+    const { owner } = await tenant(), { id, runId } = await params;
+    const db = getDb(); if (!db) throw new ApiError(503, "Durable database required");
+    const run = (await db.execute(evidenceRun(id, owner, runId))).rows[0];
+    if (!run) throw new ApiError(404, "Not found");
+    return Response.json(run);
+  } catch (error) { return apiFailure(error); }
 }
-
-/** DELETE /api/visibility/projects/[id]/runs/[runId] — delete a run */
-export async function DELETE(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string; runId: string }> }
-) {
+export async function DELETE(req: Request, { params }: { params: Promise<{ id: string; runId: string }> }) {
   try {
-    const { owner } = await tenant();
-    const { id: projectId, runId } = await params;
-    const db = getDb();
-    if (!db) return NextResponse.json({ error: "DB not configured" }, { status: 503 });
-
-    await db
-      .delete(visibilityRuns)
-      .where(eq(visibilityRuns.id, runId));
-    return NextResponse.json({ ok: true });
-  } catch (e) {
-    return apiFailure(e);
-  }
+    const { owner } = await tenant(); await jsonBody(req); const { id, runId } = await params;
+    const db = getDb(); if (!db) throw new ApiError(503, "Durable database required");
+    const rows = (await db.execute(deleteRun(id, owner, runId))).rows;
+    if (!rows.length) throw new ApiError(404, "Not found"); return Response.json({ deleted: true });
+  } catch (error) { return apiFailure(error); }
 }

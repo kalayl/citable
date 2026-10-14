@@ -198,3 +198,17 @@ export const verificationTokens = pgTable(
   },
   (vt) => [primaryKey({ columns: [vt.identifier, vt.token] })]
 );
+
+// Explicit opt-in immutable readiness reports; random tokens are revocable.
+export const sharedReports = pgTable("shared_reports", {
+  token: text("token").primaryKey(),
+  owner: text("owner").notNull(),
+  domain: text("domain").notNull(),
+  report: jsonb("report").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
+export const productEvents = pgTable("product_events", {
+  id: text("id").primaryKey(), sessionId: text("session_id").notNull(), event: text("event").notNull(),
+  attribution: jsonb("attribution").notNull(), createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});

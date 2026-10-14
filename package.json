@@ -6,9 +6,14 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint", "typecheck": "tsc --noEmit", "test": "tsx tests/safety.test.ts",
+    "lint": "node scripts/static-check.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx tests/safety.test.ts && tsx --test tests/visibility.test.ts tests/http.test.ts",
+    "test:postgres": "tsx --test tests/postgres.test.ts",
+    "test:runtime": "tsx --test tests/runtime.test.ts",
     "mcp": "tsx mcp-server/index.ts",
-    "mcp:test": "tsx mcp-server/test.ts"
+    "mcp:test": "tsx mcp-server/test.ts",
+    "readiness": "tsx scripts/readiness.ts"
   },
   "dependencies": {
     "@auth/core": "^0.41.3",

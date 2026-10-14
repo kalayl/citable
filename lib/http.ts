@@ -2,6 +2,9 @@ import { lookup } from "node:dns/promises";
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { safeUrl, publicAddress } from "./safety";
+import { AsyncLocalStorage } from "node:async_hooks";
+const signals = new AsyncLocalStorage<AbortSignal>();
+export function withFetchSignal<T>(signal: AbortSignal, work: () => Promise<T>): Promise<T> { return signals.run(signal, work); }
 
 const UA = "Mozilla/5.0 (compatible; LLMScoreBot/1.0; +https://llmscore.io/bot)";
 
@@ -9,14 +12,17 @@ const UA = "Mozilla/5.0 (compatible; LLMScoreBot/1.0; +https://llmscore.io/bot)"
 export async function pinnedFetch(
   input: string,
   timeoutMs = 5000,
-  method = "GET"
+  method = "GET",
+  lookupFn: typeof lookup = lookup
 ): Promise<{ status: number; text: string; finalUrl: string }> {
   const deadline = Date.now() + Math.min(timeoutMs, 10_000);
   let target = safeUrl(input);
+  const signal = signals.getStore();
   for (let hop = 0; hop <= 3; hop++) {
+    signal?.throwIfAborted();
     let dnsTimer: ReturnType<typeof setTimeout> | undefined;
     const addresses = await Promise.race([
-      lookup(target.hostname, { all: true }),
+      lookupFn(target.hostname, { all: true }),
       new Promise<never>((_, reject) => {
         dnsTimer = setTimeout(() => reject(new Error("DNS timeout")), Math.max(1, deadline - Date.now()));
       }),
@@ -49,7 +55,10 @@ export async function pinnedFetch(
         }
       );
       const timer = setTimeout(() => req.destroy(new Error("Fetch timeout")), remaining);
-      req.on("close", () => clearTimeout(timer));
+      const abort = () => req.destroy(new Error("Audit cancelled"));
+      signal?.addEventListener("abort", abort, { once: true });
+      if (signal?.aborted) abort();
+      req.on("close", () => { clearTimeout(timer); signal?.removeEventListener("abort", abort); });
       req.on("error", reject);
       req.end();
     });

@@ -68,7 +68,7 @@ export default function Home() {
               LLM<span className="text-accent-600">Score</span>
             </span>
           </div>
-          <AccountMenu />
+          <div className="flex items-center gap-4"><Link href="/visibility" className="text-sm underline">Provider panels</Link><Link href="/onboarding" className="text-sm underline">Methodology</Link><AccountMenu /></div>
         </div>
 
         <div className="mx-auto w-full max-w-6xl px-6 pb-4 pt-14 text-center sm:pt-16">
@@ -82,7 +82,7 @@ export default function Home() {
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-gray-500">
             LLMScore audits 11 ways AI search engines misread your site, ranks
-            the fixes by impact, and opens the GitHub PRs for you.
+            the fixes by impact, and gives you instructions to review and apply manually.
           </p>
           <div className="mx-auto mt-9 max-w-xl">
             <AuditWidget />
@@ -113,7 +113,7 @@ export default function Home() {
                 https://yoursite.com
               </div>
               <p className="mt-3 text-[12.5px] leading-relaxed text-gray-400">
-                Paste a URL. No install, no tracking script, no access needed. Get a score, ranked fixes, and ready-to-merge GitHub PRs.
+                Paste a public URL. No install or repository access needed. Get a heuristic readiness score and ranked manual fixes.
               </p>
               <span className="mt-3 inline-block font-mono text-[11px] font-semibold tracking-[0.06em] text-signal">
                 INPUT
@@ -324,7 +324,7 @@ User-agent: PerplexityBot
               <li><span className="text-gray-800">Canonical coverage</span> — parameter and UTM risks</li>
               <li><span className="text-gray-800">OG / Twitter cards</span> — present and consistent everywhere</li>
               <li><span className="text-gray-800">Internal linking</span> — key pages within 2 clicks</li>
-              <li><span className="text-gray-800">AI visibility</span> — brand entity signals AI systems use to cite you</li>
+              <li><span className="text-gray-800">Brand readiness (heuristic)</span> - entity signals, not measured mentions</li>
               <li><span className="text-gray-800">Content gaps</span> — thin pages and missing content that limit citations</li>
               <li><span className="text-gray-800">Schema-content alignment</span> — structured data matches the page</li>
             </ul>
@@ -346,7 +346,7 @@ User-agent: PerplexityBot
                 { href: "/checks/canonicals", label: "Canonical coverage" },
                 { href: "/checks/og-cards", label: "OG / Twitter cards" },
                 { href: "/checks/internal-links", label: "Internal linking" },
-                { href: "/checks/ai-visibility", label: "AI visibility" },
+                { href: "/checks/ai-visibility", label: "Brand readiness (heuristic)" },
                 { href: "/checks/content-gaps", label: "Content gaps" },
               ].map((c) => (
                 <li key={c.href}>
@@ -559,24 +559,21 @@ User-agent: PerplexityBot
         <div className="mx-auto max-w-6xl px-6 py-24 sm:py-28">
           <div className="grid items-center gap-12 lg:grid-cols-[0.9fr_1.1fr]">
             <div>
-              <Annotation>from audit to merged, automatically</Annotation>
+              <Annotation>review the diff before merging</Annotation>
               <h2 className="mt-3 font-sans text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">
-                Connect your repo. LLMScore opens PRs with the fixes.
+                Reviewable fixes. GitHub execution is not enabled in preview.
               </h2>
               <p className="mt-5 max-w-md leading-relaxed text-gray-500">
-                The audit is free. Connect GitHub and LLMScore turns each fix
-                into a pull request — branch, commit, description — ready for
-                review.
+                The readiness audit is free and rate-limited. Apply fix instructions manually in a branch you control, review the diff, then rerun the audit. The future approved PR flow will never merge without customer review.
               </p>
               <p className="mt-5 text-sm text-gray-500">
-                Free audit. <span className="text-gray-800">$29/mo</span> for
-                automatic PR fixes.
+                Payments, automatic repository changes and PR execution are disabled. The adjacent PR is an illustrative mockup, not evidence of a customer fix.
               </p>
               <a
                 href="#top"
                 className="sketch-btn mt-7 inline-block bg-accent-600 px-6 py-3 text-sm font-medium text-white"
               >
-                Connect GitHub
+                Run a readiness audit
               </a>
             </div>
             {/* mock PR */}

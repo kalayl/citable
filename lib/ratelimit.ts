@@ -1,75 +1,22 @@
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
-
-/**
- * Per-IP rate limiting for the audit API, backed by Upstash Redis.
- * Gracefully disabled when Upstash env vars are not configured (early access).
- */
-
-function isConfigured(): boolean {
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  return Boolean(
-    url &&
-      token &&
-      !url.includes("PLACEHOLDER") &&
-      !token.includes("PLACEHOLDER"),
-  );
-}
-
-let freeLimiter: Ratelimit | null = null;
-let subscribedLimiter: Ratelimit | null = null;
-
-function getLimiters() {
-  if (!isConfigured()) return null;
-  if (!freeLimiter || !subscribedLimiter) {
-    const redis = Redis.fromEnv();
-    freeLimiter = new Ratelimit({
-      redis,
-      limiter: Ratelimit.tokenBucket(5, "1 m", 5),
-      prefix: "llmscore:rl:free",
-    });
-    subscribedLimiter = new Ratelimit({
-      redis,
-      limiter: Ratelimit.tokenBucket(50, "1 m", 50),
-      prefix: "llmscore:rl:sub",
-    });
+let limiter: Ratelimit | null = null;
+const local = new Map<string, { count: number; reset: number }>();
+export interface RateLimitResult { success: boolean; limit?: number; remaining?: number; reset?: number }
+export async function checkRateLimit(ip: string, _subscribed: boolean): Promise<RateLimitResult> {
+  const configured = process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN && !/placeholder/i.test(process.env.UPSTASH_REDIS_REST_URL + process.env.UPSTASH_REDIS_REST_TOKEN);
+  if (!configured) {
+    if (process.env.NODE_ENV === "production") return { success: false };
+    const now = Date.now();
+    for (const [key, value] of local) if (value.reset < now) local.delete(key);
+    if (local.size > 1000) return { success: false };
+    const entry = local.get(ip) || { count: 0, reset: now + 60_000 }; entry.count++; local.set(ip, entry);
+    return { success: entry.count <= 5, limit: 5, remaining: Math.max(0, 5 - entry.count), reset: entry.reset };
   }
-  return { freeLimiter, subscribedLimiter };
-}
-
-export interface RateLimitResult {
-  success: boolean;
-  limit?: number;
-  remaining?: number;
-  reset?: number;
-}
-
-/**
- * Check rate limit for an IP. Returns { success: true } when Upstash is not
- * configured (early access mode) or on any limiter error.
- */
-export async function checkRateLimit(
-  ip: string,
-  subscribed: boolean,
-): Promise<RateLimitResult> {
-  const limiters = getLimiters();
-  if (!limiters) return { success: true };
   try {
-    const limiter = subscribed
-      ? limiters.subscribedLimiter!
-      : limiters.freeLimiter!;
-    const { success, limit, remaining, reset } = await limiter.limit(ip);
-    return { success, limit, remaining, reset };
-  } catch (e) {
-    console.warn("[ratelimit]", e instanceof Error ? e.message : e);
-    return { success: true };
-  }
+    limiter ||= new Ratelimit({ redis: Redis.fromEnv(), limiter: Ratelimit.slidingWindow(5, "1 m"), prefix: "llmscore:rl:preview" });
+    return await limiter.limit(ip);
+  } catch { return { success: false }; }
 }
-
-/** Extract client IP from a request (works on Vercel / proxies). */
-export function getClientIp(req: Request): string {
-  const fwd = req.headers.get("x-forwarded-for");
-  if (fwd) return fwd.split(",")[0].trim();
-  return req.headers.get("x-real-ip") || "unknown";
-}
+/** Requires a trusted ingress that overwrites these headers. Do not deploy behind an untrusted proxy. */
+export function getClientIp(req: Request): string { return (req.headers.get("x-forwarded-for")?.split(",")[0].trim() || req.headers.get("x-real-ip") || "unknown").slice(0, 100); }

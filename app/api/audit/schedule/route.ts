@@ -1,84 +1,32 @@
-import { NextRequest, NextResponse } from "next/server";
-import { eq, and } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { scheduledAudits } from "@/db/schema";
-import { tenant, jsonBody, apiFailure } from "@/lib/tenant";
-import { cadence } from "@/lib/safety";
+import { tenant, jsonBody, apiFailure, ApiError } from "@/lib/tenant";
+import { safeUrl } from "@/lib/safety";
 import { z } from "zod";
-
 export const runtime = "nodejs";
-
-const ScheduleSchema = z.object({
-  domain: z.string().min(3).max(253),
-  frequency: z.enum(["daily", "weekly"]).default("weekly"),
-  alertOptIn: z.boolean().default(false),
-});
-
-/** POST /api/audit/schedule — register a domain for recurring audits (authenticated, tenant-scoped). */
-export async function POST(req: NextRequest) {
+const schema = z.object({ domain: z.string().max(253).transform((d) => safeUrl(d).hostname), frequency: z.enum(["daily", "weekly"]).default("weekly"), alertOptIn: z.literal(false).optional() });
+export async function POST(req: Request) {
   try {
-    const { owner } = await tenant();
-    const body = await jsonBody(req);
-    const parsed = ScheduleSchema.parse(body);
-    const domain = parsed.domain.toLowerCase().trim();
-
-    const db = getDb();
-    if (!db) return NextResponse.json({ error: "DB not configured" }, { status: 503 });
-
-    await db
-      .insert(scheduledAudits)
-      .values({
-        domain,
-        owner,
-        frequency: parsed.frequency,
-        alertOptIn: parsed.alertOptIn ? 1 : 0,
-        nextRunAt: new Date(),
-      })
-      .onConflictDoUpdate({
-        target: scheduledAudits.id,
-        set: { frequency: parsed.frequency, alertOptIn: parsed.alertOptIn ? 1 : 0, active: 1, nextRunAt: new Date() },
-      });
-
-    return NextResponse.json({ ok: true });
-  } catch (e) {
-    return apiFailure(e);
-  }
+    const { owner } = await tenant(), body = schema.parse(await jsonBody(req));
+    const db = getDb(); if (!db) throw new ApiError(503, "Durable database required");
+    const id = crypto.randomUUID();
+    const inserted = await db.execute(sql`WITH lock AS (SELECT pg_advisory_xact_lock(hashtextextended(${owner}, 0))),
+      quota AS (SELECT count(*) n FROM scheduled_audits, lock WHERE owner = ${owner} AND active = 1)
+      INSERT INTO scheduled_audits(id, domain, owner, frequency, next_run_at, alert_opt_in)
+      SELECT ${id}, ${body.domain}, ${owner}, ${body.frequency}, now(), 0 FROM quota WHERE n < 3
+      ON CONFLICT(owner, domain) DO UPDATE SET active = 1, frequency = ${body.frequency}, alert_opt_in = 0 RETURNING id`);
+    if (!inserted.rows.length) throw new ApiError(429, "Three active schedules maximum in preview");
+    return Response.json({ id: inserted.rows[0].id, emailAlerts: "not_available" });
+  } catch (error) { return apiFailure(error); }
 }
-
-/** GET /api/audit/schedule — list caller's active scheduled audits only. */
 export async function GET() {
-  try {
-    const { owner } = await tenant();
-    const db = getDb();
-    if (!db) return NextResponse.json([]);
-    const rows = await db
-      .select()
-      .from(scheduledAudits)
-      .where(and(eq(scheduledAudits.owner, owner), eq(scheduledAudits.active, 1)));
-    return NextResponse.json(rows);
-  } catch (e) {
-    return apiFailure(e);
-  }
+  try { const { owner } = await tenant(); const db = getDb(); if (!db) throw new ApiError(503, "Durable database required");
+    return Response.json(await db.select({ id: scheduledAudits.id, domain: scheduledAudits.domain, frequency: scheduledAudits.frequency, nextRunAt: scheduledAudits.nextRunAt, lastAuditAt: scheduledAudits.lastAuditAt, lastError: scheduledAudits.lastError }).from(scheduledAudits).where(and(eq(scheduledAudits.owner, owner), eq(scheduledAudits.active, 1))).limit(3));
+  } catch (error) { return apiFailure(error); }
 }
-
-/** DELETE /api/audit/schedule — deactivate a scheduled audit (authenticated, tenant-scoped). */
-export async function DELETE(req: NextRequest) {
-  try {
-    const { owner } = await tenant();
-    const body = await jsonBody(req);
-    const domain = typeof (body as any)?.domain === "string" ? (body as any).domain.toLowerCase() : "";
-    if (!domain) return NextResponse.json({ error: "domain required" }, { status: 400 });
-
-    const db = getDb();
-    if (!db) return NextResponse.json({ error: "DB not configured" }, { status: 503 });
-
-    await db
-      .update(scheduledAudits)
-      .set({ active: 0 })
-      .where(and(eq(scheduledAudits.owner, owner), eq(scheduledAudits.domain, domain)));
-
-    return NextResponse.json({ ok: true });
-  } catch (e) {
-    return apiFailure(e);
-  }
+export async function DELETE(req: Request) {
+  try { const { owner } = await tenant(), body = schema.pick({ domain: true }).parse(await jsonBody(req)); const db = getDb(); if (!db) throw new ApiError(503, "Durable database required");
+    await db.delete(scheduledAudits).where(and(eq(scheduledAudits.owner, owner), eq(scheduledAudits.domain, body.domain))); return Response.json({ deleted: true });
+  } catch (error) { return apiFailure(error); }
 }

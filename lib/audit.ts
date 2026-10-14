@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { auditCache } from "@/db/schema";
 import { AuditResult, CategoryResult, CrawlContext, PageData } from "./types";
-import { fetchText, matchAll } from "./http";
+import { fetchText, matchAll, withFetchSignal } from "./http";
 import { safeUrl } from "./safety";
 import { auditLlmsTxt } from "./auditors/llms-txt";
 import { auditLlmsFull } from "./auditors/llms-full";
@@ -139,7 +139,7 @@ async function buildContext(baseUrl: string, domain: string): Promise<CrawlConte
 
   let candidates: string[] = [];
   if (sitemapUrls.length > 0) {
-    candidates = sitemapUrls.filter((u) => u.replace(/\/$/, "") !== baseUrl);
+    candidates = sitemapUrls.filter((u) => { try { return safeUrl(u).origin === baseUrl && u.replace(/\/$/, "") !== baseUrl; } catch { return false; } });
   } else if (homepage) {
     candidates = matchAll(/<a[^>]+href\s*=\s*["']([^"'#]+)["']/gi, homepage.html)
       .map((m) => m[1])
@@ -179,7 +179,8 @@ export async function runAudit(
   const cached = options.fresh ? null : await getCachedAudit(norm.domain);
   if (cached) return cached;
 
-  const work = (async (): Promise<AuditResult> => {
+  const controller = new AbortController();
+  const work = withFetchSignal(controller.signal, async (): Promise<AuditResult> => {
     const ctx = await buildContext(norm.baseUrl, norm.domain);
     if (!ctx.homepage) throw new Error("Homepage unavailable or unsafe");
 
@@ -229,12 +230,13 @@ export async function runAudit(
       crawledAt: new Date().toISOString(),
       pagesCrawled: (ctx.homepage ? 1 : 0) + ctx.samplePages.length,
     };
+    controller.signal.throwIfAborted();
     if (cache.size >= 1000) cache.delete(cache.keys().next().value!);
     cache.set(norm.domain, { result, at: Date.now() });
     await setDbCachedAudit(norm.domain, result);
 
     return result;
-  })();
+  });
 
   let timer: ReturnType<typeof setTimeout>;
   const timeout = new Promise<never>((_, reject) => {
@@ -244,5 +246,6 @@ export async function runAudit(
     return await Promise.race([work, timeout]);
   } finally {
     clearTimeout(timer!);
+    controller.abort();
   }
 }

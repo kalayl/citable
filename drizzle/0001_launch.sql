@@ -1,6 +1,11 @@
 -- 0001_launch.sql — Launch safety + visibility projects migration
 -- Back up database before applying. Review after on staging.
 
+-- The previous migration did not create snapshots or schedules. Create baseline
+-- tables first so clean installs and already-provisioned databases both work.
+CREATE TABLE IF NOT EXISTS audit_snapshots (id text PRIMARY KEY, domain text NOT NULL, overall_score integer NOT NULL, category_scores jsonb NOT NULL, result jsonb NOT NULL, created_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS scheduled_audits (id text PRIMARY KEY, domain text NOT NULL, email text, frequency text NOT NULL DEFAULT 'weekly', last_audit_at timestamptz, created_at timestamptz NOT NULL DEFAULT now(), active integer NOT NULL DEFAULT 1);
+
 -- Tenant ownership for existing tables
 ALTER TABLE audit_snapshots ADD COLUMN IF NOT EXISTS owner text;
 ALTER TABLE scheduled_audits ADD COLUMN IF NOT EXISTS owner text;
@@ -57,3 +62,10 @@ CREATE TABLE IF NOT EXISTS learning_records (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS learning_records_owner ON learning_records(owner, project_id);
+-- Remove duplicate owner/domain schedules before installing unique constraint.
+DELETE FROM scheduled_audits a USING scheduled_audits b WHERE a.owner IS NOT NULL AND a.owner = b.owner AND a.domain = b.domain AND a.id > b.id;
+CREATE UNIQUE INDEX IF NOT EXISTS scheduled_audits_owner_domain_unique ON scheduled_audits(owner, domain);
+CREATE TABLE IF NOT EXISTS shared_reports (token text PRIMARY KEY, owner text NOT NULL, domain text NOT NULL, report jsonb NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), expires_at timestamptz NOT NULL);
+CREATE INDEX IF NOT EXISTS shared_reports_owner ON shared_reports(owner);
+CREATE TABLE IF NOT EXISTS product_events (id text PRIMARY KEY, session_id text NOT NULL, event text NOT NULL, attribution jsonb NOT NULL, created_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS product_events_session_time ON product_events(session_id, created_at);

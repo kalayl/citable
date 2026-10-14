@@ -1,5 +1,6 @@
 import { auth } from "@/auth";
 import { ownerKey } from "./safety";
+import { ZodError } from "zod";
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
@@ -23,6 +24,8 @@ export async function jsonBody(req: Request): Promise<unknown> {
   catch { throw new ApiError(400, "Invalid JSON"); }
 }
 export function apiFailure(error: unknown): Response {
+  if (error instanceof ZodError) return Response.json({ error: "Invalid input", issues: error.issues.map((i) => ({ path: i.path, message: i.message })) }, { status: 400 });
+  if (error instanceof Error && ["Invalid URL", "Unsafe URL", "Invalid limit", "Invalid frequency"].includes(error.message)) return Response.json({ error: error.message }, { status: 400 });
   if (error instanceof ApiError) return Response.json({ error: error.message }, { status: error.status });
   console.error("[api] operation failed", error instanceof Error ? error.name : "unknown");
   return Response.json({ error: "Operation unavailable" }, { status: 503 });

@@ -1,99 +1,37 @@
-import { NextRequest, NextResponse } from "next/server";
-import { eq, and, lte } from "drizzle-orm";
+import { eq, and, desc, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { scheduledAudits, auditSnapshots } from "@/db/schema";
 import { runAudit } from "@/lib/audit";
 import { cronAuthorized, cadence } from "@/lib/safety";
-import { randomUUID } from "node:crypto";
-
+import { claimCron } from "@/lib/visibility-store";
 export const runtime = "nodejs";
 export const maxDuration = 300;
-
-/** GET /api/audit/cron — run all active scheduled audits. Fail-closed CRON_SECRET required. */
-export async function GET(req: NextRequest) {
-  if (!cronAuthorized(process.env.CRON_SECRET, req.headers.get("authorization"))) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  }
-
-  const db = getDb();
-  if (!db) {
-    return NextResponse.json({ error: "DB not configured" }, { status: 503 });
-  }
-
-  // Lease: claim schedules whose nextRunAt is due and lease is free/expired.
-  const leaseToken = randomUUID();
-  const leaseUntil = new Date(Date.now() + 120_000); // 2 min lease
-  const now = new Date();
-
-  let schedules: { id: string; domain: string; frequency: string }[] = [];
+export async function GET(req: Request) {
+  if (!cronAuthorized(process.env.CRON_SECRET, req.headers.get("authorization"))) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  const db = getDb(); if (!db) return Response.json({ error: "Durable database required" }, { status: 503 });
   try {
-    const due = await db
-      .select({ id: scheduledAudits.id, domain: scheduledAudits.domain, frequency: scheduledAudits.frequency })
-      .from(scheduledAudits)
-      .where(
-        and(
-          eq(scheduledAudits.active, 1),
-          lte(scheduledAudits.nextRunAt, now),
-        )
-      )
-      .limit(20);
-
-    for (const s of due) {
-      await db
-        .update(scheduledAudits)
-        .set({ leaseUntil, leaseToken })
-        .where(eq(scheduledAudits.id, s.id));
+    const leaseToken = crypto.randomUUID();
+    // Single statement row locks + SKIP LOCKED avoid concurrent duplicate executions.
+    // A 15-minute lease exceeds the complete 300-second invocation budget.
+    const claimed = await db.execute(claimCron(leaseToken));
+    const results: { id: string; status: string; score?: number }[] = [];
+    for (const row of claimed.rows as { id: string; domain: string; owner: string; frequency: string }[]) {
+      try {
+        const result = await runAudit(`https://${row.domain}`, { fresh: true });
+        if (!result.pagesCrawled) throw new Error("No pages crawled");
+        await db.insert(auditSnapshots).values({ id: `${row.id}:${leaseToken}`, owner: row.owner, domain: row.domain, overallScore: result.overallScore,
+          categoryScores: Object.fromEntries(result.categories.map((c) => [c.key, c.score])), result }).onConflictDoNothing();
+        await db.update(scheduledAudits).set({ lastAuditAt: new Date(), nextRunAt: new Date(Date.now() + cadence(row.frequency)), leaseToken: null, leaseUntil: null, lastError: null })
+          .where(and(eq(scheduledAudits.id, row.id), eq(scheduledAudits.leaseToken, leaseToken)));
+        results.push({ id: row.id, status: "ok", score: result.overallScore });
+      } catch {
+        await db.update(scheduledAudits).set({ lastError: "Audit failed or target unavailable; inspect incident logs", nextRunAt: new Date(Date.now() + cadence(row.frequency)), leaseToken: null, leaseUntil: null })
+          .where(and(eq(scheduledAudits.id, row.id), eq(scheduledAudits.leaseToken, leaseToken)));
+        results.push({ id: row.id, status: "failed" });
+      }
     }
-    schedules = due;
-  } catch (err) {
-    console.error("[cron] Failed to list schedules:", err);
-    return NextResponse.json({ error: "Failed to list schedules" }, { status: 500 });
-  }
-
-  const results: { domain: string; score: number; delta: number | null; error?: string }[] = [];
-
-  for (const s of schedules) {
-    try {
-      const prevRows = await db
-        .select({ overallScore: auditSnapshots.overallScore })
-        .from(auditSnapshots)
-        .where(eq(auditSnapshots.domain, s.domain))
-        .orderBy(auditSnapshots.createdAt)
-        .limit(1);
-      const prevScore = prevRows[0]?.overallScore ?? null;
-
-      const result = await runAudit(`https://${s.domain}`, { fresh: true });
-
-      await db.insert(auditSnapshots).values({
-        domain: s.domain,
-        overallScore: result.overallScore,
-        categoryScores: Object.fromEntries(
-          result.categories.map((c) => [c.key, c.score])
-        ),
-        result,
-      });
-
-      const nextRun = new Date(Date.now() + cadence(s.frequency));
-      await db
-        .update(scheduledAudits)
-        .set({ lastAuditAt: new Date(), nextRunAt: nextRun, leaseUntil: null, leaseToken: null, lastError: null })
-        .where(eq(scheduledAudits.id, s.id));
-
-      results.push({
-        domain: s.domain,
-        score: result.overallScore,
-        delta: prevScore === null ? null : result.overallScore - prevScore,
-      });
-    } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : "Unknown error";
-      console.error(`[cron] Audit failed for ${s.domain}:`, errorMsg);
-      await db
-        .update(scheduledAudits)
-        .set({ lastError: errorMsg.slice(0, 500), nextRunAt: new Date(Date.now() + cadence(s.frequency)), leaseUntil: null, leaseToken: null })
-        .where(eq(scheduledAudits.id, s.id));
-      results.push({ domain: s.domain, score: 0, delta: null, error: errorMsg });
-    }
-  }
-
-  return NextResponse.json({ audited: results.length, results });
+    // Clean up crashed visibility runs, preserving any recorded partial evidence.
+    await db.execute(sql`UPDATE visibility_runs SET status = 'failed' WHERE status = 'running' AND created_at < now() - interval '15 minutes'`);
+    return Response.json({ processed: results.length, failed: results.filter((r) => r.status === "failed").length, results });
+  } catch { return Response.json({ error: "Cron storage unavailable" }, { status: 503 }); }
 }

@@ -9,7 +9,11 @@ export function publicAddress(address: string): boolean {
       (a === 172 && b >= 16 && b <= 31) || (a === 192 && (b === 168 || b === 0 || b === 2)) ||
       (a === 198 && (b === 18 || b === 19 || b === 51)) || (a === 203 && b === 0));
   }
-  if (isIP(ip) === 6) return /^[23][0-9a-f]{3}:/.test(ip) && !/^(2001:(db8|0|2|10|20):|2002:)/.test(ip);
+  if (isIP(ip) === 6) {
+    const [first, second] = ip.split(":").map((h) => parseInt(h || "0", 16));
+    return first >= 0x2000 && first <= 0x3fff && first !== 0x2002 && first !== 0x3fff &&
+      !(first === 0x2001 && (second <= 0x1ff || second === 0xdb8));
+  }
   return false;
 }
 export function safeUrl(input: string): URL {
@@ -17,8 +21,9 @@ export function safeUrl(input: string): URL {
   const u = new URL(/^https?:\/\//i.test(input) ? input : `https://${input}`);
   if (!["http:", "https:"].includes(u.protocol) || u.username || u.password ||
       (u.port && u.port !== "80" && u.port !== "443") || !u.hostname.includes(".") ||
-      /(^|\.)(localhost|local|internal|test|invalid)$/.test(u.hostname) ||
+      /(^|\.)(localhost|local|internal|test|invalid)$/.test(u.hostname.replace(/\.$/, "")) ||
       (isIP(u.hostname.replace(/^\[|\]$/g, "")) && !publicAddress(u.hostname))) throw new Error("Unsafe URL");
+  u.hostname = u.hostname.toLowerCase().replace(/\.$/, "");
   return u;
 }
 export function cronAuthorized(secret: string | undefined, authorization: string | null): boolean {
