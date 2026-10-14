@@ -1,16 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  getStripe,
-  isStripeConfigured,
-  getPriceId,
-  getProductById,
-  type CheckoutProduct,
-} from "@/lib/stripe";
+import { getStripe, isStripeConfigured, getPriceId, getProductById, type CheckoutProduct } from "@/lib/stripe";
 import { getOrCreateSessionId, attachSessionCookie } from "@/lib/session-anon";
 import { auth } from "@/auth";
 import { trackCheckout } from "@/lib/analytics";
 
 export const runtime = "nodejs";
+
+/**
+ * Checkout is DISABLED until the entitlement ledger supports atomic,
+ * domain-bound, idempotent debit with verified account binding.
+ * The current memory/file credits fallback is not safe for paid transactions.
+ * When atomic ledger is implemented and tested, set CHECKOUT_ENABLED = true.
+ */
+const CHECKOUT_ENABLED = false;
 
 const VALID_PRODUCTS: CheckoutProduct[] = [
   "one_time_report",
@@ -22,6 +24,16 @@ const VALID_PRODUCTS: CheckoutProduct[] = [
 ];
 
 export async function POST(req: NextRequest) {
+  if (!CHECKOUT_ENABLED) {
+    return NextResponse.json(
+      {
+        error: "Payments are not enabled during early access. All features are free.",
+        earlyAccess: true,
+      },
+      { status: 503 },
+    );
+  }
+
   const session = await auth();
   if (!session?.user?.email) {
     return NextResponse.json(
@@ -32,11 +44,7 @@ export async function POST(req: NextRequest) {
 
   if (!isStripeConfigured()) {
     return NextResponse.json(
-      {
-        error: "Payments are not enabled yet",
-        earlyAccess: true,
-        message: "Early access: everything is free until launch.",
-      },
+      { error: "Payments are not configured yet.", earlyAccess: true },
       { status: 503 },
     );
   }
@@ -58,10 +66,7 @@ export async function POST(req: NextRequest) {
 
   const priceId = getPriceId(product);
   if (!priceId) {
-    return NextResponse.json(
-      { error: `Price not configured for ${product}` },
-      { status: 503 },
-    );
+    return NextResponse.json({ error: `Price not configured for ${product}` }, { status: 503 });
   }
 
   const { sessionId, isNew } = getOrCreateSessionId(req);
@@ -76,14 +81,8 @@ export async function POST(req: NextRequest) {
       line_items: [{ price: priceId, quantity: 1 }],
       success_url: `${origin}/?checkout=success`,
       cancel_url: `${origin}/?checkout=canceled`,
-      metadata: {
-        llmscore_session: sessionId,
-        product,
-        plan: productDef.plan ?? "",
-      },
-      subscription_data: isSubscription
-        ? { metadata: { llmscore_session: sessionId } }
-        : undefined,
+      metadata: { llmscore_session: sessionId, product, plan: productDef.plan ?? "" },
+      subscription_data: isSubscription ? { metadata: { llmscore_session: sessionId } } : undefined,
     });
 
     await trackCheckout(product, session.user.email);

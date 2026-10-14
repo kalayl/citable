@@ -1,20 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { eq, and, lte } from "drizzle-orm";
 import { getDb } from "@/db";
 import { scheduledAudits, auditSnapshots } from "@/db/schema";
 import { runAudit } from "@/lib/audit";
+import { cronAuthorized, cadence } from "@/lib/safety";
+import { randomUUID } from "node:crypto";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
 
-/** GET /api/audit/cron — run all active scheduled audits. Bearer CRON_SECRET required. */
+/** GET /api/audit/cron — run all active scheduled audits. Fail-closed CRON_SECRET required. */
 export async function GET(req: NextRequest) {
-  const secret = process.env.CRON_SECRET;
-  if (secret) {
-    const auth = req.headers.get("authorization") || "";
-    if (auth !== `Bearer ${secret}`) {
-      return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-    }
+  if (!cronAuthorized(process.env.CRON_SECRET, req.headers.get("authorization"))) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
   const db = getDb();
@@ -22,50 +20,63 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "DB not configured" }, { status: 503 });
   }
 
-  let schedules: { id: string; domain: string }[] = [];
+  // Lease: claim schedules whose nextRunAt is due and lease is free/expired.
+  const leaseToken = randomUUID();
+  const leaseUntil = new Date(Date.now() + 120_000); // 2 min lease
+  const now = new Date();
+
+  let schedules: { id: string; domain: string; frequency: string }[] = [];
   try {
-    schedules = await db
-      .select({ id: scheduledAudits.id, domain: scheduledAudits.domain })
+    const due = await db
+      .select({ id: scheduledAudits.id, domain: scheduledAudits.domain, frequency: scheduledAudits.frequency })
       .from(scheduledAudits)
-      .where(eq(scheduledAudits.active, 1));
+      .where(
+        and(
+          eq(scheduledAudits.active, 1),
+          lte(scheduledAudits.nextRunAt, now),
+        )
+      )
+      .limit(20);
+
+    for (const s of due) {
+      await db
+        .update(scheduledAudits)
+        .set({ leaseUntil, leaseToken })
+        .where(eq(scheduledAudits.id, s.id));
+    }
+    schedules = due;
   } catch (err) {
     console.error("[cron] Failed to list schedules:", err);
     return NextResponse.json({ error: "Failed to list schedules" }, { status: 500 });
   }
 
-  const results: { domain: string; score: number; delta: number | null }[] = [];
+  const results: { domain: string; score: number; delta: number | null; error?: string }[] = [];
 
   for (const s of schedules) {
     try {
-      // Previous score for delta (most recent snapshot before this run)
-      const prevRows = await import("drizzle-orm").then(({ desc }) =>
-        db
-          .select({ overallScore: auditSnapshots.overallScore })
-          .from(auditSnapshots)
-          .where(eq(auditSnapshots.domain, s.domain))
-          .orderBy(desc(auditSnapshots.createdAt))
-          .limit(1)
-      );
+      const prevRows = await db
+        .select({ overallScore: auditSnapshots.overallScore })
+        .from(auditSnapshots)
+        .where(eq(auditSnapshots.domain, s.domain))
+        .orderBy(auditSnapshots.createdAt)
+        .limit(1);
       const prevScore = prevRows[0]?.overallScore ?? null;
 
-      const result = await runAudit(`https://${s.domain}`);
+      const result = await runAudit(`https://${s.domain}`, { fresh: true });
 
-      // runAudit may return a cached result without writing a new snapshot;
-      // ensure a snapshot exists for this cron run.
-      if (!prevScore || prevScore !== result.overallScore) {
-        await db.insert(auditSnapshots).values({
-          domain: s.domain,
-          overallScore: result.overallScore,
-          categoryScores: Object.fromEntries(
-            result.categories.map((c) => [c.key, c.score])
-          ),
-          result,
-        });
-      }
+      await db.insert(auditSnapshots).values({
+        domain: s.domain,
+        overallScore: result.overallScore,
+        categoryScores: Object.fromEntries(
+          result.categories.map((c) => [c.key, c.score])
+        ),
+        result,
+      });
 
+      const nextRun = new Date(Date.now() + cadence(s.frequency));
       await db
         .update(scheduledAudits)
-        .set({ lastAuditAt: new Date() })
+        .set({ lastAuditAt: new Date(), nextRunAt: nextRun, leaseUntil: null, leaseToken: null, lastError: null })
         .where(eq(scheduledAudits.id, s.id));
 
       results.push({
@@ -74,7 +85,13 @@ export async function GET(req: NextRequest) {
         delta: prevScore === null ? null : result.overallScore - prevScore,
       });
     } catch (err) {
-      console.error(`[cron] Audit failed for ${s.domain}:`, err);
+      const errorMsg = err instanceof Error ? err.message : "Unknown error";
+      console.error(`[cron] Audit failed for ${s.domain}:`, errorMsg);
+      await db
+        .update(scheduledAudits)
+        .set({ lastError: errorMsg.slice(0, 500), nextRunAt: new Date(Date.now() + cadence(s.frequency)), leaseUntil: null, leaseToken: null })
+        .where(eq(scheduledAudits.id, s.id));
+      results.push({ domain: s.domain, score: 0, delta: null, error: errorMsg });
     }
   }
 

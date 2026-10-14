@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "next lint", "typecheck": "tsc --noEmit", "test": "tsx tests/safety.test.ts",
     "mcp": "tsx mcp-server/index.ts",
     "mcp:test": "tsx mcp-server/test.ts"
   },

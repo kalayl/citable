@@ -3,6 +3,7 @@ import { getDb } from "@/db";
 import { auditCache } from "@/db/schema";
 import { AuditResult, CategoryResult, CrawlContext, PageData } from "./types";
 import { fetchText, matchAll } from "./http";
+import { safeUrl } from "./safety";
 import { auditLlmsTxt } from "./auditors/llms-txt";
 import { auditLlmsFull } from "./auditors/llms-full";
 import { auditJsonLd } from "./auditors/json-ld";
@@ -95,12 +96,8 @@ async function setDbCachedAudit(domain: string, result: AuditResult): Promise<vo
 }
 
 export function normalizeUrl(input: string): { baseUrl: string; domain: string } | null {
-  let raw = input.trim();
-  if (!raw) return null;
-  if (!/^https?:\/\//i.test(raw)) raw = "https://" + raw;
   try {
-    const u = new URL(raw);
-    if (!u.hostname.includes(".")) return null;
+    const u = safeUrl(input);
     return { baseUrl: `${u.protocol}//${u.host}`, domain: u.host.toLowerCase() };
   } catch {
     return null;
@@ -113,7 +110,6 @@ async function fetchSitemapUrls(baseUrl: string): Promise<string[]> {
     const res = await fetchText(c, 8000);
     if (!res || res.status !== 200 || !res.text.includes("<")) continue;
     let xml = res.text;
-    // Sitemap index? Fetch first few child sitemaps.
     if (/<sitemapindex/i.test(xml)) {
       const children = matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi, xml)
         .map((m) => m[1])
@@ -141,7 +137,6 @@ async function buildContext(baseUrl: string, domain: string): Promise<CrawlConte
     fetchSitemapUrls(baseUrl),
   ]);
 
-  // Pick up to MAX_PAGES-1 sample pages: prefer sitemap, else internal links
   let candidates: string[] = [];
   if (sitemapUrls.length > 0) {
     candidates = sitemapUrls.filter((u) => u.replace(/\/$/, "") !== baseUrl);
@@ -151,7 +146,6 @@ async function buildContext(baseUrl: string, domain: string): Promise<CrawlConte
       .filter((h) => h.startsWith("/") && h.length > 1)
       .map((h) => baseUrl + h.split("?")[0]);
   }
-  // Spread sample across the list rather than taking the first N
   const uniq = [...new Set(candidates)].filter(
     (u) => !/\.(css|js|png|jpg|jpeg|svg|ico|pdf|xml|zip)$/i.test(u)
   );
@@ -175,15 +169,19 @@ async function buildContext(baseUrl: string, domain: string): Promise<CrawlConte
   };
 }
 
-export async function runAudit(inputUrl: string): Promise<AuditResult> {
+export async function runAudit(
+  inputUrl: string,
+  options: { fresh?: boolean } = {}
+): Promise<AuditResult> {
   const norm = normalizeUrl(inputUrl);
   if (!norm) throw new Error("Invalid URL");
 
-  const cached = await getCachedAudit(norm.domain);
+  const cached = options.fresh ? null : await getCachedAudit(norm.domain);
   if (cached) return cached;
 
   const work = (async (): Promise<AuditResult> => {
     const ctx = await buildContext(norm.baseUrl, norm.domain);
+    if (!ctx.homepage) throw new Error("Homepage unavailable or unsafe");
 
     const categories: CategoryResult[] = await Promise.all([
       auditLlmsTxt(ctx),
@@ -203,7 +201,6 @@ export async function runAudit(inputUrl: string): Promise<AuditResult> {
       categories.reduce((sum, c) => sum + c.score * (WEIGHTS[c.key] ?? 0), 0)
     );
 
-    // Global top fixes: critical first, weighted by category weight, then warnings
     const allIssues = categories.flatMap((c) =>
       c.issues
         .filter((i) => i.severity !== "pass" && i.fix)
@@ -232,32 +229,20 @@ export async function runAudit(inputUrl: string): Promise<AuditResult> {
       crawledAt: new Date().toISOString(),
       pagesCrawled: (ctx.homepage ? 1 : 0) + ctx.samplePages.length,
     };
+    if (cache.size >= 1000) cache.delete(cache.keys().next().value!);
     cache.set(norm.domain, { result, at: Date.now() });
     await setDbCachedAudit(norm.domain, result);
-
-    // Write snapshot for history tracking
-    try {
-      const db = getDb();
-      if (db) {
-        const { auditSnapshots } = await import("@/db/schema");
-        await db.insert(auditSnapshots).values({
-          domain: norm.domain,
-          overallScore: result.overallScore,
-          categoryScores: Object.fromEntries(
-            result.categories.map((c) => [c.key, c.score])
-          ),
-          result,
-        });
-      }
-    } catch (err) {
-      console.error("[audit] Snapshot write failed:", err);
-    }
 
     return result;
   })();
 
-  const timeout = new Promise<never>((_, reject) =>
-    setTimeout(() => reject(new Error("Audit timed out after 30s")), AUDIT_TIMEOUT_MS)
-  );
-  return Promise.race([work, timeout]);
+  let timer: ReturnType<typeof setTimeout>;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("Audit timed out after 30s")), AUDIT_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([work, timeout]);
+  } finally {
+    clearTimeout(timer!);
+  }
 }

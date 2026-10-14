@@ -1,50 +1,80 @@
-const UA =
-  "Mozilla/5.0 (compatible; LLMScoreBot/1.0; +https://llmscore.io/bot)";
+import { lookup } from "node:dns/promises";
+import { request as httpRequest } from "node:http";
+import { request as httpsRequest } from "node:https";
+import { safeUrl, publicAddress } from "./safety";
+
+const UA = "Mozilla/5.0 (compatible; LLMScoreBot/1.0; +https://llmscore.io/bot)";
+
+/** DNS-pinned fetch: resolves A/AAAA, rejects private/loopback/link-local, pins IP to prevent rebinding, follows redirects up to 3 hops. */
+export async function pinnedFetch(
+  input: string,
+  timeoutMs = 5000,
+  method = "GET"
+): Promise<{ status: number; text: string; finalUrl: string }> {
+  const deadline = Date.now() + Math.min(timeoutMs, 10_000);
+  let target = safeUrl(input);
+  for (let hop = 0; hop <= 3; hop++) {
+    let dnsTimer: ReturnType<typeof setTimeout> | undefined;
+    const addresses = await Promise.race([
+      lookup(target.hostname, { all: true }),
+      new Promise<never>((_, reject) => {
+        dnsTimer = setTimeout(() => reject(new Error("DNS timeout")), Math.max(1, deadline - Date.now()));
+      }),
+    ]).finally(() => { if (dnsTimer) clearTimeout(dnsTimer); });
+    if (!addresses.length || addresses.some((a) => !publicAddress(a.address))) throw new Error("Private network refused");
+    const selected = addresses[0];
+    const response = await new Promise<{ status: number; text: string; location?: string }>((resolve, reject) => {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) { reject(new Error("Fetch timeout")); return; }
+      const req = (target.protocol === "https:" ? httpsRequest : httpRequest)(
+        target,
+        {
+          method,
+          headers: { "user-agent": UA, accept: "text/html,application/xml,text/plain", "accept-encoding": "identity" },
+          lookup: (_h: string, _o: unknown, cb: (err: NodeJS.ErrnoException | null, address: string, family: number) => void) =>
+            cb(null, selected.address, selected.family),
+        },
+        (res) => {
+          const chunks: Buffer[] = [];
+          let bytes = 0;
+          res.on("data", (chunk: Buffer) => {
+            bytes += chunk.length;
+            if (bytes > 2_000_000) { res.destroy(new Error("Response too large")); return; }
+            chunks.push(chunk);
+          });
+          res.on("error", reject);
+          res.on("end", () =>
+            resolve({ status: res.statusCode || 0, text: Buffer.concat(chunks).toString("utf8"), location: res.headers.location })
+          );
+        }
+      );
+      const timer = setTimeout(() => req.destroy(new Error("Fetch timeout")), remaining);
+      req.on("close", () => clearTimeout(timer));
+      req.on("error", reject);
+      req.end();
+    });
+    if (response.status >= 300 && response.status < 400 && response.location) {
+      target = safeUrl(new URL(response.location, target).href);
+      continue;
+    }
+    return { status: response.status, text: response.status >= 200 && response.status < 300 ? response.text : "", finalUrl: target.href };
+  }
+  throw new Error("Too many redirects");
+}
 
 export async function fetchText(
   url: string,
   timeoutMs = 5000
 ): Promise<{ status: number; text: string; finalUrl: string } | null> {
-  try {
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), timeoutMs);
-    const res = await fetch(url, {
-      headers: { "user-agent": UA, accept: "text/html,application/xml,text/plain,*/*" },
-      redirect: "follow",
-      signal: ctrl.signal,
-    });
-    clearTimeout(t);
-    const text = res.ok ? await res.text() : "";
-    return { status: res.status, text, finalUrl: res.url || url };
-  } catch {
-    return null;
-  }
+  try { return await pinnedFetch(url, timeoutMs); } catch { return null; }
 }
 
 export async function headCheck(url: string, timeoutMs = 5000): Promise<number> {
   try {
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), timeoutMs);
-    let res = await fetch(url, {
-      method: "HEAD",
-      headers: { "user-agent": UA },
-      redirect: "manual",
-      signal: ctrl.signal,
-    });
-    // Some servers reject HEAD; fall back to GET
-    if (res.status === 405 || res.status === 501) {
-      res = await fetch(url, {
-        method: "GET",
-        headers: { "user-agent": UA },
-        redirect: "manual",
-        signal: ctrl.signal,
-      });
-    }
-    clearTimeout(t);
+    let res = await pinnedFetch(url, timeoutMs, "HEAD");
+    if (res.status === 405 || res.status === 501) res = await pinnedFetch(url, timeoutMs);
     return res.status;
-  } catch {
-    return 0;
-  }
+  } catch { return 0; }
 }
 
 /** Extract attribute value from an HTML tag string. */

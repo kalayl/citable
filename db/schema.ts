@@ -66,12 +66,16 @@ export const auditSnapshots = pgTable(
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
     domain: text("domain").notNull(),
+    owner: text("owner"),
     overallScore: integer("overall_score").notNull(),
-    categoryScores: jsonb("category_scores").notNull(), // { "llms-txt": 40, "json-ld": 75, ... }
-    result: jsonb("result").notNull(), // full AuditResult
+    categoryScores: jsonb("category_scores").notNull(),
+    result: jsonb("result").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
-  (t) => [index("audit_snapshots_domain_idx").on(t.domain)]
+  (t) => [
+    index("audit_snapshots_domain_idx").on(t.domain),
+    index("audit_snapshots_owner_domain").on(t.owner, t.domain, t.createdAt),
+  ]
 );
 
 export const scheduledAudits = pgTable("scheduled_audits", {
@@ -79,12 +83,67 @@ export const scheduledAudits = pgTable("scheduled_audits", {
     .primaryKey()
     .$defaultFn(() => crypto.randomUUID()),
   domain: text("domain").notNull(),
+  owner: text("owner"),
   email: text("email"),
   frequency: text("frequency").default("weekly").notNull(),
   lastAuditAt: timestamp("last_audit_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   active: integer("active").default(1).notNull(),
+  nextRunAt: timestamp("next_run_at", { withTimezone: true }).defaultNow().notNull(),
+  leaseUntil: timestamp("lease_until", { withTimezone: true }),
+  leaseToken: text("lease_token"),
+  lastError: text("last_error"),
+  alertOptIn: integer("alert_opt_in").default(0).notNull(),
 });
+
+// ---------------------------------------------------------------------------
+// Visibility projects, runs, budgets, learning records
+// ---------------------------------------------------------------------------
+
+export const visibilityProjects = pgTable(
+  "visibility_projects",
+  {
+    id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+    owner: text("owner").notNull(),
+    config: jsonb("config").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("visibility_projects_owner").on(t.owner)]
+);
+
+export const visibilityRuns = pgTable(
+  "visibility_runs",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id").notNull().references(() => visibilityProjects.id, { onDelete: "cascade" }),
+    owner: text("owner").notNull(),
+    idempotencyKey: text("idempotency_key").notNull(),
+    status: text("status").notNull(),
+    result: jsonb("result"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("visibility_runs_owner_project").on(t.owner, t.projectId, t.createdAt)]
+);
+
+export const visibilityBudgets = pgTable("visibility_budgets", {
+  id: text("id").primaryKey(),
+  requests: integer("requests").default(0).notNull(),
+  reservedMicros: integer("reserved_micros").default(0).notNull(),
+});
+
+export const learningRecords = pgTable(
+  "learning_records",
+  {
+    id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+    owner: text("owner").notNull(),
+    projectId: text("project_id").notNull().references(() => visibilityProjects.id, { onDelete: "cascade" }),
+    runId: text("run_id").notNull().references(() => visibilityRuns.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    data: jsonb("data").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("learning_records_owner").on(t.owner, t.projectId)]
+);
 
 // ---------------------------------------------------------------------------
 // NextAuth (Auth.js) adapter tables
