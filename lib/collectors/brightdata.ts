@@ -26,9 +26,10 @@ export function parseObservation(raw: string, i: CollectionInput, snapshotId: st
   if (r.error || r.error_code) { o.status = "failed"; o.reason = "provider_record_error"; return o; }
   if (text(r.prompt) && r.prompt !== i.prompt) qa.push("prompt_mismatch");
   if (i.surface === "google_ai_overview") {
+    o.serp={completed:Boolean(r.ai_overview)||Array.isArray(r.organic)||r.engine==='google'||/AI Overview did not appear/i.test(warning),overviewPresent:r.ai_overview?true:null,localeComparable:true};
     o.observed.search = null; const aio = object(r.ai_overview);
     if (!r.ai_overview) {
-      if (/AI Overview did not appear/i.test(warning) || Array.isArray(r.organic) || r.engine === "google") { o.status = "no_overview"; o.reason = "overview_absent"; }
+      if (/AI Overview did not appear/i.test(warning) || Array.isArray(r.organic) || r.engine === "google") { o.status = "no_overview"; o.reason = "overview_absent"; o.serp.overviewPresent=false; }
       else { o.status = "partial"; qa.push("serp_schema_drift"); }
     } else if (!Array.isArray(aio.texts) || !Array.isArray(aio.references)) { o.status = "partial"; qa.push("aio_schema_drift"); }
     else {
@@ -43,7 +44,7 @@ export function parseObservation(raw: string, i: CollectionInput, snapshotId: st
     if (i.surface === "chatgpt_search" && o.observed.search === null) { o.status = "partial"; qa.push("missing_search_observation"); }
     // Perplexity sources are not verified inline spans. Keep their supporting relation.
   }
-  if (o.observed.country && o.observed.country.toLowerCase() !== i.locale.country) qa.push("country_mismatch");
+  if (o.observed.country && o.observed.country.toLowerCase() !== i.locale.country) {qa.push("country_mismatch");if(o.serp)o.serp.localeComparable=false;}
   if (qa.length && o.status === "ok") o.status = "partial";
   o.qa = [...new Set(qa)]; o.reason ||= o.qa[0] || null; o.citations = o.citations.slice(0, 300); return o;
 }
@@ -67,8 +68,9 @@ export class BrightDataCollector implements Collector {
     if (!/^s_[a-zA-Z0-9_-]{1,128}$/.test(snapshotId)) throw new CollectorError("invalid_snapshot_id");
     const res = await this.call(`/datasets/v3/snapshot/${snapshotId}?format=json`);
     if (res.status === 202) { await res.body?.cancel(); return { kind: "pending", retryAfter: retryAfter(res.headers.get("retry-after")) }; }
-    const raw = await boundedText(res); const parsed = JSON.parse(raw);
+    const raw = await boundedText(res); let parsed:unknown;try{parsed=JSON.parse(raw);}catch{return {kind:'observation',observation:parserFailure(raw,i,snapshotId,request)};}
     if (!Array.isArray(parsed) && ["running", "building"].includes(String(object(parsed).status))) return { kind: "pending", retryAfter: 60 };
-    return { kind: "observation", observation: parseObservation(raw, i, snapshotId, request) };
+    try{return { kind: "observation", observation: parseObservation(raw, i, snapshotId, request) };}catch{return {kind:'observation',observation:parserFailure(raw,i,snapshotId,request)};}
   }
 }
+function parserFailure(raw:string,i:CollectionInput,snapshotId:string|null,request:object):Observation{return {input:i,status:'partial',reason:'terminal_parser_failure',answer:'',citations:[],raw,qa:['terminal_parser_failure'],observed:{country:null,interfaceLanguage:null,answerLanguage:null,device:null,model:null,sessionProfile:null,search:null,at:null},provenance:{provider:'brightdata',apiVersion:'datasets-v3',parserVersion:PARSER_VERSION,snapshotId,receivedAt:new Date().toISOString(),request,...evidence(raw),reportedMicros:null}};}

@@ -7,14 +7,14 @@ export async function executeJob(job:Job,collector:Collector,store={startAttempt
  const operation=job.status==="queued"?"submit":"poll",attempt=await store.startAttempt(job,operation);
  try {
   const result=operation==="submit"?await collector.submit(job.input):await collector.poll(job.input,job.snapshot_id!,job.request||{});
-  if(result.kind==="snapshot")await store.finishJob(job,attempt,"submitted",{snapshotId:result.snapshotId,request:result.request});
-  else if(result.kind==="pending")await store.finishJob(job,attempt,"collecting",{},result.retryAfter);
-  else await store.finishJob(job,attempt,result.observation.status,{rawSha256:result.observation.provenance.rawSha256},60,result.observation);
+  if(result.kind==="snapshot")return await store.finishJob(job,attempt,"submitted",{snapshotId:result.snapshotId,request:result.request});
+  else if(result.kind==="pending")return await store.finishJob(job,attempt,"collecting",{},result.retryAfter);
+  else return await store.finishJob(job,attempt,result.observation.status,{rawSha256:result.observation.provenance.rawSha256},60,result.observation);
  } catch(error) {
   const e=error instanceof CollectorError?error:new CollectorError("parser_or_runtime_error",operation==="submit");
   // No POST retry even for 429/5xx. GET may resume, within the durable 48-poll/24h limits.
   const status=operation==="submit"?(e.uncertain?"uncertain_submission":e.code==="blocked_access"?"blocked_access":"failed"):e.code==="blocked_access"?"blocked_access":"collecting";
-  await store.finishJob(job,attempt,status,{code:e.code,uncertain:e.uncertain,humanReviewRequired:status==="uncertain_submission"},e.retryAfter);
+  return await store.finishJob(job,attempt,status,{code:e.code,uncertain:e.uncertain,humanReviewRequired:status==="uncertain_submission"},e.retryAfter);
  }
 }
 export async function monitoringTick() {

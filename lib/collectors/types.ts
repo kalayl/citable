@@ -9,6 +9,7 @@ export interface CollectionInput { surface: z.infer<typeof ConsumerSurface>; pro
 export interface Citation { url: string; title: string | null; relation: "inline" | "supporting" | "search" | "attached"; position: number | null; paragraph: number | null }
 export interface Observation {
   input: CollectionInput; status: ObservationStatus; reason: string | null; answer: string; citations: Citation[];
+  serp?: { completed: boolean; overviewPresent: boolean | null; localeComparable: boolean };
   observed: { country: string | null; interfaceLanguage: string | null; answerLanguage: string | null; device: string | null; model: string | null; sessionProfile: string | null; search: boolean | null; at: string | null };
   provenance: { provider: "brightdata"; apiVersion: string; parserVersion: string; snapshotId: string | null; receivedAt: string; request: object; rawSha256: string; rawBytes: number; reportedMicros: number | null };
   raw: string; qa: string[];
