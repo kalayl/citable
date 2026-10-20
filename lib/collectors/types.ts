@@ -14,7 +14,7 @@ export interface Observation {
   provenance: { provider: "brightdata"; apiVersion: string; parserVersion: string; snapshotId: string | null; receivedAt: string; request: object; rawSha256: string; rawBytes: number; reportedMicros: number | null };
   raw: string; qa: string[];
 }
-export const PARSER_VERSION = "brightdata-2026-10-20.1";
+export const PARSER_VERSION = "brightdata-2026-10-20.2";
 export const MAX_RAW_BYTES = 1_000_000;
 export function hash(text: string) { return createHash("sha256").update(text).digest("hex"); }
 export function evidence(raw: string) { const bytes = Buffer.byteLength(raw); if (bytes > MAX_RAW_BYTES) throw new Error("evidence_oversize"); return { rawSha256: hash(raw), rawBytes: bytes }; }

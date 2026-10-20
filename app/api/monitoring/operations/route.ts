@@ -1,0 +1,3 @@
+import {cronAuthorized} from '@/lib/safety';import {jsonBody,apiFailure} from '@/lib/tenant';import {purgeRetention,sendHeldAlert} from '@/lib/monitoring-operations';import {z} from 'zod';
+export const runtime='nodejs';export const maxDuration=60;
+export async function POST(req:Request){if(!cronAuthorized(process.env.MONITORING_OPERATIONS_SECRET,req.headers.get('authorization')))return Response.json({error:'Unauthorized'},{status:401});try{const {operation,dryRun}=z.object({operation:z.enum(['retention','email']),dryRun:z.boolean().default(true)}).parse(await jsonBody(req));return Response.json(operation==='retention'?await purgeRetention(null,dryRun):await sendHeldAlert(dryRun));}catch(e){return apiFailure(e);}}

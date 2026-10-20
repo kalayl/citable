@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "node scripts/static-check.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "tsx tests/safety.test.ts && tsx --test tests/visibility.test.ts tests/http.test.ts tests/collectors.test.ts tests/monitoring.test.ts",
+    "test": "tsx tests/safety.test.ts && tsx --test tests/visibility.test.ts tests/http.test.ts tests/collectors.test.ts tests/monitoring.test.ts tests/monitoring-operations.test.ts",
     "test:postgres": "tsx --test tests/postgres.test.ts tests/monitoring-postgres.test.ts",
     "test:runtime": "tsx --test tests/runtime.test.ts",
     "mcp": "tsx mcp-server/index.ts",
