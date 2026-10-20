@@ -15,7 +15,7 @@ export default function PostHogProvider({ children }: { children: React.ReactNod
     posthog.capture("analytics_consent", { consent: true, $current_url: undefined, $referrer: undefined });
   }, [consent]);
   function choose(value: string) { localStorage.setItem("llmscore_analytics_consent", value); setConsent(value); if (value !== "yes") { posthog.opt_out_capturing(); localStorage.removeItem("llmscore_analytics_id"); localStorage.removeItem("llmscore_last_visit"); } }
-  return <>{children}<aside className="fixed bottom-3 right-3 max-w-sm bg-white border p-3 rounded text-xs shadow-lg" aria-label="Analytics consent">
+  return <>{children}<aside className="analytics-consent" aria-label="Analytics consent">
     <p>Optional anonymous product analytics. No prompts, audited domains or repository URLs. <a href="/privacy" className="underline">Privacy draft</a></p>
     {consent === "yes" ? <button className="underline mt-2" onClick={() => choose("no")}>Withdraw analytics consent</button> : <><button className="underline mr-4 mt-2" onClick={() => choose("yes")}>Allow</button><button className="underline" onClick={() => choose("no")}>No thanks</button></>}
   </aside></>;

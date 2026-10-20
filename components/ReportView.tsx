@@ -27,8 +27,8 @@ function scoreColor(score: number) {
   return "text-red-600";
 }
 function barColor(score: number) {
-  if (score >= 80) return "bg-emerald-500";
-  if (score >= 60) return "bg-amber-500";
+  if (score >= 80) return "bg-emerald-600";
+  if (score >= 60) return "bg-amber-400";
   return "bg-red-500";
 }
 function label(score: number) {
@@ -41,18 +41,18 @@ function SeverityBadge({ s }: { s: Severity }) {
   if (s === "critical")
     return (
       <span className="shrink-0 rounded bg-red-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-red-600">
-        CRIT
+        Critical
       </span>
     );
   if (s === "warning")
     return (
       <span className="shrink-0 rounded bg-amber-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-amber-600">
-        WARN
+        Warning
       </span>
     );
   return (
     <span className="shrink-0 rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-600">
-      PASS
+      Pass
     </span>
   );
 }
@@ -60,49 +60,14 @@ function SeverityBadge({ s }: { s: Severity }) {
 type Repo = { fullName: string; url: string };
 type HistoryPoint = { overallScore: number; createdAt: string };
 
-function TrendSparkline({ points }: { points: HistoryPoint[] }) {
-  const scores = points.map((p) => p.overallScore);
-  const min = Math.min(...scores);
-  const max = Math.max(...scores);
-  const range = max - min || 1;
-  const w = 300;
-  const h = 40;
-  const step = points.length > 1 ? w / (points.length - 1) : w;
-  const path = points
-    .map((p, i) => {
-      const x = i * step;
-      const y = h - 4 - ((p.overallScore - min) / range) * (h - 8);
-      return `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(" ");
+function ScoreHistory({ points }: { points: HistoryPoint[] }) {
   const delta = points[points.length - 1].overallScore - points[0].overallScore;
-  return (
-    <div className="mt-4 rounded-2xl border border-gray-200 bg-gray-50/60 px-4 py-3">
-      <div className="flex items-center gap-3">
-        <p className="font-mono text-xs uppercase tracking-wider text-gray-500">
-          Score history
-        </p>
-        <span
-          className={`font-mono text-xs font-semibold ${
-            delta > 0 ? "text-emerald-600" : delta < 0 ? "text-red-600" : "text-gray-400"
-          }`}
-        >
-          {delta > 0 ? "▲" : delta < 0 ? "▼" : ""}{" "}
-          {delta > 0 ? "+" : ""}
-          {delta}
-        </span>
-      </div>
-      <svg
-        viewBox={`0 0 ${w} ${h}`}
-        preserveAspectRatio="none"
-        className="mt-2 h-10 w-full"
-        role="img"
-        aria-label="Score trend over time"
-      >
-        <path d={path} fill="none" stroke="var(--color-accent-500, #6366f1)" strokeWidth="2" />
-      </svg>
-    </div>
-  );
+  return <section className="score-history"><h2 className="text-lg font-semibold">Score history</h2>
+    <p className="mt-2 text-sm text-gray-600">{delta > 0 ? "+" : ""}{delta} points from the first to the latest audit shown. Readiness scores, not measured citations.</p>
+    <table><thead><tr><th scope="col">Audit time</th><th scope="col">Score / 100</th></tr></thead><tbody>
+      {points.map((point, i) => <tr key={`${point.createdAt}-${i}`}><td>{new Date(point.createdAt).toLocaleString()}</td><td>{point.overallScore}</td></tr>)}
+    </tbody></table>
+  </section>;
 }
 type FixState =
   | { status: "idle" }
@@ -178,7 +143,7 @@ function FixSection({ audit, github }: { audit: Audit; github: { connected: bool
   if (!github.connected) {
     return (
       <div className="mt-4 rounded-xl border border-gray-200 p-4 text-sm text-gray-600">
-        Connect GitHub to turn these fixes into a PR.{" "}
+        Connect GitHub to select a repository. PR execution is currently disabled.{" "}
         <a
           href="/signin"
           className="font-semibold text-accent-600 underline underline-offset-2"
@@ -208,10 +173,11 @@ function FixSection({ audit, github }: { audit: Audit; github: { connected: bool
   return (
     <div className="mt-4 rounded-xl border border-gray-200 p-5">
       <div className="flex flex-wrap items-center gap-3">
-        <label className="font-mono text-[11px] uppercase tracking-wider text-gray-400">
+        <label htmlFor="fix-repository" className="text-sm text-gray-600">
           Repo
         </label>
         <select
+          id="fix-repository"
           value={repo}
           onChange={(e) => selectRepo(e.target.value)}
           className="max-w-[260px] rounded border border-gray-200 bg-white px-2 py-1.5 font-mono text-xs text-gray-700"
@@ -337,7 +303,8 @@ export default function ReportView({ domain }: { domain: string }) {
     return (
       <div className="mx-auto max-w-5xl px-6 py-24 text-center">
         <div className="mx-auto mb-6 h-10 w-10 animate-spin rounded-full border-2 border-gray-200 border-t-accent-500" />
-        <p className="font-mono text-sm text-gray-500">
+        <h1 className="text-2xl font-semibold">Readiness report</h1>
+        <p role="status" className="mt-3 text-sm text-gray-600">
           auditing {domain} — crawling pages, checking llms.txt, schemas, robots…
         </p>
         <p className="mt-2 text-xs text-gray-400">usually takes 10-30 seconds</p>
@@ -348,40 +315,29 @@ export default function ReportView({ domain }: { domain: string }) {
   if (error || !audit) {
     return (
       <div className="mx-auto max-w-xl px-6 py-24 text-center">
-        <p className="text-lg font-semibold">Audit failed</p>
-        <p className="mt-2 text-sm text-gray-500">{error || "Unknown error"}</p>
+        <h1 className="text-2xl font-semibold">Audit failed</h1>
+        <p role="alert" className="mt-2 text-sm text-gray-500">{error || "Unknown error"}</p>
+        <a href="/" className="text-link mt-4">Try another website</a>
       </div>
     );
   }
 
   return (
     <div className="mx-auto max-w-5xl px-6 py-10">
-      {/* Overall */}
-      <div className="flex flex-col items-start gap-6 rounded-2xl border border-gray-200 bg-gray-50/60 p-8 sm:flex-row sm:items-center">
+      <div className="report-overview">
         <div>
-          <p className="font-mono text-xs uppercase tracking-wider text-gray-500">
-            AI search readiness
-          </p>
-          <p className="mt-1 text-5xl font-semibold tracking-tight">
-            <span className={scoreColor(audit.overallScore)}>{audit.overallScore}</span>
-            <span className="text-2xl font-normal text-gray-400">/100</span>
-          </p>
-          <p className="mt-1 text-sm text-gray-500">
-            {audit.domain} · {label(audit.overallScore)} · {audit.pagesCrawled} pages crawled ·{" "}
-            {new Date(audit.crawledAt).toLocaleString()}
-          </p>
+          <h1 className="report-title">{audit.domain}</h1>
+          <p className="report-summary">AI-search readiness: {label(audit.overallScore)}.</p>
+          <p className="report-score"><span className={scoreColor(audit.overallScore)}>{audit.overallScore}</span><span> / 100</span></p>
+          <p className="report-summary">{audit.pagesCrawled} pages crawled. Audited {new Date(audit.crawledAt).toLocaleString()}.</p>
+          <p className="text-sm text-gray-600">Weighted website checks, not a prediction of citations. Review the evidence and ranked fixes below.</p>
         </div>
-        <div className="grid flex-1 grid-cols-1 gap-2 sm:ml-auto sm:max-w-sm">
+        <div className="report-categories" aria-label="Category scores">
           {audit.categories.map((c) => (
-            <div key={c.key} className="flex items-center gap-3 text-xs">
-              <span className="w-40 shrink-0 truncate text-gray-500">{c.name}</span>
-              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-gray-200">
-                <div
-                  className={`h-full rounded-full ${barColor(c.score)}`}
-                  style={{ width: `${c.score}%` }}
-                />
-              </div>
-              <span className="w-8 text-right font-mono text-gray-600">{c.score}</span>
+            <div key={c.key} className="report-category-row">
+              <span>{c.name}</span>
+              <div className="h-1.5 bg-gray-200" aria-hidden="true"><div className="h-full bg-accent-600" style={{ width: `${c.score}%` }} /></div>
+              <span>{c.score}</span>
             </div>
           ))}
         </div>
@@ -389,7 +345,7 @@ export default function ReportView({ domain }: { domain: string }) {
 
       {/* Score history trend */}
       {history && history.length >= 2 && (
-        <TrendSparkline points={[...history].reverse()} />
+        <ScoreHistory points={[...history].reverse()} />
       )}
 
       {/* Top fixes */}
@@ -420,7 +376,8 @@ export default function ReportView({ domain }: { domain: string }) {
       {/* Fix via GitHub PR */}
       {audit.topFixes.length > 0 && github && (
         <section className="mt-10">
-          <h2 className="text-lg font-semibold tracking-tight">Fix via GitHub PR</h2>
+          <h2 className="text-lg font-semibold tracking-tight">GitHub integration</h2>
+          <p className="mt-2 text-sm text-gray-600">PR execution is disabled in this preview. Repository connection does not enable automatic changes.</p>
           <FixSection audit={audit} github={github} />
         </section>
       )}

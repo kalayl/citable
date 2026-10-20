@@ -81,36 +81,35 @@ export default function AuditWidget() {
 
   return (
     <div className="w-full max-w-xl">
-      <form
-        onSubmit={run}
-        className="sketch-border flex gap-1.5 bg-white p-1.5 transition focus-within:border-accent-500"
-      >
-        <div className="flex flex-1 items-center gap-2 pl-3">
-          <span className="text-sm text-gray-400">https://</span>
+      <form onSubmit={run} className="audit-form" aria-busy={state === "loading"}>
+        <label htmlFor="audit-url">Website URL</label>
+        <div className="audit-form-row">
           <input
+            id="audit-url"
             type="text"
             inputMode="url"
+            required
+            autoComplete="url"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder="yourdomain.com"
             aria-label="Website URL"
-            className="w-full bg-transparent py-2.5 text-sm text-gray-900 placeholder-gray-400 outline-none"
+            aria-describedby="audit-help"
           />
-        </div>
         <button
           type="submit"
           disabled={state === "loading"}
-          className="sketch-btn bg-accent-600 px-5 py-2.5 text-sm font-medium text-white disabled:opacity-60"
         >
-          {state === "loading" ? "Auditing…" : "Get your score"}
+          {state === "loading" ? "Auditing…" : "Audit website"}
         </button>
+        </div>
       </form>
-      <p className="mt-2 font-hand text-sm text-gray-500">
+      <p id="audit-help" className="mt-3 text-sm text-gray-600">
         Free audit. No signup required.
       </p>
 
       {state === "loading" && (
-        <div className="sketch-card mt-6 p-6">
+        <div className="sketch-card mt-6 p-6" role="status">
           <div className="flex items-center gap-3 text-sm text-gray-500">
             <span className="h-2 w-2 animate-pulse-soft rounded-full bg-accent-500" />
             Crawling {audited}… checking llms.txt, schema, robots, sitemaps…
@@ -122,7 +121,7 @@ export default function AuditWidget() {
       )}
 
       {state === "error" && (
-        <div className="sketch-card mt-6 p-6">
+        <div className="sketch-card mt-6 p-6" role="alert">
           <p className="text-sm text-gray-700">
             <span className="font-medium text-red-500">Audit failed:</span>{" "}
             {error}
@@ -134,7 +133,7 @@ export default function AuditWidget() {
       )}
 
       {state === "done" && result && (
-        <div className="sketch-card mt-6 p-6 text-left">
+        <div className="sketch-card mt-6 p-6 text-left" aria-live="polite">
           <div className="flex items-center justify-between">
             <div>
               <p className="font-hand text-base text-gray-500">
@@ -215,13 +214,13 @@ export default function AuditWidget() {
                     href="#pricing"
                     className="sketch-btn flex-1 bg-accent-600 px-4 py-2 text-center text-xs font-medium text-white"
                   >
-                    Unlock full report — $9 one-time
+                    Read preview availability
                   </a>
                   <a
                     href="#pricing"
                     className="sketch-btn flex-1 border border-gray-300 bg-white px-4 py-2 text-center text-xs font-medium text-gray-700"
                   >
-                    Upgrade to Pro — $29/mo
+                    View preview scope
                   </a>
                 </div>
               </div>

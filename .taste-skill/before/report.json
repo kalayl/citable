@@ -1,0 +1,2799 @@
+{
+ "url": "http://localhost:3100",
+ "at": "2026-10-20T17:07:36.225Z",
+ "allow": [],
+ "viewports": [
+  {
+   "width": 1440,
+   "height": 900,
+   "load": "load",
+   "screens": 8,
+   "filled": [
+    0.24,
+    0.63,
+    0.24,
+    0.22,
+    0.65,
+    0.37,
+    0.39,
+    0.18
+   ],
+   "motion": {
+    "elements": 10,
+    "css": 9,
+    "transitions": 0,
+    "scripted": 1,
+    "videos": 0,
+    "playingVideos": 0
+   },
+   "metrics": {
+    "viewport": {
+     "w": 1440,
+     "h": 900
+    },
+    "page": {
+     "height": 6636,
+     "screens": 7.4,
+     "words": 1000,
+     "img": 0,
+     "video": 0,
+     "canvas": 0,
+     "svg": 7,
+     "sections": 8,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 0,
+     "uiAbuse": false,
+     "realPictures": 0,
+     "videoCount": 0,
+     "uiPictures": 0,
+     "pictureSamples": [],
+     "blendText": 0,
+     "sideScrollers": 0,
+     "brokenImages": [],
+     "emoji": [
+      "🧱",
+      "📄",
+      "🕸",
+      "✍",
+      "🔗",
+      "⚡",
+      "🧭",
+      "🏷",
+      "📊",
+      "✓"
+     ],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "Make your site readable to AI search.",
+     "words": 7,
+     "chars": 37,
+     "lines": 2,
+     "size": 60,
+     "vw": 4.2,
+     "font": "Inter",
+     "weight": 800,
+     "tracking": -0.025,
+     "leading": 1.08,
+     "upper": false,
+     "italic": false,
+     "mono": false,
+     "align": "center",
+     "position": "center",
+     "widthRatio": 0.62,
+     "top": 203,
+     "tag": "h1",
+     "kind": "heading"
+    },
+    "h1": {
+     "text": "Make your site readable to AI search.",
+     "words": 7,
+     "lines": 2,
+     "size": 60,
+     "font": "Inter"
+    },
+    "headings": [
+     {
+      "text": "Make your site readable to AI search.",
+      "words": 7,
+      "chars": 37,
+      "lines": 2,
+      "size": 60,
+      "vw": 4.2,
+      "font": "Inter",
+      "weight": 800,
+      "tracking": -0.025,
+      "leading": 1.08,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "center",
+      "position": "center",
+      "widthRatio": 0.62,
+      "top": 203,
+      "tag": "h1",
+      "kind": "heading"
+     },
+     {
+      "text": "47%",
+      "words": 1,
+      "chars": 3,
+      "lines": 1,
+      "size": 128,
+      "vw": 8.9,
+      "font": "Inter",
+      "weight": 700,
+      "tracking": -0.025,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "center",
+      "position": "center",
+      "widthRatio": 0.5,
+      "top": 1289,
+      "tag": "p",
+      "kind": "statement"
+     },
+     {
+      "text": "The layer traditional SEO tools don't see.",
+      "words": 7,
+      "chars": 42,
+      "lines": 2,
+      "size": 36,
+      "vw": 2.5,
+      "font": "Inter",
+      "weight": 700,
+      "tracking": -0.025,
+      "leading": 1.11,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.47,
+      "top": 1874,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "How it works",
+      "words": 3,
+      "chars": 12,
+      "lines": 1,
+      "size": 36,
+      "vw": 2.5,
+      "font": "Inter",
+      "weight": 700,
+      "tracking": -0.025,
+      "leading": 1.11,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.77,
+      "top": 3701,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Every issue explained. Every fix ranked by impact.",
+      "words": 8,
+      "chars": 50,
+      "lines": 1,
+      "size": 36,
+      "vw": 2.5,
+      "font": "Inter",
+      "weight": 700,
+      "tracking": -0.025,
+      "leading": 1.11,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.77,
+      "top": 4292,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Reviewable fixes. GitHub execution is not enabled in preview.",
+      "words": 9,
+      "chars": 61,
+      "lines": 3,
+      "size": 36,
+      "vw": 2.5,
+      "font": "Inter",
+      "weight": 700,
+      "tracking": -0.025,
+      "leading": 1.11,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.33,
+      "top": 5290,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Free readiness preview",
+      "words": 3,
+      "chars": 22,
+      "lines": 1,
+      "size": 30,
+      "vw": 2.1,
+      "font": "Inter",
+      "weight": 700,
+      "tracking": -0.025,
+      "leading": 1.2,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.59,
+      "top": 5863,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "The score is free. The fix is the product.",
+      "words": 9,
+      "chars": 42,
+      "lines": 1,
+      "size": 30,
+      "vw": 2.1,
+      "font": "Inter",
+      "weight": 700,
+      "tracking": -0.025,
+      "leading": 1.2,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "center",
+      "position": "center",
+      "widthRatio": 0.5,
+      "top": 6287,
+      "tag": "p",
+      "kind": "statement"
+     }
+    ],
+    "headingSummary": {
+     "count": 8,
+     "maxLines": 3,
+     "over2Lines": 1,
+     "statements": 2,
+     "centered": 3,
+     "medianWords": 7,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "Inter",
+       "share": 0.77,
+       "mono": false
+      },
+      {
+       "family": "JetBrains Mono",
+       "share": 0.23,
+       "mono": true
+      }
+     ],
+     "familyCount": 2,
+     "sizes": [
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      18,
+      24,
+      26,
+      30,
+      36,
+      60,
+      128
+     ],
+     "sizeCount": 14,
+     "notLoaded": [],
+     "body": {
+      "font": "Inter",
+      "size": 16,
+      "leading": 1.63,
+      "weight": 400,
+      "tracking": 0,
+      "contrast": null
+     },
+     "measureChars": 56,
+     "max": {
+      "size": 128,
+      "vw": 8.9,
+      "font": "Inter",
+      "text": "47"
+     },
+     "monoShare": 0.23,
+     "monoProseShare": 0.13,
+     "monoFamilies": [
+      "JetBrains Mono"
+     ],
+     "monoSamples": [
+      "Free audit. No signup required.",
+      "Compare with a competitor →",
+      "https://yoursite.com",
+      "INPUT",
+      "11 CATEGORIES · RANKED FIXES",
+      "+++ b/public/llms.txt"
+     ],
+     "microLabels": 24,
+     "microLabelShare": 0.058,
+     "microSamples": [
+      "Free audit. No signup required.",
+      "Your site",
+      "INPUT",
+      "LLMScore audit",
+      "11 CATEGORIES · RANKED FIXES",
+      "GitHub PR"
+     ],
+     "upperShare": 0.06,
+     "centerShare": 0.11,
+     "smallText": 45
+    },
+    "eyebrows": [
+     {
+      "text": "AI search readiness, automated",
+      "above": "Make your site readable to AI search.",
+      "upper": false,
+      "tracked": false,
+      "mono": false,
+      "pill": true,
+      "size": 12.5,
+      "top": 146
+     },
+     {
+      "text": "eleven checks · three matter most",
+      "above": "The layer traditional SEO tools don't se",
+      "upper": true,
+      "tracked": true,
+      "mono": true,
+      "pill": false,
+      "size": 12.5,
+      "top": 1834
+     },
+     {
+      "text": "a real report, not a mockup of one",
+      "above": "Every issue explained. Every fix ranked ",
+      "upper": true,
+      "tracked": true,
+      "mono": true,
+      "pill": false,
+      "size": 12.5,
+      "top": 4252
+     },
+     {
+      "text": "review the diff before merging",
+      "above": "Reviewable fixes. GitHub execution is no",
+      "upper": true,
+      "tracked": true,
+      "mono": true,
+      "pill": false,
+      "size": 12.5,
+      "top": 5250
+     }
+    ],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#ffffff",
+     "bodyBgHsl": {
+      "h": 0,
+      "s": 0,
+      "l": 1
+     },
+     "dark": false,
+     "sectionBgs": [
+      {
+       "color": "#ffffff",
+       "top": 4380,
+       "hsl": {
+        "h": 0,
+        "s": 0,
+        "l": 1
+       }
+      }
+     ],
+     "textColors": [
+      {
+       "color": "#5a6058",
+       "share": 0.31
+      },
+      {
+       "color": "#363b34",
+       "share": 0.17
+      },
+      {
+       "color": "#8a9086",
+       "share": 0.16
+      },
+      {
+       "color": "#4a5147",
+       "share": 0.11
+      },
+      {
+       "color": "#15181a",
+       "share": 0.07
+      }
+     ],
+     "button": {
+      "bg": "#55724e",
+      "hsl": {
+       "h": 108,
+       "s": 0.19,
+       "l": 0.38
+      },
+      "fg": "#ffffff"
+     },
+     "lowContrast": [
+      {
+       "text": "audit",
+       "ratio": 1,
+       "need": 4.5,
+       "size": 10,
+       "fg": "#ffffff",
+       "bg": "#ffffff"
+      },
+      {
+       "text": "https://",
+       "ratio": 1.6,
+       "need": 4.5,
+       "size": 12,
+       "fg": "#c9cdc6",
+       "bg": "#ffffff"
+      },
+      {
+       "text": "https://",
+       "ratio": 3.3,
+       "need": 4.5,
+       "size": 14,
+       "fg": "#8a9086",
+       "bg": "#ffffff"
+      },
+      {
+       "text": "Your site",
+       "ratio": 3.3,
+       "need": 4.5,
+       "size": 12,
+       "fg": "#8a9086",
+       "bg": "#ffffff"
+      },
+      {
+       "text": "Paste a public URL. No install or reposi",
+       "ratio": 3.3,
+       "need": 4.5,
+       "size": 12.5,
+       "fg": "#8a9086",
+       "bg": "#ffffff"
+      },
+      {
+       "text": "LLMScore audit",
+       "ratio": 3.3,
+       "need": 4.5,
+       "size": 12,
+       "fg": "#8a9086",
+       "bg": "#ffffff"
+      }
+     ]
+    },
+    "buttons": {
+     "count": 4,
+     "inHero": 2,
+     "radius": "pill",
+     "height": 44,
+     "withShadow": 3,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "Sign in",
+      "Get your score"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 12,
+     "shadowOverlay": 1,
+     "shadowSamples": [
+      "a.rounded-full.border → rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0",
+      "button.sketch-btn.bg-accent-600 → rgba(85, 114, 78, 0.3) 0px 10px 24px 0px",
+      "div.sketch-card.w-[300px] → rgba(21, 24, 26, 0.07) 0px 10px 30px 0px",
+      "div.sketch-card.w-[300px] → rgba(21, 24, 26, 0.07) 0px 10px 30px 0px"
+     ],
+     "gradients": 0,
+     "scrims": 0,
+     "gradientSamples": [],
+     "gradientText": 0,
+     "hairlines": 15,
+     "hairlineSamples": [
+      "section#top.relative.border-b 1440px",
+      "section.border-b.border-gray-200 1440px",
+      "section#checks.border-b.border-gray-200 1440px",
+      "div.border-b.border-gray-200 614px",
+      "div.border-b.border-gray-200 614px"
+     ],
+     "outlinedBoxes": 11,
+     "dashed": 0,
+     "blurred": 0,
+     "roundedBoxes": 11,
+     "boxRadius": 16,
+     "squareMedia": 0,
+     "roundedMedia": 0,
+     "mediaRadius": 0,
+     "textShadow": 0,
+     "cardRows": [
+      {
+       "count": 3,
+       "iconTopped": false,
+       "rounded": true,
+       "top": 658
+      }
+     ]
+    },
+    "heroMedia": [],
+    "nav": null,
+    "fontsLoaded": [
+     "inter",
+     "jetbrains mono"
+    ]
+   },
+   "layout": {
+    "viewport": {
+     "w": 1440,
+     "h": 900
+    },
+    "pageH": 6636,
+    "margins": {
+     "left": 168,
+     "right": 201
+    },
+    "sections": [
+     {
+      "sel": "section#top.relative.border-b",
+      "tag": "section",
+      "top": 0,
+      "height": 1145,
+      "words": 151,
+      "media": 0,
+      "middle": 20,
+      "heading": {
+       "text": "Make your site readable",
+       "size": 60,
+       "tag": "h1"
+      },
+      "left": 198,
+      "right": 185,
+      "textLeft": 198,
+      "textRight": 185,
+      "fullBleed": false,
+      "footer": false,
+      "hero": true,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.border-b.border-gray-200",
+      "tag": "section",
+      "top": 1145,
+      "height": 561,
+      "words": 31,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "47",
+       "size": 128,
+       "tag": "p"
+      },
+      "left": 458,
+      "right": 458,
+      "textLeft": 458,
+      "textRight": 458,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#checks.border-b.border-gray-200",
+      "tag": "section",
+      "top": 1706,
+      "height": 1884,
+      "words": 339,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "The layer traditional SEO tools don't see.",
+       "size": 36,
+       "tag": "h2"
+      },
+      "left": 168,
+      "right": 221,
+      "textLeft": 168,
+      "textRight": 221,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#how.border-b.border-gray-200",
+      "tag": "section",
+      "top": 3589,
+      "height": 551,
+      "words": 74,
+      "media": 0,
+      "middle": 106,
+      "heading": {
+       "text": "How it works",
+       "size": 36,
+       "tag": "h2"
+      },
+      "left": 168,
+      "right": 212,
+      "textLeft": 168,
+      "textRight": 212,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#report.border-b.border-gray-200",
+      "tag": "section",
+      "top": 4140,
+      "height": 998,
+      "words": 187,
+      "media": 0,
+      "middle": 150,
+      "heading": {
+       "text": "Every issue explained. Every fix ranked by impact.",
+       "size": 36,
+       "tag": "h2"
+      },
+      "left": 168,
+      "right": 201,
+      "textLeft": 168,
+      "textRight": 201,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#github.border-b.border-gray-200",
+      "tag": "section",
+      "top": 5138,
+      "height": 661,
+      "words": 135,
+      "media": 0,
+      "middle": 86,
+      "heading": {
+       "text": "Reviewable fixes. GitHub execution is not enabled ",
+       "size": 36,
+       "tag": "h2"
+      },
+      "left": 168,
+      "right": 230,
+      "textLeft": 168,
+      "textRight": 230,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#pricing.max-w-4xl.mx-auto",
+      "tag": "section",
+      "top": 5799,
+      "height": 392,
+      "words": 83,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Free readiness preview",
+       "size": 30,
+       "tag": "h2"
+      },
+      "left": 296,
+      "right": 326,
+      "textLeft": 296,
+      "textRight": 326,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.border-b.border-gray-200",
+      "tag": "section",
+      "top": 6191,
+      "height": 345,
+      "words": 16,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "The score is free. The fix is the product.",
+       "size": 30,
+       "tag": "p"
+      },
+      "left": 445,
+      "right": 445,
+      "textLeft": 445,
+      "textRight": 445,
+      "fullBleed": false,
+      "footer": true,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     }
+    ],
+    "gaps": [
+     {
+      "top": 1560,
+      "height": 276
+     }
+    ],
+    "h1s": [
+     {
+      "text": "Make your site readable to AI search.",
+      "size": 60,
+      "top": 203,
+      "firstScreen": true
+     }
+    ],
+    "edgeText": [],
+    "edges": [
+     {
+      "x": 168,
+      "n": 14
+     },
+     {
+      "x": 296,
+      "n": 4
+     },
+     {
+      "x": 547,
+      "n": 2
+     },
+     {
+      "x": 925,
+      "n": 2
+     },
+     {
+      "x": 712,
+      "n": 1
+     },
+     {
+      "x": 725,
+      "n": 1
+     }
+    ],
+    "leftBlocks": 24,
+    "bodySize": 16,
+    "stage": false,
+    "explains": true,
+    "slivers": [],
+    "voidShare": 0.17,
+    "voidBox": {
+     "x": 1080,
+     "y": 120,
+     "w": 360,
+     "h": 600
+    }
+   },
+   "app": null,
+   "consoleErrors": []
+  },
+  {
+   "width": 768,
+   "height": 1024,
+   "load": "load",
+   "screens": 8,
+   "filled": [
+    0.18,
+    0.42,
+    0.55,
+    0.36,
+    0.62,
+    0.04,
+    0.66,
+    0.39
+   ],
+   "motion": {
+    "elements": 10,
+    "css": 9,
+    "transitions": 0,
+    "scripted": 1,
+    "videos": 0,
+    "playingVideos": 0
+   },
+   "metrics": {
+    "viewport": {
+     "w": 768,
+     "h": 1024
+    },
+    "page": {
+     "height": 8174,
+     "screens": 8,
+     "words": 1000,
+     "img": 0,
+     "video": 0,
+     "canvas": 0,
+     "svg": 7,
+     "sections": 8,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 0,
+     "uiAbuse": false,
+     "realPictures": 0,
+     "videoCount": 0,
+     "uiPictures": 0,
+     "pictureSamples": [],
+     "blendText": 0,
+     "sideScrollers": 0,
+     "brokenImages": [],
+     "emoji": [
+      "🧱",
+      "📄",
+      "🕸",
+      "✍",
+      "🔗",
+      "⚡",
+      "🧭",
+      "🏷",
+      "📊",
+      "✓"
+     ],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "Make your site readable to AI search.",
+     "words": 7,
+     "chars": 37,
+     "lines": 2,
+     "size": 42.2,
+     "vw": 5.5,
+     "font": "Inter",
+     "weight": 800,
+     "tracking": -0.025,
+     "leading": 1.08,
+     "upper": false,
+     "italic": false,
+     "mono": false,
+     "align": "center",
+     "position": "center",
+     "widthRatio": 0.94,
+     "top": 203,
+     "tag": "h1",
+     "kind": "heading"
+    },
+    "h1": {
+     "text": "Make your site readable to AI search.",
+     "words": 7,
+     "lines": 2,
+     "size": 42.2,
+     "font": "Inter"
+    },
+    "headings": [
+     {
+      "text": "Make your site readable to AI search.",
+      "words": 7,
+      "chars": 37,
+      "lines": 2,
+      "size": 42.2,
+      "vw": 5.5,
+      "font": "Inter",
+      "weight": 800,
+      "tracking": -0.025,
+      "leading": 1.08,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "center",
+      "position": "center",
+      "widthRatio": 0.94,
+      "top": 203,
+      "tag": "h1",
+      "kind": "heading"
+     },
+     {
+      "text": "72",
+      "words": 1,
+      "chars": 2,
+      "lines": 1,
+      "size": 26,
+      "vw": 3.4,
+      "font": "Inter",
+      "weight": 800,
+      "tracking": -0.025,
+      "leading": 1.5,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.4,
+      "top": 1144,
+      "tag": "div",
+      "kind": "heading"
+     },
+     {
+      "text": "47%",
+      "words": 1,
+      "chars": 3,
+      "lines": 1,
+      "size": 128,
+      "vw": 16.7,
+      "font": "Inter",
+      "weight": 700,
+      "tracking": -0.025,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "center",
+      "position": "center",
+      "widthRatio": 0.94,
+      "top": 1874,
+      "tag": "p",
+      "kind": "statement"
+     },
+     {
+      "text": "The layer traditional SEO tools don't see.",
+      "words": 7,
+      "chars": 42,
+      "lines": 2,
+      "size": 36,
+      "vw": 4.7,
+      "font": "Inter",
+      "weight": 700,
+      "tracking": -0.025,
+      "leading": 1.11,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.88,
+      "top": 2459,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "How it works",
+      "words": 3,
+      "chars": 12,
+      "lines": 1,
+      "size": 36,
+      "vw": 4.7,
+      "font": "Inter",
+      "weight": 700,
+      "tracking": -0.025,
+      "leading": 1.11,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.94,
+      "top": 4451,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Every issue explained. Every fix ranked by impact.",
+      "words": 8,
+      "chars": 50,
+      "lines": 2,
+      "size": 36,
+      "vw": 4.7,
+      "font": "Inter",
+      "weight": 700,
+      "tracking": -0.025,
+      "leading": 1.11,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.94,
+      "top": 5110,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Reviewable fixes. GitHub execution is not enabled in preview.",
+      "words": 9,
+      "chars": 61,
+      "lines": 2,
+      "size": 36,
+      "vw": 4.7,
+      "font": "Inter",
+      "weight": 700,
+      "tracking": -0.025,
+      "leading": 1.11,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.94,
+      "top": 6540,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Free readiness preview",
+      "words": 3,
+      "chars": 22,
+      "lines": 1,
+      "size": 30,
+      "vw": 3.9,
+      "font": "Inter",
+      "weight": 700,
+      "tracking": -0.025,
+      "leading": 1.2,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.94,
+      "top": 7401,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "The score is free. The fix is the product.",
+      "words": 9,
+      "chars": 42,
+      "lines": 1,
+      "size": 30,
+      "vw": 3.9,
+      "font": "Inter",
+      "weight": 700,
+      "tracking": -0.025,
+      "leading": 1.2,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "center",
+      "position": "center",
+      "widthRatio": 0.94,
+      "top": 7825,
+      "tag": "p",
+      "kind": "statement"
+     }
+    ],
+    "headingSummary": {
+     "count": 9,
+     "maxLines": 2,
+     "over2Lines": 0,
+     "statements": 2,
+     "centered": 3,
+     "medianWords": 7,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "Inter",
+       "share": 0.77,
+       "mono": false
+      },
+      {
+       "family": "JetBrains Mono",
+       "share": 0.23,
+       "mono": true
+      }
+     ],
+     "familyCount": 2,
+     "sizes": [
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      18,
+      24,
+      26,
+      30,
+      36,
+      42,
+      128
+     ],
+     "sizeCount": 14,
+     "notLoaded": [],
+     "body": {
+      "font": "Inter",
+      "size": 16,
+      "leading": 1.63,
+      "weight": 400,
+      "tracking": 0,
+      "contrast": null
+     },
+     "measureChars": 56,
+     "max": {
+      "size": 128,
+      "vw": 16.7,
+      "font": "Inter",
+      "text": "47"
+     },
+     "monoShare": 0.23,
+     "monoProseShare": 0.13,
+     "monoFamilies": [
+      "JetBrains Mono"
+     ],
+     "monoSamples": [
+      "Free audit. No signup required.",
+      "Compare with a competitor →",
+      "https://yoursite.com",
+      "INPUT",
+      "11 CATEGORIES · RANKED FIXES",
+      "+++ b/public/llms.txt"
+     ],
+     "microLabels": 24,
+     "microLabelShare": 0.058,
+     "microSamples": [
+      "Free audit. No signup required.",
+      "Your site",
+      "INPUT",
+      "LLMScore audit",
+      "11 CATEGORIES · RANKED FIXES",
+      "GitHub PR"
+     ],
+     "upperShare": 0.06,
+     "centerShare": 0.11,
+     "smallText": 45
+    },
+    "eyebrows": [
+     {
+      "text": "AI search readiness, automated",
+      "above": "Make your site readable to AI search.",
+      "upper": false,
+      "tracked": false,
+      "mono": false,
+      "pill": true,
+      "size": 12.5,
+      "top": 146
+     },
+     {
+      "text": "Nav",
+      "above": "72",
+      "upper": false,
+      "tracked": false,
+      "mono": false,
+      "pill": false,
+      "size": 10,
+      "top": 1074
+     },
+     {
+      "text": "eleven checks · three matter most",
+      "above": "The layer traditional SEO tools don't se",
+      "upper": true,
+      "tracked": true,
+      "mono": true,
+      "pill": false,
+      "size": 12.5,
+      "top": 2419
+     },
+     {
+      "text": "a real report, not a mockup of one",
+      "above": "Every issue explained. Every fix ranked ",
+      "upper": true,
+      "tracked": true,
+      "mono": true,
+      "pill": false,
+      "size": 12.5,
+      "top": 5070
+     },
+     {
+      "text": "review the diff before merging",
+      "above": "Reviewable fixes. GitHub execution is no",
+      "upper": true,
+      "tracked": true,
+      "mono": true,
+      "pill": false,
+      "size": 12.5,
+      "top": 6500
+     }
+    ],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#ffffff",
+     "bodyBgHsl": {
+      "h": 0,
+      "s": 0,
+      "l": 1
+     },
+     "dark": false,
+     "sectionBgs": [
+      {
+       "color": "#ffffff",
+       "top": 5238,
+       "hsl": {
+        "h": 0,
+        "s": 0,
+        "l": 1
+       }
+      }
+     ],
+     "textColors": [
+      {
+       "color": "#5a6058",
+       "share": 0.31
+      },
+      {
+       "color": "#363b34",
+       "share": 0.17
+      },
+      {
+       "color": "#8a9086",
+       "share": 0.16
+      },
+      {
+       "color": "#4a5147",
+       "share": 0.11
+      },
+      {
+       "color": "#15181a",
+       "share": 0.07
+      }
+     ],
+     "button": {
+      "bg": "#55724e",
+      "hsl": {
+       "h": 108,
+       "s": 0.19,
+       "l": 0.38
+      },
+      "fg": "#ffffff"
+     },
+     "lowContrast": [
+      {
+       "text": "audit",
+       "ratio": 1,
+       "need": 4.5,
+       "size": 10,
+       "fg": "#ffffff",
+       "bg": "#ffffff"
+      },
+      {
+       "text": "https://",
+       "ratio": 1.6,
+       "need": 4.5,
+       "size": 12,
+       "fg": "#c9cdc6",
+       "bg": "#ffffff"
+      },
+      {
+       "text": "https://",
+       "ratio": 3.3,
+       "need": 4.5,
+       "size": 14,
+       "fg": "#8a9086",
+       "bg": "#ffffff"
+      },
+      {
+       "text": "Your site",
+       "ratio": 3.3,
+       "need": 4.5,
+       "size": 12,
+       "fg": "#8a9086",
+       "bg": "#ffffff"
+      },
+      {
+       "text": "Paste a public URL. No install or reposi",
+       "ratio": 3.3,
+       "need": 4.5,
+       "size": 12.5,
+       "fg": "#8a9086",
+       "bg": "#ffffff"
+      },
+      {
+       "text": "LLMScore audit",
+       "ratio": 3.3,
+       "need": 4.5,
+       "size": 12,
+       "fg": "#8a9086",
+       "bg": "#ffffff"
+      }
+     ]
+    },
+    "buttons": {
+     "count": 4,
+     "inHero": 2,
+     "radius": "pill",
+     "height": 44,
+     "withShadow": 3,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "Sign in",
+      "Get your score"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 12,
+     "shadowOverlay": 1,
+     "shadowSamples": [
+      "a.rounded-full.border → rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0",
+      "button.sketch-btn.bg-accent-600 → rgba(85, 114, 78, 0.3) 0px 10px 24px 0px",
+      "div.sketch-card.w-[300px] → rgba(21, 24, 26, 0.07) 0px 10px 30px 0px",
+      "div.sketch-card.w-[300px] → rgba(21, 24, 26, 0.07) 0px 10px 30px 0px"
+     ],
+     "gradients": 0,
+     "scrims": 0,
+     "gradientSamples": [],
+     "gradientText": 0,
+     "hairlines": 15,
+     "hairlineSamples": [
+      "section#top.relative.border-b 768px",
+      "section.border-b.border-gray-200 768px",
+      "section#checks.border-b.border-gray-200 768px",
+      "div.border-b.border-gray-200 394px",
+      "div.border-b.border-gray-200 394px"
+     ],
+     "outlinedBoxes": 11,
+     "dashed": 0,
+     "blurred": 0,
+     "roundedBoxes": 11,
+     "boxRadius": 16,
+     "squareMedia": 0,
+     "roundedMedia": 0,
+     "mediaRadius": 0,
+     "textShadow": 0,
+     "cardRows": [
+      {
+       "count": 3,
+       "iconTopped": false,
+       "rounded": true,
+       "top": 620
+      }
+     ]
+    },
+    "heroMedia": [],
+    "nav": null,
+    "fontsLoaded": [
+     "inter",
+     "jetbrains mono"
+    ]
+   },
+   "layout": {
+    "viewport": {
+     "w": 768,
+     "h": 1024
+    },
+    "pageH": 8174,
+    "margins": {
+     "left": 24,
+     "right": 29
+    },
+    "sections": [
+     {
+      "sel": "div.mx-auto.w-full",
+      "tag": "div",
+      "top": 82,
+      "height": 490,
+      "words": 50,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Make your site readable",
+       "size": 42,
+       "tag": "h1"
+      },
+      "left": 101,
+      "right": 101,
+      "textLeft": 101,
+      "textRight": 101,
+      "fullBleed": false,
+      "footer": false,
+      "hero": true,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "div.mx-auto.max-w-6xl",
+      "tag": "div",
+      "top": 572,
+      "height": 1158,
+      "words": 94,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Your site",
+       "size": 12,
+       "tag": "h3"
+      },
+      "left": 210,
+      "right": 210,
+      "textLeft": 210,
+      "textRight": 210,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.border-b.border-gray-200",
+      "tag": "section",
+      "top": 1730,
+      "height": 561,
+      "words": 31,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "47",
+       "size": 128,
+       "tag": "p"
+      },
+      "left": 122,
+      "right": 122,
+      "textLeft": 122,
+      "textRight": 122,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#checks.border-b.border-gray-200",
+      "tag": "section",
+      "top": 2291,
+      "height": 2048,
+      "words": 339,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "The layer traditional SEO tools don't see.",
+       "size": 36,
+       "tag": "h2"
+      },
+      "left": 24,
+      "right": 0,
+      "textLeft": 24,
+      "textRight": -130,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#how.border-b.border-gray-200",
+      "tag": "section",
+      "top": 4339,
+      "height": 619,
+      "words": 74,
+      "media": 0,
+      "middle": 57,
+      "heading": {
+       "text": "How it works",
+       "size": 36,
+       "tag": "h2"
+      },
+      "left": 24,
+      "right": 33,
+      "textLeft": 24,
+      "textRight": 33,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#report.border-b.border-gray-200",
+      "tag": "section",
+      "top": 4958,
+      "height": 1430,
+      "words": 187,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Every issue explained. Every fix ranked by impact.",
+       "size": 36,
+       "tag": "h2"
+      },
+      "left": 24,
+      "right": 42,
+      "textLeft": 24,
+      "textRight": 42,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#github.border-b.border-gray-200",
+      "tag": "section",
+      "top": 6388,
+      "height": 949,
+      "words": 135,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Reviewable fixes. GitHub execution is not enabled ",
+       "size": 36,
+       "tag": "h2"
+      },
+      "left": 24,
+      "right": 49,
+      "textLeft": 24,
+      "textRight": 49,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#pricing.max-w-4xl.mx-auto",
+      "tag": "section",
+      "top": 7337,
+      "height": 392,
+      "words": 83,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Free readiness preview",
+       "size": 30,
+       "tag": "h2"
+      },
+      "left": 24,
+      "right": 37,
+      "textLeft": 24,
+      "textRight": 37,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.border-b.border-gray-200",
+      "tag": "section",
+      "top": 7729,
+      "height": 345,
+      "words": 16,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "The score is free. The fix is the product.",
+       "size": 30,
+       "tag": "p"
+      },
+      "left": 109,
+      "right": 109,
+      "textLeft": 109,
+      "textRight": 109,
+      "fullBleed": false,
+      "footer": true,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     }
+    ],
+    "gaps": [],
+    "h1s": [
+     {
+      "text": "Make your site readable to AI search.",
+      "size": 42,
+      "top": 203,
+      "firstScreen": true
+     }
+    ],
+    "edgeText": [],
+    "edges": [
+     {
+      "x": 24,
+      "n": 18
+     },
+     {
+      "x": 275,
+      "n": 2
+     },
+     {
+      "x": 525,
+      "n": 2
+     },
+     {
+      "x": 45,
+      "n": 1
+     },
+     {
+      "x": 58,
+      "n": 1
+     }
+    ],
+    "leftBlocks": 24,
+    "bodySize": 16,
+    "stage": false,
+    "explains": true,
+    "slivers": [],
+    "voidShare": 0,
+    "voidBox": null
+   },
+   "app": null,
+   "consoleErrors": []
+  },
+  {
+   "width": 390,
+   "height": 844,
+   "load": "load",
+   "screens": 12,
+   "filled": [
+    0.44,
+    0.43,
+    0.76,
+    0.46,
+    0.45,
+    0.31,
+    0.69,
+    0.72,
+    0.32,
+    0.64,
+    0.68,
+    0.39
+   ],
+   "motion": {
+    "elements": 10,
+    "css": 9,
+    "transitions": 0,
+    "scripted": 1,
+    "videos": 0,
+    "playingVideos": 0
+   },
+   "metrics": {
+    "viewport": {
+     "w": 390,
+     "h": 844
+    },
+    "page": {
+     "height": 10083,
+     "screens": 11.9,
+     "words": 1000,
+     "img": 0,
+     "video": 0,
+     "canvas": 0,
+     "svg": 7,
+     "sections": 8,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 0,
+     "uiAbuse": false,
+     "realPictures": 0,
+     "videoCount": 0,
+     "uiPictures": 0,
+     "pictureSamples": [],
+     "blendText": 0,
+     "sideScrollers": 0,
+     "brokenImages": [],
+     "emoji": [
+      "🧱",
+      "📄",
+      "🕸",
+      "✍",
+      "🔗",
+      "⚡",
+      "🧭",
+      "🏷",
+      "📊",
+      "✓"
+     ],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "Make your site readable to AI search.",
+     "words": 7,
+     "chars": 37,
+     "lines": 3,
+     "size": 34,
+     "vw": 8.7,
+     "font": "Inter",
+     "weight": 800,
+     "tracking": -0.025,
+     "leading": 1.08,
+     "upper": false,
+     "italic": false,
+     "mono": false,
+     "align": "center",
+     "position": "center",
+     "widthRatio": 0.88,
+     "top": 215,
+     "tag": "h1",
+     "kind": "heading"
+    },
+    "h1": {
+     "text": "Make your site readable to AI search.",
+     "words": 7,
+     "lines": 3,
+     "size": 34,
+     "font": "Inter"
+    },
+    "headings": [
+     {
+      "text": "Make your site readable to AI search.",
+      "words": 7,
+      "chars": 37,
+      "lines": 3,
+      "size": 34,
+      "vw": 8.7,
+      "font": "Inter",
+      "weight": 800,
+      "tracking": -0.025,
+      "leading": 1.08,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "center",
+      "position": "center",
+      "widthRatio": 0.88,
+      "top": 215,
+      "tag": "h1",
+      "kind": "heading"
+     },
+     {
+      "text": "72",
+      "words": 1,
+      "chars": 2,
+      "lines": 1,
+      "size": 26,
+      "vw": 6.7,
+      "font": "Inter",
+      "weight": 800,
+      "tracking": -0.025,
+      "leading": 1.5,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.75,
+      "top": 1233,
+      "tag": "div",
+      "kind": "heading"
+     },
+     {
+      "text": "47%",
+      "words": 1,
+      "chars": 3,
+      "lines": 1,
+      "size": 96,
+      "vw": 24.6,
+      "font": "Inter",
+      "weight": 700,
+      "tracking": -0.025,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "center",
+      "position": "center",
+      "widthRatio": 0.88,
+      "top": 1936,
+      "tag": "p",
+      "kind": "statement"
+     },
+     {
+      "text": "The layer traditional SEO tools don't see.",
+      "words": 7,
+      "chars": 42,
+      "lines": 2,
+      "size": 30,
+      "vw": 7.7,
+      "font": "Inter",
+      "weight": 700,
+      "tracking": -0.025,
+      "leading": 1.2,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.88,
+      "top": 2453,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "llms.txt & llms-full.txt",
+      "words": 3,
+      "chars": 24,
+      "lines": 1,
+      "size": 24,
+      "vw": 6.2,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.025,
+      "leading": 1.33,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.88,
+      "top": 2621,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "JSON-LD for AI extraction",
+      "words": 4,
+      "chars": 25,
+      "lines": 1,
+      "size": 24,
+      "vw": 6.2,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.025,
+      "leading": 1.33,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.88,
+      "top": 3163,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "AI-crawler robots config",
+      "words": 3,
+      "chars": 24,
+      "lines": 1,
+      "size": 24,
+      "vw": 6.2,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.025,
+      "leading": 1.33,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.88,
+      "top": 3710,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "How it works",
+      "words": 3,
+      "chars": 12,
+      "lines": 1,
+      "size": 30,
+      "vw": 7.7,
+      "font": "Inter",
+      "weight": 700,
+      "tracking": -0.025,
+      "leading": 1.2,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.88,
+      "top": 5450,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Every issue explained. Every fix ranked by impact.",
+      "words": 8,
+      "chars": 50,
+      "lines": 3,
+      "size": 30,
+      "vw": 7.7,
+      "font": "Inter",
+      "weight": 700,
+      "tracking": -0.025,
+      "leading": 1.2,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.88,
+      "top": 6491,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Reviewable fixes. GitHub execution is not enabled in preview.",
+      "words": 9,
+      "chars": 61,
+      "lines": 3,
+      "size": 30,
+      "vw": 7.7,
+      "font": "Inter",
+      "weight": 700,
+      "tracking": -0.025,
+      "leading": 1.2,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.88,
+      "top": 8133,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Free readiness preview",
+      "words": 3,
+      "chars": 22,
+      "lines": 1,
+      "size": 30,
+      "vw": 7.7,
+      "font": "Inter",
+      "weight": 700,
+      "tracking": -0.025,
+      "leading": 1.2,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.88,
+      "top": 9134,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "The score is free. The fix is the product.",
+      "words": 9,
+      "chars": 42,
+      "lines": 2,
+      "size": 24,
+      "vw": 6.2,
+      "font": "Inter",
+      "weight": 700,
+      "tracking": -0.025,
+      "leading": 1.33,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "center",
+      "position": "center",
+      "widthRatio": 0.88,
+      "top": 9686,
+      "tag": "p",
+      "kind": "statement"
+     }
+    ],
+    "headingSummary": {
+     "count": 12,
+     "maxLines": 3,
+     "over2Lines": 3,
+     "statements": 2,
+     "centered": 3,
+     "medianWords": 3,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "Inter",
+       "share": 0.77,
+       "mono": false
+      },
+      {
+       "family": "JetBrains Mono",
+       "share": 0.23,
+       "mono": true
+      }
+     ],
+     "familyCount": 2,
+     "sizes": [
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      18,
+      24,
+      26,
+      30,
+      34,
+      96
+     ],
+     "sizeCount": 13,
+     "notLoaded": [],
+     "body": {
+      "font": "Inter",
+      "size": 16,
+      "leading": 1.63,
+      "weight": 400,
+      "tracking": 0,
+      "contrast": null
+     },
+     "measureChars": 43,
+     "max": {
+      "size": 96,
+      "vw": 24.6,
+      "font": "Inter",
+      "text": "47"
+     },
+     "monoShare": 0.23,
+     "monoProseShare": 0.13,
+     "monoFamilies": [
+      "JetBrains Mono"
+     ],
+     "monoSamples": [
+      "Free audit. No signup required.",
+      "Compare with a competitor →",
+      "https://yoursite.com",
+      "INPUT",
+      "11 CATEGORIES · RANKED FIXES",
+      "+++ b/public/llms.txt"
+     ],
+     "microLabels": 24,
+     "microLabelShare": 0.058,
+     "microSamples": [
+      "Free audit. No signup required.",
+      "Your site",
+      "INPUT",
+      "LLMScore audit",
+      "11 CATEGORIES · RANKED FIXES",
+      "GitHub PR"
+     ],
+     "upperShare": 0.06,
+     "centerShare": 0.11,
+     "smallText": 45
+    },
+    "eyebrows": [
+     {
+      "text": "AI search readiness, automated",
+      "above": "Make your site readable to AI search.",
+      "upper": false,
+      "tracked": false,
+      "mono": false,
+      "pill": true,
+      "size": 12.5,
+      "top": 158
+     },
+     {
+      "text": "Nav",
+      "above": "72",
+      "upper": false,
+      "tracked": false,
+      "mono": false,
+      "pill": false,
+      "size": 10,
+      "top": 1164
+     },
+     {
+      "text": "eleven checks · three matter most",
+      "above": "The layer traditional SEO tools don't se",
+      "upper": true,
+      "tracked": true,
+      "mono": true,
+      "pill": false,
+      "size": 12.5,
+      "top": 2413
+     },
+     {
+      "text": "a real report, not a mockup of one",
+      "above": "Every issue explained. Every fix ranked ",
+      "upper": true,
+      "tracked": true,
+      "mono": true,
+      "pill": false,
+      "size": 12.5,
+      "top": 6451
+     },
+     {
+      "text": "review the diff before merging",
+      "above": "Reviewable fixes. GitHub execution is no",
+      "upper": true,
+      "tracked": true,
+      "mono": true,
+      "pill": false,
+      "size": 12.5,
+      "top": 8093
+     }
+    ],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#ffffff",
+     "bodyBgHsl": {
+      "h": 0,
+      "s": 0,
+      "l": 1
+     },
+     "dark": false,
+     "sectionBgs": [
+      {
+       "color": "#ffffff",
+       "top": 982,
+       "hsl": {
+        "h": 0,
+        "s": 0,
+        "l": 1
+       }
+      }
+     ],
+     "textColors": [
+      {
+       "color": "#5a6058",
+       "share": 0.31
+      },
+      {
+       "color": "#363b34",
+       "share": 0.17
+      },
+      {
+       "color": "#8a9086",
+       "share": 0.16
+      },
+      {
+       "color": "#4a5147",
+       "share": 0.11
+      },
+      {
+       "color": "#15181a",
+       "share": 0.07
+      }
+     ],
+     "button": {
+      "bg": "#55724e",
+      "hsl": {
+       "h": 108,
+       "s": 0.19,
+       "l": 0.38
+      },
+      "fg": "#ffffff"
+     },
+     "lowContrast": [
+      {
+       "text": "https://",
+       "ratio": 3.3,
+       "need": 4.5,
+       "size": 14,
+       "fg": "#8a9086",
+       "bg": "#ffffff"
+      },
+      {
+       "text": "Your site",
+       "ratio": 3.3,
+       "need": 4.5,
+       "size": 12,
+       "fg": "#8a9086",
+       "bg": "#ffffff"
+      },
+      {
+       "text": "Paste a public URL. No install or reposi",
+       "ratio": 3.3,
+       "need": 4.5,
+       "size": 12.5,
+       "fg": "#8a9086",
+       "bg": "#ffffff"
+      },
+      {
+       "text": "LLMScore audit",
+       "ratio": 3.3,
+       "need": 4.5,
+       "size": 12,
+       "fg": "#8a9086",
+       "bg": "#ffffff"
+      },
+      {
+       "text": "GitHub PR",
+       "ratio": 3.3,
+       "need": 4.5,
+       "size": 12,
+       "fg": "#8a9086",
+       "bg": "#ffffff"
+      },
+      {
+       "text": "Scoped, reviewable diffs — you stay in c",
+       "ratio": 3.3,
+       "need": 4.5,
+       "size": 12.5,
+       "fg": "#8a9086",
+       "bg": "#ffffff"
+      }
+     ]
+    },
+    "buttons": {
+     "count": 3,
+     "inHero": 1,
+     "radius": "pill",
+     "height": 44,
+     "withShadow": 3,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "Get your score"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 12,
+     "shadowOverlay": 1,
+     "shadowSamples": [
+      "a.rounded-full.border → rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0",
+      "button.sketch-btn.bg-accent-600 → rgba(85, 114, 78, 0.3) 0px 10px 24px 0px",
+      "div.sketch-card.w-[300px] → rgba(21, 24, 26, 0.07) 0px 10px 30px 0px",
+      "div.sketch-card.w-[300px] → rgba(21, 24, 26, 0.07) 0px 10px 30px 0px"
+     ],
+     "gradients": 0,
+     "scrims": 0,
+     "gradientSamples": [],
+     "gradientText": 0,
+     "hairlines": 14,
+     "hairlineSamples": [
+      "section#top.relative.border-b 390px",
+      "section.border-b.border-gray-200 390px",
+      "section#checks.border-b.border-gray-200 390px",
+      "div.border-b.border-gray-200 340px",
+      "div.border-b.border-gray-200 340px"
+     ],
+     "outlinedBoxes": 11,
+     "dashed": 0,
+     "blurred": 0,
+     "roundedBoxes": 11,
+     "boxRadius": 16,
+     "squareMedia": 0,
+     "roundedMedia": 0,
+     "mediaRadius": 0,
+     "textShadow": 0,
+     "cardRows": [
+      {
+       "count": 3,
+       "iconTopped": false,
+       "rounded": true,
+       "top": 709
+      }
+     ]
+    },
+    "heroMedia": [],
+    "nav": null,
+    "fontsLoaded": [
+     "inter",
+     "jetbrains mono",
+     "__nextjs-geist"
+    ]
+   },
+   "layout": {
+    "viewport": {
+     "w": 390,
+     "h": 844
+    },
+    "pageH": 10083,
+    "margins": {
+     "left": 24,
+     "right": 26
+    },
+    "sections": [
+     {
+      "sel": "div.mx-auto.w-full",
+      "tag": "div",
+      "top": 102,
+      "height": 559,
+      "words": 50,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Make your site readable",
+       "size": 34,
+       "tag": "h1"
+      },
+      "left": 41,
+      "right": 31,
+      "textLeft": 41,
+      "textRight": 41,
+      "fullBleed": false,
+      "footer": false,
+      "hero": true,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "div.mx-auto.max-w-6xl",
+      "tag": "div",
+      "top": 661,
+      "height": 1162,
+      "words": 94,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Your site",
+       "size": 12,
+       "tag": "h3"
+      },
+      "left": 46,
+      "right": 46,
+      "textLeft": 46,
+      "textRight": 46,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.border-b.border-gray-200",
+      "tag": "section",
+      "top": 1824,
+      "height": 493,
+      "words": 31,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "47",
+       "size": 96,
+       "tag": "p"
+      },
+      "left": 27,
+      "right": 27,
+      "textLeft": 27,
+      "textRight": 27,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#checks.border-b.border-gray-200",
+      "tag": "section",
+      "top": 2317,
+      "height": 3037,
+      "words": 339,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "The layer traditional SEO tools don't see.",
+       "size": 30,
+       "tag": "h2"
+      },
+      "left": 24,
+      "right": 0,
+      "textLeft": 24,
+      "textRight": -184,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#how.border-b.border-gray-200",
+      "tag": "section",
+      "top": 5354,
+      "height": 1001,
+      "words": 74,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "How it works",
+       "size": 30,
+       "tag": "h2"
+      },
+      "left": 24,
+      "right": 32,
+      "textLeft": 24,
+      "textRight": 32,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#report.border-b.border-gray-200",
+      "tag": "section",
+      "top": 6355,
+      "height": 1642,
+      "words": 187,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Every issue explained. Every fix ranked by impact.",
+       "size": 30,
+       "tag": "h2"
+      },
+      "left": 24,
+      "right": 46,
+      "textLeft": 24,
+      "textRight": 46,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#github.border-b.border-gray-200",
+      "tag": "section",
+      "top": 7997,
+      "height": 1073,
+      "words": 135,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Reviewable fixes. GitHub execution is not enabled ",
+       "size": 30,
+       "tag": "h2"
+      },
+      "left": 24,
+      "right": 27,
+      "textLeft": 24,
+      "textRight": 27,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#pricing.max-w-4xl.mx-auto",
+      "tag": "section",
+      "top": 9070,
+      "height": 536,
+      "words": 83,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Free readiness preview",
+       "size": 30,
+       "tag": "h2"
+      },
+      "left": 24,
+      "right": 25,
+      "textLeft": 24,
+      "textRight": 25,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.border-b.border-gray-200",
+      "tag": "section",
+      "top": 9606,
+      "height": 341,
+      "words": 16,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "The score is free. The fix is the product.",
+       "size": 24,
+       "tag": "p"
+      },
+      "left": 25,
+      "right": 25,
+      "textLeft": 25,
+      "textRight": 25,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "footer.mx-auto.flex",
+      "tag": "footer",
+      "top": 9947,
+      "height": 136,
+      "words": 8,
+      "media": 0,
+      "middle": 0,
+      "heading": null,
+      "left": 77,
+      "right": 49,
+      "textLeft": 77,
+      "textRight": 49,
+      "fullBleed": false,
+      "footer": true,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     }
+    ],
+    "gaps": [],
+    "h1s": [
+     {
+      "text": "Make your site readable to AI search.",
+      "size": 34,
+      "top": 215,
+      "firstScreen": true
+     }
+    ],
+    "edgeText": [
+     {
+      "text": "Optional anonymous product analytics. No prompts, ",
+      "side": "left",
+      "px": 13
+     },
+     {
+      "text": "Allow",
+      "side": "left",
+      "px": 13
+     }
+    ],
+    "edges": [
+     {
+      "x": 24,
+      "n": 22
+     },
+     {
+      "x": 45,
+      "n": 1
+     },
+     {
+      "x": 58,
+      "n": 1
+     }
+    ],
+    "leftBlocks": 24,
+    "bodySize": 16,
+    "stage": false,
+    "explains": true,
+    "slivers": [],
+    "voidShare": 0,
+    "voidBox": null
+   },
+   "app": null,
+   "consoleErrors": []
+  }
+ ],
+ "findings": [
+  {
+   "level": "FAIL",
+   "id": "headline-lines",
+   "width": 1440,
+   "message": "1 headline(s) wrap past two lines at 1440px: \"Reviewable fixes. GitHub execution is not enable\" → 3 lines (9 words, 36px)",
+   "fix": "Cut words first (a headline is a title, not a sentence). Then give it a wider measure. Lower the size only as a last resort and never below the scale you chose. A real statement paragraph belongs in a <p> or <blockquote> at 36px or less."
+  },
+  {
+   "level": "FAIL",
+   "id": "eyebrow",
+   "width": 1440,
+   "message": "4 eyebrow/kicker label(s) above headings: \"AI search readiness, automated\" (pill) above \"Make your site readable to AI search.\"; \"eleven checks · three matter most\" above \"The layer traditional SEO tools don't se\"; \"a real report, not a mockup of one\" above \"Every issue explained. Every fix ranked \"; \"review the diff before merging\" above \"Reviewable fixes. GitHub execution is no\"",
+   "fix": "Delete them. If the label carried real information, fold it into the headline or the supporting sentence.",
+   "alsoAt": [
+    768,
+    390
+   ]
+  },
+  {
+   "level": "FAIL",
+   "id": "mono",
+   "width": 1440,
+   "message": "Monospace type outside code: JetBrains Mono — e.g. \"Free audit. No signup required.\", \"Compare with a competitor →\", \"https://yoursite.com\", \"INPUT\"",
+   "fix": "Set it in the text face. Monospace is for literal code inside <pre>/<code> only.",
+   "alsoAt": [
+    768,
+    390
+   ]
+  },
+  {
+   "level": "FAIL",
+   "id": "micro-label",
+   "width": 1440,
+   "message": "24 tiny uppercase letter-spaced labels (e.g. \"Free audit. No signup required.\", \"Your site\", \"INPUT\", \"LLMScore audit\").",
+   "fix": "Use sentence-case text at a readable size, or delete the label.",
+   "alsoAt": [
+    768,
+    390
+   ]
+  },
+  {
+   "level": "FAIL",
+   "id": "emoji",
+   "width": 1440,
+   "message": "Emoji in the page: 🧱 📄 🕸 ✍ 🔗 ⚡ 🧭 🏷 📊 ✓",
+   "fix": "Remove. Use words or real imagery.",
+   "alsoAt": [
+    768,
+    390
+   ]
+  },
+  {
+   "level": "FAIL",
+   "id": "shadow",
+   "width": 1440,
+   "message": "12 box-shadow(s) on elements at rest: a.rounded-full.border → rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0 | button.sketch-btn.bg-accent-600 → rgba(85, 114, 78, 0.3) 0px 10px 24px 0px | div.sketch-card.w-[300px] → rgba(21, 24, 26, 0.07) 0px 10px 30px 0px",
+   "fix": "Remove. Separate surfaces with a tone step or space. Shadows are for things that really float (menus, dialogs, sticky bars).",
+   "alsoAt": [
+    768,
+    390
+   ]
+  },
+  {
+   "level": "FAIL",
+   "id": "button-fx",
+   "width": 1440,
+   "message": "Buttons with shadow/glow.",
+   "fix": "Flat fill, one colour.",
+   "alsoAt": [
+    768,
+    390
+   ]
+  },
+  {
+   "level": "FAIL",
+   "id": "hairline",
+   "width": 1440,
+   "message": "15 thin rule(s)/divider line(s): section#top.relative.border-b 1440px | section.border-b.border-gray-200 1440px | section#checks.border-b.border-gray-200 1440px | div.border-b.border-gray-200 614px",
+   "fix": "Delete. Separate with space, a tone change, or scale. Lines are only for real tables and form fields.",
+   "alsoAt": [
+    768,
+    390
+   ]
+  },
+  {
+   "level": "FAIL",
+   "id": "outlined-box",
+   "width": 1440,
+   "message": "11 boxes drawn with a 1px outline.",
+   "fix": "Define a surface by its fill (one tone step from the page) or leave the content unboxed.",
+   "alsoAt": [
+    768,
+    390
+   ]
+  },
+  {
+   "level": "FAIL",
+   "id": "contrast",
+   "width": 1440,
+   "message": "Unreadable text: \"audit\" 1:1 (#ffffff on #ffffff); \"https://\" 1.6:1 (#c9cdc6 on #ffffff)",
+   "fix": "Raise contrast to at least 4.5:1 for text, 3:1 for large display.",
+   "alsoAt": [
+    768
+   ]
+  },
+  {
+   "level": "WARN",
+   "id": "size-count",
+   "width": 1440,
+   "message": "14 different font sizes (10, 11, 12, 13, 14, 15, 16, 18, 24, 26, 30, 36, 60, 128).",
+   "fix": "A page needs about five: display, heading, lead, body, small.",
+   "alsoAt": [
+    768,
+    390
+   ]
+  },
+  {
+   "level": "FAIL",
+   "id": "few-pictures",
+   "width": 1440,
+   "message": "Only 0 picture(s) on the page (0 photographs, footage or raster images, 0 interface fragments). Drawings in SVG do not count.",
+   "fix": "Find real pictures of the subject's world with scripts/assets.mjs (photographs, archival images, maps, engravings, footage), download them to assets/ and give them room: a hero picture, one per section that has a subject, a full-width band. At least four, usually six to twelve."
+  },
+  {
+   "level": "WARN",
+   "id": "no-footage",
+   "width": 1440,
+   "message": "No video anywhere on the page.",
+   "fix": "Look for one honest clip with scripts/assets.mjs --video (the place, the material, the process) and use it as a muted loop with a poster frame. Defend its absence only if no clip fits the subject."
+  },
+  {
+   "level": "FAIL",
+   "id": "small-text",
+   "width": 1440,
+   "message": "45 text blocks under 13px.",
+   "fix": "Nothing meant to be read goes below 13px.",
+   "alsoAt": [
+    768,
+    390
+   ]
+  },
+  {
+   "level": "FAIL",
+   "id": "focal-point",
+   "width": 1440,
+   "message": "The first screen has no dominant element: the largest type is 60px (4.2vw) and no single picture holds a third of the viewport.",
+   "fix": "Make one thing lead: the headline at display size, or one large picture. A grid of many small pictures is not one thing; in blind tests jurors marked a first screen without a headline down every time. On the strongest studied sites the largest type has a median of 8.4vw."
+  },
+  {
+   "level": "WARN",
+   "id": "off-centre",
+   "width": 1440,
+   "message": "The margins differ: 168px on the left, 201px on the right, at 1440px.",
+   "fix": "Put the navigation and the content on one pair of margins; check for padding on one side only, a scrollbar gutter, or a header on another inset than the page."
+  },
+  {
+   "level": "WARN",
+   "id": "still-page",
+   "width": 1440,
+   "message": "Little motion: 10 element(s) moved while the page loaded and scrolled.",
+   "fix": "Give every section an entrance for its parts (not one fade of the whole block) and add one moving picture: a looping clip or a slow move on a photograph."
+  },
+  {
+   "level": "FAIL",
+   "id": "headline-lines",
+   "width": 390,
+   "message": "3 headline(s) wrap past two lines at 390px: \"Make your site readable to AI search.\" → 3 lines (7 words, 34px); \"Every issue explained. Every fix ranked by impac\" → 3 lines (8 words, 30px); \"Reviewable fixes. GitHub execution is not enable\" → 3 lines (9 words, 30px)",
+   "fix": "Cut words first (a headline is a title, not a sentence). Then give it a wider measure. Lower the size only as a last resort and never below the scale you chose. A real statement paragraph belongs in a <p> or <blockquote> at 24px or less."
+  },
+  {
+   "level": "WARN",
+   "id": "contrast",
+   "width": 390,
+   "message": "Low-contrast text: \"https://\" 3.3:1 needs 4.5:1; \"Your site\" 3.3:1 needs 4.5:1; \"Paste a public URL. No install or reposi\" 3.3:1 needs 4.5:1; \"LLMScore audit\" 3.3:1 needs 4.5:1",
+   "fix": "Darken or lighten the text colour."
+  },
+  {
+   "level": "WARN",
+   "id": "edge-text",
+   "width": 390,
+   "message": "2 text block(s) sit 12–15px from the phone's edge: \"Optional anonymous product ana\" (13px); \"Allow\" (13px)",
+   "fix": "The page margin is 16–20px on a phone; the header and the corner labels sit on it too."
+  },
+  {
+   "level": "FAIL",
+   "id": "covered-text",
+   "width": 390,
+   "message": "Large text lies under another element at some scroll position: \"The layer traditional SEO tools don't see.\" (screen 3, 94% hidden)",
+   "fix": "Nothing may sit on top of a headline or statement. Move the picture, shorten the pinned run, or raise the text above it (z-index) and give it a ground."
+  }
+ ],
+ "images": [
+  {
+   "viewport": "desktop",
+   "width": 1440,
+   "fold": "/root/dev/citable/.taste-skill/before/desktop-fold.jpg",
+   "pages": [
+    "/root/dev/citable/.taste-skill/before/desktop-page-01.jpg",
+    "/root/dev/citable/.taste-skill/before/desktop-page-02.jpg"
+   ],
+   "film": []
+  },
+  {
+   "viewport": "tablet",
+   "width": 768,
+   "fold": "/root/dev/citable/.taste-skill/before/tablet-fold.jpg",
+   "pages": [
+    "/root/dev/citable/.taste-skill/before/tablet-page-01.jpg",
+    "/root/dev/citable/.taste-skill/before/tablet-page-02.jpg"
+   ],
+   "film": []
+  },
+  {
+   "viewport": "mobile",
+   "width": 390,
+   "fold": "/root/dev/citable/.taste-skill/before/mobile-fold.jpg",
+   "pages": [
+    "/root/dev/citable/.taste-skill/before/mobile-page-01.jpg",
+    "/root/dev/citable/.taste-skill/before/mobile-page-02.jpg"
+   ],
+   "film": []
+  }
+ ]
+}

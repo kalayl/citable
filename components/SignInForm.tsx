@@ -79,7 +79,7 @@ export default function SignInForm() {
           onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
           className="mt-2 w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-center text-lg tracking-[0.5em] text-gray-900 shadow-sm placeholder:tracking-normal placeholder:text-gray-400 focus:border-accent-500 focus:outline-none focus:ring-1 focus:ring-accent-500"
         />
-        {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+        {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
         <button
           type="submit"
           disabled={loading || pin.length !== 6}
@@ -120,7 +120,7 @@ export default function SignInForm() {
         onChange={(e) => setEmail(e.target.value)}
         className="mt-2 w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 shadow-sm placeholder:text-gray-400 focus:border-accent-500 focus:outline-none focus:ring-1 focus:ring-accent-500"
       />
-      {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+      {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
       <button
         type="submit"
         disabled={loading || !email}

@@ -130,7 +130,7 @@ export function CheckShell({
   const others = CHECKS.filter((c) => c.slug !== slug);
   return (
     <main>
-      <div className="mx-auto flex w-full max-w-3xl items-center justify-between px-6 py-6">
+      <div className="hidden">
         <Link
           href="/"
           className="flex items-center gap-2.5 text-sm text-gray-600 hover:text-gray-900"
@@ -149,7 +149,7 @@ export function CheckShell({
       </div>
 
       <article className="mx-auto w-full max-w-3xl px-6 pb-16 pt-10">
-        <Annotation>{annotation}</Annotation>
+        <p className="text-sm text-gray-600">{CHECKS.find((check) => check.slug === slug)?.name} check</p>
         <h1 className="mt-3 font-serif text-4xl font-semibold tracking-tight text-gray-900 sm:text-[2.75rem] sm:leading-[1.1]">
           {h1}
         </h1>
@@ -161,7 +161,7 @@ export function CheckShell({
             How does your site score on this check?
           </p>
           <p className="mt-2 text-sm text-gray-500">
-            LLMScore audits this and eight other categories in under a minute.
+            LLMScore audits eleven readiness categories.
             Free, no signup.
           </p>
           <Link
@@ -174,7 +174,7 @@ export function CheckShell({
 
         <nav className="mt-14 border-t border-gray-200 pt-8" aria-label="Other checks">
           <p className="font-hand text-lg text-gray-400">
-            the other eight checks:
+            Explore the other checks:
           </p>
           <ul className="mt-4 grid gap-x-10 gap-y-2 text-sm sm:grid-cols-2">
             {others.map((c) => (

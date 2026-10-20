@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { LogoMark } from "@/components/Logo";
 
 type Issue = {
   severity: "critical" | "warning" | "pass";
@@ -46,7 +45,7 @@ function Gauge({ score, domain, label }: { score: number; domain: string; label:
       <svg width="130" height="130" viewBox="0 0 120 120" aria-hidden="true">
         <circle
           cx="60" cy="60" r="52" fill="none"
-          stroke="#E0D6C2" strokeWidth="3" strokeDasharray="4 5"
+          stroke="#E2E5E0" strokeWidth="3"
         />
         <circle
           cx="60" cy="60" r="52" fill="none"
@@ -60,7 +59,7 @@ function Gauge({ score, domain, label }: { score: number; domain: string; label:
           {score}
         </text>
         <text x="60" y="78" textAnchor="middle" className="fill-gray-400"
-          fontSize="12" fontFamily="var(--font-hand)">
+          fontSize="12" fontFamily="var(--font-sans)">
           of 100
         </text>
       </svg>
@@ -89,6 +88,8 @@ function UrlInput({
         <input
           type="text"
           inputMode="url"
+          required
+          autoComplete="url"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
@@ -137,28 +138,13 @@ export default function ComparePage() {
 
   return (
     <main>
-      <div className="mx-auto flex max-w-4xl items-center justify-between px-6 py-6">
-        <Link href="/" className="flex items-center gap-2.5">
-          <LogoMark size={20} />
-          <span className="font-sans text-base font-extrabold tracking-tight text-gray-900">
-            LLM<span className="text-accent-600">Score</span>
-          </span>
-        </Link>
-      </div>
-
-      <section className="mx-auto max-w-4xl px-6 pb-24">
-        <div className="text-center">
-          <span className="inline-block rounded-full border border-accent-100 bg-accent-50 px-4 py-1.5 text-[12.5px] font-semibold text-accent-600">
-            Head-to-head
-          </span>
+      <section className="compare-canvas">
+        <div>
           <h1 className="mt-6 font-sans text-4xl font-extrabold tracking-tight text-gray-900 sm:text-5xl">
-            Who does AI search
-            <br />
-            <span className="text-accent-600">understand better?</span>
+            Compare website readiness
           </h1>
-          <p className="mx-auto mt-4 max-w-lg text-lg leading-relaxed text-gray-500">
-            Enter your site and a competitor&apos;s. We audit both and show you
-            exactly where you win and lose.
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-gray-600">
+            Audit two public websites with the same eleven checks. Compare category scores, not predicted citations.
           </p>
         </div>
 
@@ -178,6 +164,8 @@ export default function ComparePage() {
           </button>
         </form>
 
+        {state === "idle" && <div className="comparison-guide"><h2 className="text-lg font-semibold">A like-for-like readiness check</h2><p>Both URLs are audited with the same eleven categories. The report compares each score and sorts the category gaps from largest to smallest.</p><p>This is a website check, not a measurement of mentions or citations in model answers. For those, use a private provider panel.</p></div>}
+
         {state === "loading" && (
           <div className="sketch-card mt-8 p-6">
             <div className="flex items-center justify-around gap-4 max-sm:flex-col">
@@ -195,7 +183,7 @@ export default function ComparePage() {
         )}
 
         {state === "error" && (
-          <div className="sketch-card mt-8 p-6">
+          <div className="sketch-card mt-8 p-6" role="alert">
             <p className="text-sm text-gray-700">
               <span className="font-medium text-red-500">Comparison failed:</span>{" "}
               {error}
@@ -241,10 +229,10 @@ export default function ComparePage() {
               <div className="mt-6 border-t border-gray-200 pt-4 text-center">
                 <p className="font-hand text-lg text-accent-600">
                   {overallDiff > 0
-                    ? `You lead by ${overallDiff} points — protect the gap.`
+                    ? `Your readiness score is ${overallDiff} points higher.`
                     : overallDiff < 0
-                      ? `They lead by ${-overallDiff} points — start with the red categories below.`
-                      : "Dead even — the first fix breaks the tie."}
+                      ? `Their readiness score is ${-overallDiff} points higher. Review the category gaps below.`
+                      : "The overall readiness scores are equal."}
                 </p>
                 <div className="mt-3 flex flex-col justify-center gap-2 sm:flex-row">
                   <Link

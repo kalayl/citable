@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Inter } from "next/font/google";
+import SiteFrame from "@/components/SiteFrame";
 import Providers from "@/components/Providers";
 import PostHogProvider from "@/components/PostHogProvider";
 import "./globals.css";
@@ -7,16 +8,6 @@ import "./globals.css";
 const sans = Inter({
   subsets: ["latin"],
   variable: "--font-sans",
-});
-
-const serif = Inter({
-  subsets: ["latin"],
-  variable: "--font-serif",
-});
-
-const hand = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-hand",
 });
 
 const siteUrl = "https://llmscore.io";
@@ -103,7 +94,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${sans.variable} ${serif.variable} ${hand.variable}`}
+      className={sans.variable}
     >
       <head>
         <script
@@ -113,7 +104,7 @@ export default function RootLayout({
       </head>
       <body>
         <PostHogProvider>
-          <Providers>{children}</Providers>
+          <Providers><SiteFrame>{children}</SiteFrame></Providers>
         </PostHogProvider>
       </body>
     </html>
