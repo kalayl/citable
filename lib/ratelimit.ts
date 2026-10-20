@@ -11,17 +11,18 @@ const MAX_PER_WINDOW = 5;
 
 async function checkPgRateLimit(ip: string, now: number): Promise<RateLimitResult> {
   try {
-    await sql`SELECT cleanup_rate_limits(${now})`;
+    // Explicit ::bigint cast: @vercel/postgres sends JS numbers as float8, but PG function calls require implicit cast to bigint which doesn't exist for float8->int8.
+    await sql`SELECT cleanup_rate_limits(${now}::bigint)`;
     const result = await sql`
       INSERT INTO rate_limits (ip, count, window_start)
-      VALUES (${ip}, 1, ${now})
+      VALUES (${ip}, 1, ${now}::bigint)
       ON CONFLICT (ip) DO UPDATE
       SET count = CASE
-        WHEN rate_limits.window_start <= ${now} - ${WINDOW_MS} THEN 1
+        WHEN rate_limits.window_start <= ${now}::bigint - ${WINDOW_MS} THEN 1
         ELSE rate_limits.count + 1
       END,
       window_start = CASE
-        WHEN rate_limits.window_start <= ${now} - ${WINDOW_MS} THEN ${now}
+        WHEN rate_limits.window_start <= ${now}::bigint - ${WINDOW_MS} THEN ${now}::bigint
         ELSE rate_limits.window_start
       END
       RETURNING count, window_start`;

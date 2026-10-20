@@ -13,7 +13,8 @@ export async function pinnedFetch(
   input: string,
   timeoutMs = 5000,
   method = "GET",
-  lookupFn: typeof lookup = lookup
+  lookupFn: typeof lookup = lookup,
+  requestFn?: typeof httpRequest
 ): Promise<{ status: number; text: string; finalUrl: string }> {
   const deadline = Date.now() + Math.min(timeoutMs, 10_000);
   let target = safeUrl(input);
@@ -21,24 +22,38 @@ export async function pinnedFetch(
   for (let hop = 0; hop <= 3; hop++) {
     signal?.throwIfAborted();
     let dnsTimer: ReturnType<typeof setTimeout> | undefined;
+    let dnsAbort: (() => void) | undefined;
     const addresses = await Promise.race([
       lookupFn(target.hostname, { all: true }),
       new Promise<never>((_, reject) => {
         dnsTimer = setTimeout(() => reject(new Error("DNS timeout")), Math.max(1, deadline - Date.now()));
+        dnsAbort = () => reject(new Error("Audit cancelled"));
+        signal?.addEventListener("abort", dnsAbort, { once: true });
+        if (signal?.aborted) dnsAbort();
       }),
-    ]).finally(() => { if (dnsTimer) clearTimeout(dnsTimer); });
+    ]).finally(() => {
+      if (dnsTimer) clearTimeout(dnsTimer);
+      if (dnsAbort) signal?.removeEventListener("abort", dnsAbort);
+    });
+    signal?.throwIfAborted();
     if (!addresses.length || addresses.some((a) => !publicAddress(a.address))) throw new Error("Private network refused");
     const selected = addresses[0];
     const response = await new Promise<{ status: number; text: string; location?: string }>((resolve, reject) => {
       const remaining = deadline - Date.now();
       if (remaining <= 0) { reject(new Error("Fetch timeout")); return; }
-      const req = (target.protocol === "https:" ? httpsRequest : httpRequest)(
+      const req = (requestFn || (target.protocol === "https:" ? httpsRequest : httpRequest))(
         target,
         {
           method,
           headers: { "user-agent": UA, accept: "text/html,application/xml,text/plain", "accept-encoding": "identity" },
-          lookup: (_h: string, _o: unknown, cb: (err: NodeJS.ErrnoException | null, address: string, family: number) => void) =>
-            cb(null, selected.address, selected.family),
+          // Node 20+ autoSelectFamily requests all:true. Returning the legacy
+          // scalar callback shape then produces ERR_INVALID_IP_ADDRESS.
+          // Both callback contracts return ONLY the already-validated pinned IP.
+          lookup: ((_h: string, options: { all?: boolean }, cb: (...args: any[]) => void) => {
+            if (options.all) cb(null, [selected]);
+            else cb(null, selected.address, selected.family);
+          }) as NonNullable<import("node:net").TcpNetConnectOpts["lookup"]>,
+          ...(target.protocol === "https:" ? { servername: target.hostname } : {}),
         },
         (res) => {
           const chunks: Buffer[] = [];
@@ -75,6 +90,8 @@ export async function fetchText(
   url: string,
   timeoutMs = 5000
 ): Promise<{ status: number; text: string; finalUrl: string } | null> {
+  // Security refusals, cancellation and transport errors must all fail closed.
+  // Never retry through an unpinned transport.
   try { return await pinnedFetch(url, timeoutMs); } catch { return null; }
 }
 

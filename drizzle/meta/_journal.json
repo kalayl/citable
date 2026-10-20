@@ -64,6 +64,13 @@
       "when": 1792518000000,
       "tag": "0008_monitoring_delivery_safety",
       "breakpoints": false
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1792530600000,
+      "tag": "0009_rate_limits",
+      "breakpoints": false
     }
   ]
 }
