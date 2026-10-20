@@ -1,4 +1,4 @@
-import { eq, desc, sql } from "drizzle-orm";
+import { eq, and, desc, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { visibilityProjects } from "@/db/schema";
 import { tenant, jsonBody, apiFailure, ApiError } from "@/lib/tenant";
@@ -20,6 +20,6 @@ export async function POST(req: Request) {
 }
 export async function GET() {
   try { const { owner } = await tenant(); const db = getDb(); if (!db) throw new ApiError(503, "Durable database required");
-    return Response.json(await db.select().from(visibilityProjects).where(eq(visibilityProjects.owner, owner)).orderBy(desc(visibilityProjects.createdAt)).limit(5));
+    return Response.json(await db.select().from(visibilityProjects).where(and(eq(visibilityProjects.owner, owner), sql`NOT (${visibilityProjects.config} ? 'surfaces')`)).orderBy(desc(visibilityProjects.createdAt)).limit(5));
   } catch (error) { return apiFailure(error); }
 }

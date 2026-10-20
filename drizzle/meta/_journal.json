@@ -3,6 +3,9 @@
   "dialect": "postgresql",
   "entries": [
     { "idx": 0, "version": "7", "when": 1791169013116, "tag": "0000_absent_northstar", "breakpoints": true },
-    { "idx": 1, "version": "7", "when": 1792004400000, "tag": "0001_launch", "breakpoints": false }
+    { "idx": 1, "version": "7", "when": 1792004400000, "tag": "0001_launch", "breakpoints": false },
+    { "idx": 2, "version": "7", "when": 1792516800000, "tag": "0002_monitoring", "breakpoints": false },
+    { "idx": 3, "version": "7", "when": 1792516860000, "tag": "0003_monitoring_feedback", "breakpoints": false },
+    { "idx": 4, "version": "7", "when": 1792516920000, "tag": "0004_monitoring_input_immutability", "breakpoints": false }
   ]
 }

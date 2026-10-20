@@ -3,6 +3,7 @@ import {
   text,
   timestamp,
   integer,
+  bigint,
   jsonb,
   primaryKey,
   index,
@@ -214,6 +215,6 @@ export const productEvents = pgTable("product_events", {
 });
 
 // Monitoring SQL migrations also install transaction functions and immutable triggers.
-export const monitoringRuns = pgTable('monitoring_runs', { id:text('id').primaryKey(),projectId:text('project_id').notNull(),owner:text('owner').notNull(),idempotencyKey:text('idempotency_key').notNull(),status:text('status').notNull(),snapshot:jsonb('snapshot').notNull(),planned:integer('planned').notNull(),reservedMicros:integer('reserved_micros').notNull(),createdAt:timestamp('created_at',{withTimezone:true}).defaultNow().notNull() });
+export const monitoringRuns = pgTable('monitoring_runs', { id:text('id').primaryKey(),projectId:text('project_id').notNull(),owner:text('owner').notNull(),idempotencyKey:text('idempotency_key').notNull(),status:text('status').notNull(),snapshot:jsonb('snapshot').notNull(),planned:integer('planned').notNull(),reservedMicros:bigint('reserved_micros',{mode:'number'}).notNull(),createdAt:timestamp('created_at',{withTimezone:true}).defaultNow().notNull() });
 export const monitoringJobs = pgTable('monitoring_jobs', { id:text('id').primaryKey(),runId:text('run_id').notNull(),projectId:text('project_id').notNull(),owner:text('owner').notNull(),input:jsonb('input').notNull(),surface:text('surface').notNull(),status:text('status').notNull(),dueAt:timestamp('due_at',{withTimezone:true}).notNull(),deadlineAt:timestamp('deadline_at',{withTimezone:true}).notNull(),leaseToken:text('lease_token'),leaseUntil:timestamp('lease_until',{withTimezone:true}),snapshotId:text('snapshot_id'),request:jsonb('request'),polls:integer('polls').notNull(),lastError:text('last_error') });
 export const monitoringEvidence = pgTable('monitoring_evidence',{jobId:text('job_id').primaryKey(),runId:text('run_id').notNull(),projectId:text('project_id').notNull(),owner:text('owner').notNull(),observation:jsonb('observation').notNull(),raw:text('raw').notNull(),rawSha256:text('raw_sha256').notNull(),parserVersion:text('parser_version').notNull(),createdAt:timestamp('created_at',{withTimezone:true}).defaultNow().notNull()});

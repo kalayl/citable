@@ -202,3 +202,50 @@ pre, code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .comparison-guide { background: var(--surface); margin-block-start: 32px; padding: 24px; max-inline-size: 760px; }
 .comparison-guide p { font-size: 15px; line-height: 1.6; margin-block-start: 12px; }
 @media (max-width: 760px) { .landing h1 { font-size: clamp(44px, 11vw, 60px); } }
+
+/* Monitoring follows the committed achromatic ledger: one 1184px canvas, no sidebar.
+   Two half-width locality fields: (1184 - 16) / 2; surfaces divide into 3 equal peers. */
+.monitor-screen { padding-block: 32px 64px; font-size: 14px; line-height: 1.6; }
+.monitor-screen h1 { font-size: 28px; font-weight: 600; }
+.monitor-screen h2 { font-size: 20px; font-weight: 600; }
+.monitor-screen h3, .monitor-screen h4 { font-size: 16px; font-weight: 600; }
+.monitor-screen p { margin-block: 8px; }
+.monitor-heading { display: flex; justify-content: space-between; align-items: start; gap: 16px; flex-wrap: wrap; }
+.monitor-setup { padding: 20px; margin-block: 24px; background: #fff; border: 1px solid #e2e5e0; border-radius: 4px; }
+.monitor-surfaces { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; margin-block-start: 20px; }
+.monitor-status { font-weight: 600; color: var(--muted); }
+.monitor-screen button, .monitor-button { min-block-size: 44px; padding: 8px 12px; border: 1px solid #c9cdc6; border-radius: 4px; color: var(--ink); background: #fff; display: inline-flex; align-items: center; justify-content: center; }
+.monitor-screen .monitor-button { background: var(--ink); color: #fff; }
+.monitor-screen button:disabled { opacity: 1; color: #62695f; background: #f1f3f0; }
+.monitor-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-block: 16px; }
+.monitor-actions a { display: inline-flex; align-items: center; min-block-size: 44px; text-decoration: underline; text-underline-offset: 4px; }
+.monitor-project, .monitor-metric { padding-block: 16px; border-block-start: 1px solid #e2e5e0; }
+.monitor-run-list li { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-block: 12px; border-block-end: 1px solid #e2e5e0; }
+.monitor-screen label { display: block; margin-block: 16px; font-weight: 500; }
+.monitor-screen input:not([type=checkbox]), .monitor-screen textarea { display: block; inline-size: 100%; min-block-size: 44px; border: 1px solid #c9cdc6; padding: 10px; margin-block-start: 8px; border-radius: 4px; background: #fff; }
+.monitor-screen textarea { min-block-size: 100px; }
+.monitor-screen .monitor-check { display: flex; align-items: center; gap: 12px; min-block-size: 44px; }
+.monitor-check input { inline-size: 18px; block-size: 18px; }
+.monitor-locale { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.monitor-screen details { margin-block: 12px; }
+.monitor-screen summary { cursor: pointer; min-block-size: 44px; padding-block: 10px; font-weight: 500; }
+.monitor-observation { border: 1px solid #e2e5e0; padding: 12px; border-radius: 4px; }
+.monitor-observation pre { white-space: pre-wrap; overflow-wrap: anywhere; margin-block: 16px; font-size: 14px; }
+.monitor-observation a, .monitor-id { overflow-wrap: anywhere; }
+.monitor-id { font-size: 12px; color: var(--muted); }
+.monitor-message { padding: 16px; background: var(--surface); border-radius: 4px; margin-block: 16px; }
+.monitor-screen table { inline-size: 100%; max-inline-size: 760px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.monitor-screen caption { text-align: start; color: var(--muted); padding-block: 12px; }
+.monitor-screen th, .monitor-screen td { padding: 10px 8px; border-block-end: 1px solid #e2e5e0; }
+.monitor-screen th { font-weight: 500; text-align: start; }
+.monitor-screen th:not(:first-child), .monitor-screen td:not(:first-child) { text-align: end; }
+@media (max-width: 640px) { .monitor-surfaces { grid-template-columns: 1fr; } .monitor-screen h1 { font-size: 24px; } .monitor-setup { padding: 16px; } .monitor-screen th, .monitor-screen td { padding: 8px 4px; } }
+@media (hover: hover) and (pointer: fine) { .monitor-screen button:not(:disabled):hover { background: var(--surface); } .monitor-screen .monitor-button:hover { background: #2e352b; } }
+/* Six destinations need a folded tablet menu too; never wrap nav labels into rows. */
+@media (min-width: 761px) and (max-width: 1000px) {
+ .desktop-nav { display: none; } .site-account { margin-inline-start: auto; }
+ .mobile-nav { display: block; position: relative; }
+ .mobile-nav summary { min-block-size: 44px; display: flex; align-items: center; cursor: pointer; }
+ .mobile-nav nav { position: absolute; inset-inline-end: 0; inset-block-start: 48px; inline-size: 240px; z-index: 50; background: #fff; padding: 12px; border: 1px solid #c9cdc6; }
+ .mobile-nav a { display: block; padding: 12px; }
+}

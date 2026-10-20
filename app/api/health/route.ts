@@ -1,3 +1,3 @@
-export async function GET() {
-  return Response.json({ service: "llmscore", status: "alive", readiness: "not_verified", methodology: "heuristic readiness and opt-in provider API panels; no consumer ChatGPT or AI Overviews monitoring" });
-}
+import {readiness} from '@/lib/readiness';
+export const runtime='nodejs';export const dynamic='force-dynamic';
+export async function GET(){return Response.json(await readiness(),{headers:{'cache-control':'no-store'}});}

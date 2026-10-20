@@ -1,0 +1,7 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {pinnedFetch,withFetchSignal,attr,stripTags} from '../lib/http';
+import type {lookup} from 'node:dns/promises';
+const dns=(addresses:string[])=>async()=>addresses.map(address=>({address,family:4}));
+test('DNS-pinned transport rejects any private result before network I/O',async()=>{for(const addresses of [['127.0.0.1'],['10.0.0.1'],['169.254.169.254'],['93.184.216.34','192.168.1.1']])await assert.rejects(pinnedFetch('https://example.com',100,'GET',dns(addresses) as unknown as typeof lookup),/Private network/);});
+test('unsafe credentials, ports and protocols refused before DNS',async()=>{for(const url of ['http://localhost','http://user:pass@example.com','http://example.com:8080','file:///etc/passwd'])await assert.rejects(pinnedFetch(url));});
+test('parent abort prevents DNS and outgoing request',async()=>{const controller=new AbortController();controller.abort();let calls=0;await assert.rejects(withFetchSignal(controller.signal,()=>pinnedFetch('https://example.com',100,'GET',(async()=>{calls++;return [];}) as unknown as typeof lookup)));assert.equal(calls,0);});
+test('empty DNS answer fails closed and helpers keep extracted content inert',async()=>{await assert.rejects(pinnedFetch('https://example.com',100,'GET',dns([]) as unknown as typeof lookup),/Private network/);assert.equal(stripTags('<script>bad()</script><style>bad</style><p>Useful</p>'),'Useful');assert.equal(attr('<a href="https://example.com">','href'),'https://example.com');});

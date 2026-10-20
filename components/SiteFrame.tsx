@@ -8,7 +8,8 @@ import Logo from "./Logo";
 const destinations = [
   { href: "/", label: "Audit" },
   { href: "/compare", label: "Compare" },
-  { href: "/visibility", label: "Provider panels" },
+  { href: "/monitoring", label: "Monitoring" },
+  { href: "/visibility", label: "API panels" },
   { href: "/schedules", label: "History" },
   { href: "/sharing", label: "Sharing" },
 ];
