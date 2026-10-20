@@ -50,27 +50,28 @@ export async function POST(req: NextRequest) {
   const { sessionId, isNew } = getOrCreateSessionId(req);
   const billingEnabled = isStripeConfigured();
 
-  // Rate limiting (per IP; no-ops when Upstash is not configured).
+  // Per-IP admission fails closed if the distributed limiter is unavailable.
   const subscribed = billingEnabled
     ? (await getRecord(sessionId)).subscription?.status === "active"
     : false;
   const rl = await checkRateLimit(getClientIp(req), subscribed);
   if (!rl.success) {
+    const unavailable = rl.reason === "unavailable" || !rl.reset;
+    const retryAfterSeconds = unavailable ? 60 : Math.max(1, Math.ceil((rl.reset! - Date.now()) / 1000));
     const res = NextResponse.json(
       {
-        error:
-          "Too many audits — you're limited to a few audits per minute. Please wait a moment and try again.",
-        code: "rate_limited",
-        retryAfter: rl.reset,
+        error: unavailable
+          ? "Audits are temporarily unavailable. Please try again later."
+          : "Too many audits. Please wait before trying again.",
+        code: unavailable ? "audit_temporarily_unavailable" : "rate_limited",
+        retryAfter: unavailable ? undefined : rl.reset,
+        retryAt: unavailable ? undefined : rl.reset,
+        retryAfterSeconds,
       },
-      { status: 429 },
+      { status: unavailable ? 503 : 429 },
     );
-    if (rl.reset) {
-      res.headers.set(
-        "Retry-After",
-        String(Math.max(1, Math.ceil((rl.reset - Date.now()) / 1000))),
-      );
-    }
+    res.headers.set("Retry-After", String(retryAfterSeconds));
+    res.headers.set("Cache-Control", "no-store");
     if (isNew) attachSessionCookie(res, sessionId);
     return res;
   }

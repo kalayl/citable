@@ -53,21 +53,20 @@ export async function POST(req: NextRequest) {
     : false;
   const rl = await checkRateLimit(getClientIp(req), subscribed);
   if (!rl.success) {
+    const unavailable = rl.reason === "unavailable" || !rl.reset;
+    const retryAfterSeconds = unavailable ? 60 : Math.max(1, Math.ceil((rl.reset! - Date.now()) / 1000));
     const res = NextResponse.json(
       {
-        error:
-          "Too many requests — please wait a moment and try again.",
-        code: "rate_limited",
-        retryAfter: rl.reset,
+        error: unavailable
+          ? "Comparisons are temporarily unavailable. Please try again later."
+          : "Too many requests. Please wait before trying again.",
+        code: unavailable ? "service_unavailable" : "rate_limited",
+        retryAfterSeconds,
       },
-      { status: 429 },
+      { status: unavailable ? 503 : 429 },
     );
-    if (rl.reset) {
-      res.headers.set(
-        "Retry-After",
-        String(Math.max(1, Math.ceil((rl.reset - Date.now()) / 1000))),
-      );
-    }
+    res.headers.set("Retry-After", String(retryAfterSeconds));
+    res.headers.set("Cache-Control", "no-store");
     if (isNew) attachSessionCookie(res, sessionId);
     return res;
   }

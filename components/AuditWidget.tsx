@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { emitProductEvent } from "./ProductTelemetry";
 
 
@@ -45,14 +45,30 @@ export default function AuditWidget() {
   const [state, setState] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [result, setResult] = useState<AuditResult | null>(null);
   const [error, setError] = useState("");
+  const [errorKind, setErrorKind] = useState<"quota" | "service" | "other">("other");
+  const [retryAt, setRetryAt] = useState(0);
+  const [waitSeconds, setWaitSeconds] = useState(0);
+  const inFlight = useRef(false);
+  const retryDeadline = useRef(0);
+
+  useEffect(() => {
+    if (!retryAt) return;
+    const tick = () => setWaitSeconds(Math.max(0, Math.ceil((retryAt - Date.now()) / 1000)));
+    tick();
+    const timer = setInterval(tick, 250);
+    return () => clearInterval(timer);
+  }, [retryAt]);
 
   async function run(e: React.FormEvent) {
     e.preventDefault();
+    if (inFlight.current || Date.now() < retryDeadline.current) return;
     const value = url.trim();
     if (!value) return;
+    inFlight.current = true;
     setState("loading");
     emitProductEvent("audit_started");
     setError("");
+    setErrorKind("other");
     setResult(null);
 
     try {
@@ -64,6 +80,18 @@ export default function AuditWidget() {
 
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
+        const recoverable = res.status === 429 || res.status === 503;
+        setErrorKind(res.status === 429 ? "quota" : res.status >= 500 ? "service" : "other");
+        if (recoverable) {
+          const header = res.headers.get("Retry-After");
+          const seconds = header && /^\d+$/.test(header) ? Number(header)
+            : header ? Math.ceil((Date.parse(header) - Date.now()) / 1000)
+            : Number(body.retryAfterSeconds);
+          const wait = Number.isFinite(seconds) && seconds > 0 ? Math.min(seconds, 86400) : 60;
+          retryDeadline.current = Date.now() + wait * 1000;
+          setRetryAt(retryDeadline.current);
+          setWaitSeconds(wait);
+        }
         throw new Error(body.error || `Audit failed (${res.status})`);
       }
 
@@ -74,6 +102,8 @@ export default function AuditWidget() {
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Audit failed");
       setState("error");
+    } finally {
+      inFlight.current = false;
     }
   }
 
@@ -98,9 +128,9 @@ export default function AuditWidget() {
           />
         <button
           type="submit"
-          disabled={state === "loading"}
+          disabled={state === "loading" || waitSeconds > 0}
         >
-          {state === "loading" ? "Auditing…" : "Audit website"}
+          {state === "loading" ? "Auditing…" : waitSeconds > 0 ? `Wait ${waitSeconds}s` : state === "error" ? "Try again" : "Audit website"}
         </button>
         </div>
       </form>
@@ -127,7 +157,11 @@ export default function AuditWidget() {
             {error}
           </p>
           <p className="mt-2 text-xs text-gray-400">
-            Check the URL is correct and publicly accessible, then try again.
+            {errorKind === "quota"
+              ? "Please wait for the cooldown, then choose Try again. No audit will run automatically."
+              : errorKind === "service"
+                ? "Your URL has not been identified as the problem. Please try again later. No audit will run automatically."
+                : "Check the URL is correct and publicly accessible, then try again."}
           </p>
         </div>
       )}
