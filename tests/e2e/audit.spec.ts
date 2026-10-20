@@ -6,7 +6,7 @@ test.describe("audit flow", () => {
   }) => {
     await page.goto("/");
     await page.getByLabel("Website URL").fill("example.com");
-    await page.getByRole("button", { name: /audit my site/i }).click();
+    await page.getByRole("button", { name: "Audit website", exact: true }).click();
 
     // Score appears
     await expect(page.getByText("/100").first()).toBeVisible({

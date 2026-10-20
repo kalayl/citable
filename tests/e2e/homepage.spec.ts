@@ -7,19 +7,19 @@ test.describe("homepage", () => {
 
     await expect(
       page.getByRole("heading", { level: 1 })
-    ).toContainText(/LLM score/i);
+    ).toHaveText("AI-searchreadiness");
 
     // Audit widget
     await expect(page.getByLabel("Website URL")).toBeVisible();
     await expect(
-      page.getByRole("button", { name: /audit my site/i })
+      page.getByRole("button", { name: "Audit website", exact: true })
     ).toBeVisible();
   });
 
   test("audit widget runs: type URL → loading → results", async ({ page }) => {
     await page.goto("/");
     await page.getByLabel("Website URL").fill("example.com");
-    await page.getByRole("button", { name: /audit my site/i }).click();
+    await page.getByRole("button", { name: "Audit website", exact: true }).click();
 
     // Loading state appears
     await expect(page.getByText(/Crawling example\.com/i)).toBeVisible({

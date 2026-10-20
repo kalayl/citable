@@ -1,9 +1,10 @@
+import {integrationContext} from './test-integration-context';
 import { sql } from "drizzle-orm";
 import { getDb } from "../db";
 import { ApiError } from "./tenant";
 import { MonitoringSchema, monitoringActivation, units, type MonitoringConfig } from "./monitoring";
 import { type CollectionInput, type Observation } from "./collectors/types";
-export function durable() { const db=getDb();if(!db)throw new ApiError(503,"Durable database required; no memory monitoring fallback");return db; }
+export function durable() { const test=integrationContext();if(test)return {execute:test.execute};const db=getDb();if(!db)throw new ApiError(503,"Durable database required; no memory monitoring fallback");return db; }
 export async function ownedProject(owner:string,id:string) { const result=await durable().execute(sql`SELECT * FROM visibility_projects WHERE id=${id} AND owner=${owner}`);if(!result.rows[0])throw new ApiError(404,"Not found");return result.rows[0]; }
 export async function enqueue(owner:string,projectId:string,key:string,config?:MonitoringConfig) {
  const project=await ownedProject(owner,projectId), snapshot=config||MonitoringSchema.parse(project.config);

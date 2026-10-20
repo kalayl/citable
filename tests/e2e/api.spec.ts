@@ -55,6 +55,7 @@ test.describe("API endpoints", () => {
 
   test("POST /api/fix without auth is rejected", async ({ request }) => {
     const res = await request.post("/api/fix", { data: {} });
-    expect([400, 401, 403]).toContain(res.status());
+    expect(res.status()).toBe(503);
+    expect((await res.json()).code).toBe('pr_fix_disabled');
   });
 });

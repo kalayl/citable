@@ -1,3 +1,4 @@
+import {integrationContext} from './test-integration-context';
 import { auth } from "@/auth";
 import { ownerKey } from "./safety";
 import { ZodError } from "zod";
@@ -5,6 +6,7 @@ export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 export async function tenant() {
+  const test=integrationContext();if(test)return {owner:test.owner,email:test.email};
   const session = await auth(), email = session?.user?.email;
   if (!email) throw new ApiError(401, "Sign in required");
   return { owner: ownerKey(email), email };
