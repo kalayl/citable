@@ -56,6 +56,12 @@ export const auditCache = pgTable("audit_cache", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 });
 
+export const rateLimits = pgTable("rate_limits", {
+  ip: text("ip").primaryKey(),
+  count: integer("count").default(1).notNull(),
+  windowStart: bigint("window_start", { mode: "number" }).notNull(),
+});
+
 // ---------------------------------------------------------------------------
 // Audit history snapshots + scheduled audits
 // ---------------------------------------------------------------------------
