@@ -24,6 +24,6 @@ export async function finishJob(job:Job,attempt:string,status:string,receipt:obj
 export async function runEvidence(owner:string,project:string,run:string,includeRaw=false) {
  const db=durable(),r=await db.execute(sql`SELECT * FROM monitoring_runs WHERE id=${run} AND project_id=${project} AND owner=${owner}`);if(!r.rows[0])throw new ApiError(404,"Not found");
  const jobs=await db.execute(sql`SELECT j.id,j.status,j.input,j.polls,j.due_at,j.deadline_at,j.last_error,j.snapshot_id,e.observation${includeRaw?sql`,e.raw`:sql``} FROM monitoring_jobs j LEFT JOIN monitoring_evidence e ON e.job_id=j.id AND e.owner=j.owner WHERE j.run_id=${run} AND j.project_id=${project} AND j.owner=${owner} ORDER BY j.id`);
- return {...r.rows[0],jobs:jobs.rows};
+ return {...r.rows[0], snapshot:r.rows[0].snapshot, created_at:r.rows[0].created_at, jobs:jobs.rows};
 }
 export async function reconcileRuns() { await durable().execute(sql`UPDATE monitoring_runs r SET status=CASE WHEN EXISTS(SELECT 1 FROM monitoring_jobs j WHERE j.run_id=r.id AND j.status IN ('queued','submitting','submitted','collecting')) THEN 'collecting' WHEN NOT EXISTS(SELECT 1 FROM monitoring_jobs j WHERE j.run_id=r.id AND j.status NOT IN ('ok','no_overview','search_not_triggered')) THEN 'complete' ELSE 'partial' END WHERE r.status IN ('queued','collecting')`); }
