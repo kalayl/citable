@@ -5,7 +5,8 @@ import Resend from "next-auth/providers/resend";
 import Credentials from "next-auth/providers/credentials";
 import { DrizzleAdapter } from "@auth/drizzle-adapter";
 import { authConfig } from "./auth.config";
-import { getDb, dbAvailable } from "./db";
+import { getDb } from "./db";
+import { authEmailApproved } from "./lib/auth-email-policy";
 import {
   users,
   accounts,
@@ -26,7 +27,7 @@ if (process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET) {
     GitHub({
       clientId: process.env.GITHUB_CLIENT_ID,
       clientSecret: process.env.GITHUB_CLIENT_SECRET,
-      authorization: { params: { scope: "repo user:email" } },
+      authorization: { params: { scope: "read:user user:email" } },
     })
   );
 }
@@ -42,11 +43,11 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
 }
 
 const resendKey = process.env.AUTH_RESEND_KEY || process.env.RESEND_API_KEY;
-if (dbAvailable() && resendKey) {
+if (authEmailApproved()) {
   providers.push(
     Resend({
       apiKey: resendKey,
-      from: process.env.EMAIL_FROM || "LLMScore <noreply@llmscore.dev>",
+      from: process.env.EMAIL_FROM!,
     })
   );
 }
