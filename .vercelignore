@@ -1,0 +1,15 @@
+# Never upload local credentials, task briefs, test fixtures or QA artifacts.
+.env*
+!.env.example
+.engineering-task.txt
+.taste-skill/
+.claude/
+tests/
+test-results/
+playwright-report/
+docs/
+drizzle/
+scripts/
+mcp-server/
+playwright.config.ts
+*.log
