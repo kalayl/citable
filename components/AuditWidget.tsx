@@ -130,7 +130,7 @@ export default function AuditWidget() {
           type="submit"
           disabled={state === "loading" || waitSeconds > 0}
         >
-          {state === "loading" ? "Auditing…" : waitSeconds > 0 ? `Wait ${waitSeconds}s` : state === "error" ? "Try again" : "Audit website"}
+          {state === "loading" ? "Auditing…" : waitSeconds > 0 ? `Wait ${waitSeconds}s` : state === "error" ? "Try again" : "Run a free audit"}
         </button>
         </div>
       </form>
