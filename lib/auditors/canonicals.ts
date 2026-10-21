@@ -28,7 +28,7 @@ export async function auditCanonicals(ctx: CrawlContext): Promise<CategoryResult
       missing++;
       continue;
     }
-    const canonical = href.startsWith("/") ? ctx.baseUrl + href : href;
+    let canonical:string;try{canonical=new URL(href,p.url).href;}catch{missing++;continue;}
     const norm = (u: string) => u.replace(/\/$/, "").replace(/^http:/, "https:").toLowerCase();
     if (norm(canonical) !== norm(p.url.split("?")[0])) mismatched++;
     if (/[?&](utm_|ref=|fbclid)/i.test(canonical)) paramRisk++;
@@ -39,7 +39,7 @@ export async function auditCanonicals(ctx: CrawlContext): Promise<CategoryResult
     issues.push({
       severity: missing === pages.length ? "critical" : "warning",
       message: `${missing}/${pages.length} sampled pages have no canonical tag`,
-      fix: "Add <link rel=\"canonical\"> to every page template - without it, parameter and mirror URLs split your authority.",
+      fix: "Review canonical metadata for indexable page templates where duplicate or parameter URLs need consolidation. Sampled absence alone does not establish authority loss or require every utility page to add a canonical.",
     });
   } else {
     issues.push({ severity: "pass", message: `All ${pages.length} sampled pages have canonical tags`, fix: "" });
@@ -50,7 +50,7 @@ export async function auditCanonicals(ctx: CrawlContext): Promise<CategoryResult
     issues.push({
       severity: "warning",
       message: `${mismatched} page${mismatched > 1 ? "s" : ""} have a canonical pointing to a different URL`,
-      fix: "Verify self-referencing canonicals on primary pages - cross-canonicals tell crawlers to ignore the page.",
+      fix: "Review the intended canonical destination and indexing purpose. A different canonical URL is a signal, not a guarantee that crawlers ignore this page; aliases, redirects and intentional consolidation can be valid.",
     });
   } else if (missing < pages.length) {
     issues.push({ severity: "pass", message: "Canonical URLs match page URLs", fix: "" });

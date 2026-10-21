@@ -50,7 +50,7 @@ export async function auditAiVisibility(ctx: CrawlContext): Promise<CategoryResu
   const missingTitles = pages.filter(p => !titleValues(p.html).some(Boolean)).length;
   if (missingTitles) issues.push({ severity: "critical", message: `Missing <title> on ${missingTitles}/${pages.length} pages`, fix: "Add a descriptive, nonempty title to each page." });
   if (!brand) issues.push({ severity: "warning", message: `Brand identity is uncertain: ${identity.reason} Brand-presence checks were not evaluated.`, fix: "" });
-  else issues.push({ severity: "pass", message: `Observed brand identity "${brand}" from ${identity.sources.join(" and ")}`, fix: "" });
+  else issues.push({ severity: "warning", optional:true, message: `Observed self-declared brand identity "${brand}" from ${identity.sources.join(" and ")}; ownership and applicability are unverified`, fix: "" });
 
   if (brand) {
 
@@ -60,9 +60,10 @@ export async function auditAiVisibility(ctx: CrawlContext): Promise<CategoryResu
   score += Math.round(titleRatio * 25);
   if (titleRatio < 0.5) {
     issues.push({
-      severity: titleRatio === 0 ? "critical" : "warning",
+      severity: "warning",
+      optional: true,
       message: `Brand name "${brand}" appears in ${titleHits}/${pages.length} page titles`,
-      fix: `Include your brand name in <title> tags on every page. AI systems use titles to attribute citations.`,
+      fix: "Review descriptive page titles for reader clarity. Exact self-declared brand substring omission is not a critical attribution defect or evidence of lost AI citations.",
     });
   } else {
     issues.push({ severity: "pass", message: `Brand name in ${titleHits}/${pages.length} page titles`, fix: "" });
@@ -97,9 +98,10 @@ export async function auditAiVisibility(ctx: CrawlContext): Promise<CategoryResu
     issues.push({ severity: "warning", message: "Organization names were observed, but the site's Organization identity is uncertain", fix: "" });
   } else {
     issues.push({
-      severity: "critical",
-      message: "No Organization schema with a name property on homepage",
-      fix: "Add Organization JSON-LD with your brand name, logo URL, and sameAs links to social profiles.",
+      severity: "warning",
+      optional: true,
+      message: "No Organization schema with a name property on sampled homepage; entity applicability is unverified",
+      fix: "Consider organizational structured data only for a real applicable entity with accurate identifiers. Illustrative sites, documentation indexes and personal pages do not establish a company or social-profile requirement.",
     });
   }
 
@@ -112,14 +114,16 @@ export async function auditAiVisibility(ctx: CrawlContext): Promise<CategoryResu
     score += sameAsCount * 3;
     issues.push({
       severity: "warning",
-      message: `Only ${sameAsCount} sameAs link${sameAsCount === 1 ? "" : "s"} in Organization schema`,
-      fix: "Add sameAs links to your Twitter/X, LinkedIn, GitHub, YouTube profiles. AI systems cross-reference these for entity confidence.",
+      optional: true,
+      message: `Only ${sameAsCount} sameAs link${sameAsCount === 1 ? "" : "s"} observed in site-associated Organization schema; profile coverage is unverified`,
+      fix: "Reference only verified profiles of the actual entity where useful. No minimum profile count or measured AI identity/citation benefit is established.",
     });
   } else {
     issues.push({
       severity: "warning",
-      message: "No sameAs social profile links in Organization schema",
-      fix: "Add sameAs links pointing to your social media profiles so AI systems can confidently identify your brand.",
+      optional: true,
+      message: "No sameAs social profile links observed in site-associated Organization schema; applicability is unverified",
+      fix: "Consider verified profile identifiers only when an applicable real entity has such profiles. Do not create profiles or infer uncertain identity from their sampled absence.",
     });
   }
 
@@ -138,7 +142,8 @@ export async function auditAiVisibility(ctx: CrawlContext): Promise<CategoryResu
       issues.push({
         severity: "warning",
         message: "llms.txt exists but doesn't mention the brand name",
-        fix: "Start llms.txt with '# Brand Name' so AI crawlers can attribute the content.",
+        optional: true,
+        fix: "Review the file's declared identity only where it accurately describes the actual site. Exact metadata-name omission does not establish an attribution defect or measured citation benefit.",
       });
     }
   }
@@ -152,17 +157,17 @@ export async function auditAiVisibility(ctx: CrawlContext): Promise<CategoryResu
     issues.push({ severity: "pass", message: "About/Contact page found in sitemap", fix: "" });
   } else {
     // Check internal links
-    const aboutLink = ctx.homepage.html.match(
-      /<a[^>]+href\s*=\s*["'](\/[^"']*(about|contact|company|team)[^"']*)["']/i
-    );
+    const pageBase=ctx.homepage.url;const pageOrigin=new URL(pageBase).origin;
+    const aboutLink=matchAll(/<a[^>]+href\s*=\s*["']([^"']+)["']/gi,ctx.homepage.html).some(m=>{try{const link=new URL(m[1],pageBase);return link.origin===pageOrigin&&/\/(about|contact|company|team|help)(?:[-/]|$)/i.test(link.pathname);}catch{return false;}});
     if (aboutLink) {
       score += 5;
-      issues.push({ severity: "pass", message: "About/Contact page linked from homepage", fix: "" });
+      issues.push({ severity: "pass", message: "About/Contact/help URL pattern linked from sampled homepage; purpose and page content are unverified", fix: "" });
     } else {
       issues.push({
         severity: "warning",
-        message: "No About or Contact page found in sitemap or homepage links",
-        fix: "Create an /about page with company description. AI systems look for these pages to verify entity identity.",
+        optional: true,
+        message: "No About or Contact URL pattern observed in sampled/discovered URLs; site-wide absence and relevance are unverified",
+        fix: "Review relevant identity/contact information for the actual site purpose. An illustrative domain, government service, portfolio or documentation project does not universally require a company-description page, and discovery is incomplete.",
       });
     }
   }

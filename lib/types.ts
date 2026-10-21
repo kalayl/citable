@@ -17,6 +17,7 @@ export interface CategoryResult {
   score: number; // 0-100
   issues: Issue[];
   topFixes: string[];
+  statusSamples?: {url:string;status:number|null;outcome:'ok'|'missing'|'redirect'|'unknown'}[];
 }
 
 export interface AuditResult {

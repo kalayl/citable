@@ -18,7 +18,7 @@ import { auditContentGaps } from "./auditors/content-gaps";
 import { inferBrandIdentity } from "./auditors/brand-identity";
 import {digest,PANEL_VERSION,panelIdentity,validateFrozenPanel,type PageReceipt} from "./audit-panel";
 
-export const AUDIT_METHOD_VERSION = "heuristic-readiness-v4-contextual-advice-fetch-unknown";
+export const AUDIT_METHOD_VERSION = "heuristic-readiness-v5-purpose-advice-status-provenance";
 export function isCurrentAudit(result: AuditResult): boolean {
   return result.methodology?.version === AUDIT_METHOD_VERSION;
 }

@@ -42,14 +42,14 @@ test('conflicting and absent identity are uncertainty, not forced title or entit
 });
 test('confirmed identity still detects absent brand titles and descriptions', async () => {
   const result = await audit(context(`<title>Home</title>${org('Acme')}${site('Acme')}<meta name="description" content="Tools for everyone">`));
-  assert.ok(result.issues.some(i => i.severity === 'critical' && /0\/1 page titles/.test(i.message)));
+  assert.ok(result.issues.some(i => i.severity === 'warning' && i.optional && /0\/1 page titles/.test(i.message)));
   assert.ok(result.issues.some(i => /Brand name missing/.test(i.message)));
 });
 test('missing title and missing Organization remain legitimate defects without identity', async () => {
   const ctx = context('<h1>Welcome</h1>');
   const result = await audit(ctx);
   assert.ok(result.issues.some(i => i.severity === 'critical' && /Missing <title>/.test(i.message)));
-  assert.ok(result.issues.some(i => i.severity === 'critical' && /No Organization schema/.test(i.message)));
+  assert.ok(result.issues.some(i => i.severity === 'warning' && i.optional && /No Organization schema/.test(i.message)));
   assert.ok((await auditJsonLd(ctx)).issues.some(i => /No JSON-LD/.test(i.message)));
 });
 test('graph and array Organization types are recognized; unrelated entities do not choose identity', async () => {

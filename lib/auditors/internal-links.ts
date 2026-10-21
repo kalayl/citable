@@ -2,14 +2,7 @@ import { CategoryResult, CrawlContext, Issue } from "../types";
 import { matchAll } from "../http";
 import { finalize, failCategory } from "./util";
 
-function internalHrefs(html: string, baseUrl: string): string[] {
-  return matchAll(/<a[^>]+href\s*=\s*["']([^"'#]+)["']/gi, html)
-    .map((m) => m[1])
-    .filter((h) => h.startsWith("/") || h.startsWith(baseUrl))
-    .map((h) => (h.startsWith("/") ? baseUrl + h : h))
-    .map((h) => h.split("?")[0].replace(/\/$/, ""))
-    .filter((h) => !/\.(css|js|png|jpg|jpeg|gif|svg|ico|pdf|xml|zip)$/i.test(h));
-}
+function internalHrefs(html:string,baseUrl:string):string[]{const origin=new URL(baseUrl).origin;return matchAll(/<a[^>]+href\s*=\s*["']([^"'#]+)["']/gi,html).flatMap(m=>{try{const url=new URL(m[1],baseUrl);if(!["http:","https:"].includes(url.protocol)||url.origin!==origin)return [];url.search="";url.hash="";return [url.href.replace(/\/$/,"")];}catch{return [];}}).filter(h=>!/\.(css|js|png|jpg|jpeg|gif|svg|ico|pdf|xml|zip)$/i.test(h));}
 
 export async function auditInternalLinks(ctx: CrawlContext): Promise<CategoryResult> {
   if (!ctx.homepage) {
@@ -20,10 +13,10 @@ export async function auditInternalLinks(ctx: CrawlContext): Promise<CategoryRes
   let score = 100;
 
   // Observed link sets only; sampled pages need not be reachable from homepage.
-  const oneClick = new Set(internalHrefs(ctx.homepage.html, ctx.baseUrl));
+  const oneClick = new Set(internalHrefs(ctx.homepage.html, ctx.homepage.url));
   const twoClick = new Set(oneClick);
   for (const p of ctx.samplePages) {
-    internalHrefs(p.html, ctx.baseUrl).forEach((h) => twoClick.add(h));
+    internalHrefs(p.html, p.url).forEach((h) => twoClick.add(h));
   }
   twoClick.add(ctx.baseUrl);
 

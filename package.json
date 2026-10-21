@@ -16,7 +16,8 @@
     "mcp:test": "tsx mcp-server/test.ts",
     "readiness": "tsx scripts/readiness.ts",
     "cli": "tsx scripts/llmscore.ts",
-    "test:developer-core": "tsx --test tests/developer-core.test.ts"
+    "test:developer-core": "tsx --test tests/developer-core.test.ts",
+    "test:fresh-corpus": "tsx --test tests/fresh-corpus-regressions.test.ts"
   },
   "dependencies": {
     "@auth/core": "^0.41.3",

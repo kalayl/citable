@@ -1,6 +1,7 @@
 import { CategoryResult, CrawlContext, Issue, PageData } from "../types";
 import { matchAll } from "../http";
 import { finalize, failCategory } from "./util";
+import { ORGANIZATION_TYPES } from "./brand-identity";
 
 const VALUABLE_TYPES = [
   "Organization",
@@ -24,16 +25,8 @@ function extractTypes(html: string): { types: string[]; invalidBlocks: number } 
   for (const b of blocks) {
     try {
       const parsed = JSON.parse(b[1].trim());
-      const nodes = Array.isArray(parsed)
-        ? parsed
-        : parsed["@graph"] && Array.isArray(parsed["@graph"])
-          ? parsed["@graph"]
-          : [parsed];
-      for (const n of nodes) {
-        const t = n && n["@type"];
-        if (typeof t === "string") types.push(t);
-        else if (Array.isArray(t)) types.push(...t.filter((x) => typeof x === "string"));
-      }
+      function walk(value:unknown){if(Array.isArray(value)){value.forEach(walk);return;}if(!value||typeof value!=="object")return;const node=value as Record<string,unknown>;const t=node["@type"];if(typeof t==="string")types.push(t);else if(Array.isArray(t))types.push(...t.filter((x):x is string=>typeof x==="string"));for(const [field,child]of Object.entries(node))if(field!=="@context"&&child&&typeof child==="object")walk(child);}
+      walk(parsed);
     } catch {
       invalidBlocks++;
     }
@@ -79,14 +72,15 @@ export async function auditJsonLd(ctx: CrawlContext): Promise<CategoryResult> {
   score = 30;
 
   // Core types
-  if (allTypes.has("Organization")) {
+  if ([...allTypes].some(type=>ORGANIZATION_TYPES.has(type))) {
     score += 15;
     issues.push({ severity: "pass", message: "Organization schema present", fix: "" });
   } else {
     issues.push({
-      severity: "critical",
-      message: "No Organization schema found",
-      fix: "Add Organization JSON-LD with name, logo, url and sameAs links so AI systems can identify your brand.",
+      severity: "warning",
+      optional: true,
+      message: "No Organization schema found on sampled pages; entity applicability is unverified",
+      fix: "Use organization schema only for an actual applicable organization with accurate identifiers. No company/profile requirement or measured AI identity benefit is established.",
     });
   }
   if (allTypes.has("WebSite")) {

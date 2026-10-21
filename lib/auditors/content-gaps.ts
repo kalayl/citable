@@ -31,7 +31,7 @@ function wordCount(html: string): number {
 function hasFaqContent(html: string): boolean {
   // Check for FAQ-style content: Q&A patterns, FAQPage schema, or accordion sections
   const hasFaqSchema = /<script[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>[\s\S]*FAQPage/i.test(html);
-  const hasQaPattern = /<h[23][^>]*>.*\?.*<\/h[23]>/i.test(html);
+  const hasQaPattern = matchAll(/<h[23]\b[^>]*>([\s\S]*?)<\/h[23]>/gi,html).some(m=>stripTags(m[1]).includes("?"));
   const hasFaqClass = /class\s*=\s*["'][^"']*faq/i.test(html);
   return hasFaqSchema || hasQaPattern || hasFaqClass;
 }
@@ -69,7 +69,7 @@ export async function auditContentGaps(ctx: CrawlContext): Promise<CategoryResul
   const thinPages = pages.filter((p) => wordCount(p.html) < MIN_CONTENT_WORDS);
   const thinRatio = thinPages.length / pages.length;
   if (thinRatio > 0.5) {
-    score -= 25;
+    // Word count does not establish purpose failure; no deduction.
     issues.push({
       severity: "warning",
       optional: true,
@@ -77,7 +77,7 @@ export async function auditContentGaps(ctx: CrawlContext): Promise<CategoryResul
       fix: "Review whether the sampled static text answers the page purpose. Word count alone does not establish insufficient quality or AI citation probability; short utility, product and documentation pages can be appropriate.",
     });
   } else if (thinPages.length > 0) {
-    score -= thinPages.length * 5;
+    // Short sampled pages may be appropriate; no deduction.
     issues.push({
       severity: "warning",
       optional: true,
@@ -91,7 +91,7 @@ export async function auditContentGaps(ctx: CrawlContext): Promise<CategoryResul
   // 2. FAQ / Q&A content (15 points)
   const faqPages = pages.filter((p) => hasFaqContent(p.html));
   if (faqPages.length === 0) {
-    score -= 15;
+    // FAQ applicability is unknown; no deduction.
     issues.push({
       severity: "warning",
       optional: true,
@@ -99,7 +99,7 @@ export async function auditContentGaps(ctx: CrawlContext): Promise<CategoryResul
       fix: "Consider Q&A only where users have relevant questions. The sampled format does not establish an AI citation advantage or require an FAQ on every site.",
     });
   } else {
-    issues.push({ severity: "pass", message: `FAQ/Q&A content found on ${faqPages.length}/${pages.length} pages`, fix: "" });
+    issues.push({ severity: "pass", optional: true, message: `Question-heading, FAQ-class or FAQPage marker observed on ${faqPages.length}/${pages.length} sampled pages; actual Q&A content and quality are unverified`, fix: "" });
   }
 
   // 3. Key page types present (25 points)
@@ -121,7 +121,7 @@ export async function auditContentGaps(ctx: CrawlContext): Promise<CategoryResul
 
   const missingTypes = KEY_PAGE_PATTERNS.filter((k) => !foundTypes.has(k.label));
   const foundCount = KEY_PAGE_PATTERNS.length - missingTypes.length;
-  score += Math.round((foundCount / KEY_PAGE_PATTERNS.length) * 25) - 25;
+  // Missing URL patterns do not establish applicable page requirements.
 
   if (missingTypes.length > 0) {
     const labels = missingTypes.map((m) => m.label);
@@ -163,7 +163,7 @@ export async function auditContentGaps(ctx: CrawlContext): Promise<CategoryResul
     return h2Count === 0 && wordCount(p.html) > 300;
   });
   if (pagesWithoutH2.length > 0) {
-    score -= Math.min(10, pagesWithoutH2.length * 5);
+    // Unknown heading applicability is not a confirmed deduction.
     issues.push({
       severity: "warning",
       optional: true,
@@ -178,7 +178,7 @@ export async function auditContentGaps(ctx: CrawlContext): Promise<CategoryResul
   // 6. Homepage content depth (10 points)
   const homeWords = wordCount(ctx.homepage.html);
   if (homeWords < 300) {
-    score -= 10;
+    // Homepage length alone does not establish a defect.
     issues.push({
       severity: "warning",
       optional: true,
@@ -186,7 +186,7 @@ export async function auditContentGaps(ctx: CrawlContext): Promise<CategoryResul
       fix: "Review whether this homepage serves its stated purpose; short illustrative, navigation and utility pages need not be expanded to a universal word count.",
     });
   } else if (homeWords < 600) {
-    score -= 5;
+    // Homepage length alone does not establish a defect.
     issues.push({
       severity: "warning",
       optional: true,
