@@ -1,71 +1,34 @@
-# LLMScore MCP Server
+# LLMScore local stdio MCP
 
-Expose the LLMScore audit as [Model Context Protocol](https://modelcontextprotocol.io) tools so Claude, ChatGPT, Cursor, Windsurf or any MCP-compatible client can audit a site's AI-readiness directly from chat.
-
-## Tools
+Three API-backed tools, not remote server hosting:
 
 | Tool | Input | Output |
-|------|-------|--------|
-| `llmscore_audit` | `{ url }` | Full audit: domain, overallScore, per-category scores/issues/fixes, topFixes, crawledAt |
-| `llmscore_category` | `{ url, category }` | Single category: name, score, issues, topFixes |
-| `llmscore_fix` | `{ url, category, issueIndex }` | Detailed fix: severity, message, fix, codeExample/before/after when available |
+| --- | --- | --- |
+|`llmscore_audit`|`{url,fresh?,panelUrls?}`|Complete API audit including methodology/panel/limitations|
+|`llmscore_category`|Same plus `category`|Category plus audit provenance and gating state|
+|`llmscore_fix`|Same plus `category,issueIndex`|Existing issue/recommendation plus provenance; `recommendationOnly:true`|
 
-Categories: `llms-txt`, `llms-full`, `json-ld`, `robots`, `extractability`, `sitemap`, `canonicals`, `og-cards`, `internal-links`.
+Categories: `llms-txt`, `llms-full`, `json-ld`, `robots`, `extractability`, `sitemap`, `canonicals`, `og-cards`, `internal-links`, `ai-visibility`, `content-gaps`. All are heuristic readiness categories, not real AI visibility measurements.
 
-## Running
+## Run/configure
 
-```bash
-npm install
-npx tsx mcp-server/index.ts   # or: npm run mcp
-```
-
-The server speaks MCP over stdio. If a local LLMScore API is running (`npm run dev`), audits route through `POST /api/audit`; otherwise the server runs the audit directly. Set `LLMSCORE_API_URL` to point at a deployed API.
-
-## Client setup
-
-### Claude Desktop
-
-`~/.config/claude/claude_desktop_config.json` (macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`):
-
-```json
-{
-  "mcpServers": {
-    "llmscore": {
-      "command": "npx",
-      "args": ["tsx", "/absolute/path/to/citable/mcp-server/index.ts"]
-    }
-  }
-}
-```
-
-### Cursor
-
-`.cursor/mcp.json` in your project (or `~/.cursor/mcp.json` globally):
-
-```json
-{
-  "mcpServers": {
-    "llmscore": {
-      "command": "npx",
-      "args": ["tsx", "mcp-server/index.ts"]
-    }
-  }
-}
-```
-
-### Generic MCP client
-
-Any client that supports stdio MCP servers:
-
-```json
-{"mcpServers":{"llmscore":{"command":"npx","args":["tsx","mcp-server/index.ts"]}}}
-```
-
-Optionally add `"env": {"LLMSCORE_API_URL": "https://llmscore.io"}` to use the hosted API.
-
-## Testing
+Use installed checkout dependencies, never an implicit npx download:
 
 ```bash
-npm run mcp:test            # audits example.com via an in-memory client
-npx tsx mcp-server/test.ts yoursite.com
+LLMSCORE_API_URL=https://llmscore.io npm run mcp
+npm run mcp:test
 ```
+
+A stdio-compatible client configuration (replace the absolute checkout path):
+
+```json
+{"mcpServers":{"llmscore":{"command":"node","args":["--import","tsx","/absolute/path/to/citable/mcp-server/index.ts"],"cwd":"/absolute/path/to/citable","env":{"LLMSCORE_API_URL":"https://llmscore.io"}}}}
+```
+
+If the client does not support `cwd`, set `command` to `/absolute/path/to/citable/node_modules/.bin/tsx` and `args` to the absolute server path. Configure the executable locally; this task does not edit any client config. For a local API, use `http://localhost:3000` and separately start `npm run dev`.
+
+The server reserves stdout for JSON-RPC and logs startup/fatal errors to stderr. API failures return MCP `isError:true` with typed error JSON, including Retry-After when supplied. `npm run mcp:test` now fails on red tool failures, rather than reporting them as success. It uses fixture-only actual SDK discovery/calls and subprocess stdio tests, not three production audits.
+
+Every tool calls the configured `POST /api/audit` once and remains subject to admission/rate limits. There is no direct-local fallback if the API is unavailable, no automatic retry, no remote MCP auth/hosting and no new API key. Category/fix are projections of a full audit, not separate cheap crawls. Fix only recommends; API locked instructions stay redacted. Use the shared TypeScript selection functions to project multiple details from one saved receipt without additional API requests.
+
+See [the authoritative developer quickstart](../docs/DEVELOPER_CORE.md) for request fields, response/error contract, frozen-panel limits, cancellation, rate controls, CLI and TypeScript. Exact page-panel rerun is not aggregate score equivalence; auxiliary inputs remain live. Private unfinished routes, billing/PR execution and provider pilots are outside this core.

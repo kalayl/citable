@@ -4,6 +4,10 @@ export interface Issue {
   severity: Severity;
   message: string;
   fix: string;
+  locked?: boolean; // API-gated fix instructions remain redacted.
+  codeExample?: string;
+  before?: string;
+  after?: string;
   optional?: boolean; // Advisory signal, not a confirmed defect or priority fix.
 }
 
@@ -23,6 +27,8 @@ export interface AuditResult {
   topFixes: { category: string; severity: Severity; message: string; fix: string }[];
   crawledAt: string;
   pagesCrawled: number;
+  locked?: boolean;
+  pricing?: unknown;
   methodology?: {
     version: string;
     sourceVersion: string | null;
