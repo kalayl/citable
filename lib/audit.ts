@@ -16,8 +16,9 @@ import { auditInternalLinks } from "./auditors/internal-links";
 import { auditAiVisibility } from "./auditors/ai-visibility";
 import { auditContentGaps } from "./auditors/content-gaps";
 import { inferBrandIdentity } from "./auditors/brand-identity";
+import {digest,PANEL_VERSION,panelIdentity,validateFrozenPanel,type PageReceipt} from "./audit-panel";
 
-export const AUDIT_METHOD_VERSION = "heuristic-readiness-v2-observed-identity";
+export const AUDIT_METHOD_VERSION = "heuristic-readiness-v3-exact-panel-reviewed-rules";
 export function isCurrentAudit(result: AuditResult): boolean {
   return result.methodology?.version === AUDIT_METHOD_VERSION;
 }
@@ -111,17 +112,17 @@ export function normalizeUrl(input: string): { baseUrl: string; domain: string }
   }
 }
 
-async function fetchSitemapUrls(baseUrl: string): Promise<string[]> {
+async function fetchSitemapUrls(baseUrl: string, read:typeof fetchText=fetchText): Promise<string[]> {
   const candidates = [`${baseUrl}/sitemap.xml`, `${baseUrl}/sitemap_index.xml`];
   for (const c of candidates) {
-    const res = await fetchText(c, 8000);
+    const res = await read(c, 8000);
     if (!res || res.status !== 200 || !res.text.includes("<")) continue;
     let xml = res.text;
     if (/<sitemapindex/i.test(xml)) {
       const children = matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi, xml)
         .map((m) => m[1])
         .slice(0, 3);
-      const parts = await Promise.all(children.map((u) => fetchText(u, 8000)));
+      const parts = await Promise.all(children.map((u) => read(u, 8000)));
       xml = parts.map((p) => p?.text || "").join("\n");
     }
     const urls = matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi, xml)
@@ -132,16 +133,17 @@ async function fetchSitemapUrls(baseUrl: string): Promise<string[]> {
   return [];
 }
 
-async function fetchPage(url: string): Promise<PageData | null> {
-  const res = await fetchText(url, 5000);
+async function fetchPage(url: string, read:typeof fetchText=fetchText): Promise<PageData | null> {
+  const res = await read(url, 5000);
   if (!res) return null;
   return { url: res.finalUrl, status: res.status, html: res.text };
 }
 
-async function buildContext(baseUrl: string, domain: string): Promise<CrawlContext> {
+export async function buildContext(baseUrl: string, domain: string, frozen?:string[], read:typeof fetchText=fetchText): Promise<CrawlContext> {
+  const startedAt=new Date().toISOString();
   const [homepage, sitemapUrls] = await Promise.all([
-    fetchPage(baseUrl + "/"),
-    fetchSitemapUrls(baseUrl),
+    fetchPage(baseUrl + "/",read),
+    fetchSitemapUrls(baseUrl,read),
   ]);
 
   let candidates: string[] = [];
@@ -153,16 +155,16 @@ async function buildContext(baseUrl: string, domain: string): Promise<CrawlConte
       .filter((h) => h.startsWith("/") && h.length > 1)
       .map((h) => baseUrl + h.split("?")[0]);
   }
-  const uniq = [...new Set(candidates)].filter(
-    (u) => !/\.(css|js|png|jpg|jpeg|svg|ico|pdf|xml|zip)$/i.test(u)
-  );
+  const uniq = [...new Set(candidates)].filter(u=>{try{const parsed=safeUrl(u);return parsed.origin===baseUrl&&parsed.href!==baseUrl+"/"&&!parsed.hash&&parsed.href===u&&!/\.(css|js|png|jpg|jpeg|svg|ico|pdf|xml|zip)$/i.test(parsed.pathname);}catch{return false;}});
   const n = Math.min(MAX_PAGES - 1, uniq.length, 9);
   const picked: string[] = [];
   for (let i = 0; i < n; i++) {
     picked.push(uniq[Math.floor((i * uniq.length) / n)]);
   }
 
-  const fetched = await Promise.all(picked.map((u) => fetchPage(u)));
+  const selected=frozen?validateFrozenPanel(baseUrl,frozen):[baseUrl+'/',...picked];
+  const requested=selected.slice(1);
+  const fetched = await Promise.all(requested.map((u) => fetchPage(u,read)));
   const samplePages = fetched.filter(
     (p): p is PageData => !!p && p.status === 200 && p.html.length > 0
   );
@@ -170,25 +172,27 @@ async function buildContext(baseUrl: string, domain: string): Promise<CrawlConte
   return {
     baseUrl,
     domain,
-    homepage: homepage && homepage.status === 200 ? homepage : null,
+    homepage: homepage && homepage.status === 200 && homepage.html.length > 0 ? homepage : null,
     samplePages,
     sitemapUrls,
+    panel:{version:PANEL_VERSION,selection:frozen?'frozen-rerun':sitemapUrls.length?'sitemap-spread':'homepage-links',selected,excluded:frozen?[]:[...new Set(sitemapUrls.length?sitemapUrls:candidates)].filter(u=>!selected.includes(u)).map(url=>({url,reason:(()=>{try{return safeUrl(url).origin!==baseUrl?'off_origin':!uniq.includes(url)?'non_page_or_homepage':'sample_limit';}catch{return 'unsafe_url';}})()})),receipts:[homepage,...fetched].map((p,i):PageReceipt=>({requestedUrl:selected[i],finalUrl:p?.url||null,status:p?.status??null,outcome:p&&p.status===200&&p.html.length?'ok':'failed',evaluatedTextSha256:p&&p.status===200&&p.html.length?digest(p.html):null})),startedAt,finishedAt:new Date().toISOString(),panelSha256:panelIdentity(selected),limitations:["Excluded list contains discovered candidates only, not all site pages.","Sitemap indexes read at most three child files; discovery may be incomplete.","HTML hashes describe decoded evaluated text, not raw response bytes. Failed fetch reasons are transport/HTTP/unsafe unknown.","Auxiliary files and sitemap status-check URL scopes are live, not frozen. Aggregate comparability is unverified."]},
   };
 }
 
 export async function runAudit(
   inputUrl: string,
-  options: { fresh?: boolean } = {}
+  options: { fresh?: boolean; panelUrls?:string[] } = {}
 ): Promise<AuditResult> {
   const norm = normalizeUrl(inputUrl);
   if (!norm) throw new Error("Invalid URL");
 
-  const cached = options.fresh ? null : await getCachedAudit(norm.domain);
+  if(options.panelUrls)validateFrozenPanel(norm.baseUrl,options.panelUrls);
+  const cached = options.fresh||options.panelUrls ? null : await getCachedAudit(norm.domain);
   if (cached) return cached;
 
   const controller = new AbortController();
   const work = withFetchSignal(controller.signal, async (): Promise<AuditResult> => {
-    const ctx = await buildContext(norm.baseUrl, norm.domain);
+    const ctx = await buildContext(norm.baseUrl, norm.domain,options.panelUrls);
     if (!ctx.homepage) throw new Error("Homepage unavailable or unsafe");
 
     const categories: CategoryResult[] = await Promise.all([
@@ -241,14 +245,15 @@ export async function runAudit(
         sourceVersion: process.env.VERCEL_GIT_COMMIT_SHA || null,
         kind: "heuristic-readiness",
         pageUrls: [ctx.homepage, ...ctx.samplePages].filter((p): p is PageData => !!p).map(p => p.url),
+        panel:ctx.panel,
         brandIdentity: inferBrandIdentity(ctx),
-        limitations: ["Self-declared site metadata, not verified ownership.", "Successful sampled pages only; not a full-site audit.", "No real AI answers, citations, rankings or conversion outcomes measured.", "Method changes are new measurements, not retroactive equivalence."],
+        limitations: ["Self-declared site metadata, not verified ownership.", "Successful sampled pages only; not a full-site audit.", "No real AI answers, citations, rankings or conversion outcomes measured.", "Method changes are new measurements, not retroactive equivalence.", "AI visibility is a heuristic metadata category with an 85/100 evaluated ceiling; 15 external-identity points are unverified, not evidence of absence."],
       },
     };
     controller.signal.throwIfAborted();
-    if (cache.size >= 1000) cache.delete(cache.keys().next().value!);
+    if(!options.panelUrls){if (cache.size >= 1000) cache.delete(cache.keys().next().value!);
     cache.set(norm.domain, { result, at: Date.now() });
-    await setDbCachedAudit(norm.domain, result);
+    await setDbCachedAudit(norm.domain, result);}
 
     return result;
   });

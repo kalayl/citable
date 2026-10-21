@@ -32,44 +32,6 @@ function checkBrandInH1(html: string, brand: string): boolean {
   return mentionsBrand(h1Match[1], brand);
 }
 
-async function checkWikidata(domain: string): Promise<boolean> {
-  // Check if domain has a Wikidata entity via the MediaWiki API
-  const url = `https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(domain)}&language=en&format=json&limit=1`;
-  try {
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 5000);
-    const res = await fetch(url, {
-      headers: { "user-agent": "Mozilla/5.0 (compatible; LLMScoreBot/1.0; +https://llmscore.io/bot)" },
-      signal: ctrl.signal,
-    });
-    clearTimeout(t);
-    if (!res.ok) return false;
-    const data = await res.json();
-    return data.search && data.search.length > 0;
-  } catch {
-    return false;
-  }
-}
-
-async function checkCrunchbase(domain: string): Promise<boolean> {
-  // Lightweight check: does Crunchbase have a page for this domain?
-  const url = `https://www.crunchbase.com/organization/${domain.replace(/\./g, "-")}`;
-  try {
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 5000);
-    const res = await fetch(url, {
-      method: "HEAD",
-      headers: { "user-agent": "Mozilla/5.0 (compatible; LLMScoreBot/1.0; +https://llmscore.io/bot)" },
-      redirect: "manual",
-      signal: ctrl.signal,
-    });
-    clearTimeout(t);
-    return res.status >= 200 && res.status < 400;
-  } catch {
-    return false;
-  }
-}
-
 export async function auditAiVisibility(ctx: CrawlContext): Promise<CategoryResult> {
   if (!ctx.homepage) {
     return failCategory(
@@ -161,33 +123,8 @@ export async function auditAiVisibility(ctx: CrawlContext): Promise<CategoryResu
     });
   }
 
-  // 6. External knowledge signals (15 points) — async checks
-  const [hasWikidata, hasCrunchbase] = await Promise.all([
-    checkWikidata(ctx.domain),
-    checkCrunchbase(ctx.domain),
-  ]);
-
-  if (hasWikidata) {
-    score += 10;
-    issues.push({ severity: "pass", message: "Brand found in Wikidata", fix: "" });
-  } else {
-    issues.push({
-      severity: "warning",
-      message: "No Wikidata entity found for this domain",
-      fix: "Create a Wikidata entry for your company. It is a primary knowledge source for LLM entity resolution.",
-    });
-  }
-
-  if (hasCrunchbase) {
-    score += 5;
-    issues.push({ severity: "pass", message: "Brand found on Crunchbase", fix: "" });
-  } else {
-    issues.push({
-      severity: "warning",
-      message: "No Crunchbase profile found for this domain",
-      fix: "Create a Crunchbase profile - many AI systems use it as a company data source.",
-    });
-  }
+  // Lookup/notability are not established by domain search or a guessed profile slug.
+  issues.push({severity:"warning",optional:true,message:"Wikidata and Crunchbase identity/notability are unverified; no absence inferred",fix:"Review verified entity/profile evidence and eligibility manually before proposing changes."});
 
   // 7. llms.txt brand mention (5 points)
   const llmsRes = await fetchText(`${ctx.baseUrl}/llms.txt`);

@@ -19,6 +19,7 @@ type Audit = {
   topFixes: { category: string; severity: Severity; message: string; fix: string }[];
   crawledAt: string;
   pagesCrawled: number;
+  methodology?:import("@/lib/types").AuditResult["methodology"];
 };
 
 function scoreColor(score: number) {
@@ -63,7 +64,7 @@ type HistoryPoint = { overallScore: number; createdAt: string };
 function ScoreHistory({ points }: { points: HistoryPoint[] }) {
   const delta = points[points.length - 1].overallScore - points[0].overallScore;
   return <section className="score-history"><h2 className="text-lg font-semibold">Score history</h2>
-    <p className="mt-2 text-sm text-gray-600">{delta > 0 ? "+" : ""}{delta} points from the first to the latest audit shown. Readiness scores, not measured citations.</p>
+    <p className="mt-2 text-sm text-gray-600">{delta > 0 ? "+" : ""}{delta} points from the first to the latest audit shown. Exploratory history only: method and page-panel equivalence are not established. Readiness scores, not measured citations.</p>
     <table><thead><tr><th scope="col">Audit time</th><th scope="col">Score / 100</th></tr></thead><tbody>
       {points.map((point, i) => <tr key={`${point.createdAt}-${i}`}><td>{new Date(point.createdAt).toLocaleString()}</td><td>{point.overallScore}</td></tr>)}
     </tbody></table>
@@ -330,6 +331,7 @@ export default function ReportView({ domain }: { domain: string }) {
           <p className="report-summary">AI-search readiness: {label(audit.overallScore)}.</p>
           <p className="report-score"><span className={scoreColor(audit.overallScore)}>{audit.overallScore}</span><span> / 100</span></p>
           <p className="report-summary">{audit.pagesCrawled} pages crawled. Audited {new Date(audit.crawledAt).toLocaleString()}.</p>
+          <details className="mt-4 text-sm" style={{overflowWrap:'anywhere'}}><summary>Audit evidence and limitations</summary><p>Method {audit.methodology?.version||'legacy, provenance unavailable'}; source {audit.methodology?.sourceVersion||'unknown'}. Sampled technical readiness, not measured citations, traffic or enquiries. Method changes are not comparable score improvements.</p>{audit.methodology?.panel&&<><p>Selected {audit.methodology.panel.selected.length}, successful {audit.methodology.panel.receipts.filter(p=>p.outcome==='ok').length}, failed {audit.methodology.panel.receipts.filter(p=>p.outcome==='failed').length}. Selection {audit.methodology.panel.selection}.</p><p>Started {audit.methodology.panel.startedAt}; finished {audit.methodology.panel.finishedAt}. Panel SHA-256 {audit.methodology.panel.panelSha256}.</p><ul>{audit.methodology.panel.receipts.map(p=><li key={p.requestedUrl}>{p.requestedUrl}: {p.outcome}, HTTP {p.status??'unknown'}; final {p.finalUrl||'unavailable'}; Evaluated decoded HTML SHA-256 {p.evaluatedTextSha256||'unavailable'}</li>)}</ul><details><summary>Excluded pages ({audit.methodology.panel.excluded.length})</summary><ul>{audit.methodology.panel.excluded.map((p,i)=><li key={i}>{p.url}: {p.reason}</li>)}</ul></details><p>For a matched HTML-panel retest use these exact selected pages and the same method/source. Failed coverage or changed redirects invalidate matching. Auxiliary files and sitemap/status-check scopes remain live: aggregate score comparability is unverified. Excluded URLs are discovered candidates only; sitemap indexes read at most three children. Hashes cover evaluated decoded text, not raw response bytes.</p></>}</details>
           <p className="text-sm text-gray-600">Weighted website checks, not a prediction of citations. Review the evidence and ranked fixes below.</p>
         </div>
         <div className="report-categories" aria-label="Category scores">
@@ -352,7 +354,7 @@ export default function ReportView({ domain }: { domain: string }) {
       {audit.topFixes.length > 0 && (
         <section className="mt-10">
           <h2 className="text-lg font-semibold tracking-tight">
-            Top fixes by impact
+            Suggested fixes for manual review
           </h2>
           <ol className="mt-4 space-y-3">
             {audit.topFixes.map((f, i) => (

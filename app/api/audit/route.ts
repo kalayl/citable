@@ -6,6 +6,9 @@ import { getOrCreateSessionId, attachSessionCookie } from "@/lib/session-anon";
 import { trackAuditStarted, trackAuditCompleted } from "@/lib/analytics";
 import { checkRateLimit, getClientIp } from "@/lib/ratelimit";
 import type { AuditResult } from "@/lib/types";
+import {z} from "zod";
+import {validateFrozenPanel} from "@/lib/audit-panel";
+import {jsonBody,apiFailure,ApiError} from "@/lib/tenant";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -33,10 +36,11 @@ function gateResult(result: AuditResult): AuditResult & { locked: boolean } {
 }
 
 export async function POST(req: NextRequest) {
-  let body: { url?: string };
+  let body: { url: string; fresh?:boolean; panelUrls?:string[] };
   try {
-    body = await req.json();
-  } catch {
+    body = z.object({url:z.string().max(2048),fresh:z.boolean().optional(),panelUrls:z.array(z.string().max(2048)).min(1).max(10).optional()}).strict().parse(await jsonBody(req));
+  } catch(e) {
+    if(e instanceof ApiError)return apiFailure(e);
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
   if (!body.url || typeof body.url !== "string") {
@@ -46,6 +50,8 @@ export async function POST(req: NextRequest) {
   if (!norm) {
     return NextResponse.json({ error: "Invalid URL" }, { status: 400 });
   }
+
+  try{if(body.panelUrls)validateFrozenPanel(norm.baseUrl,body.panelUrls);}catch{return NextResponse.json({error:"Invalid audit panel"},{status:400});}
 
   const { sessionId, isNew } = getOrCreateSessionId(req);
   const billingEnabled = isStripeConfigured();
@@ -79,7 +85,7 @@ export async function POST(req: NextRequest) {
   await trackAuditStarted(norm.domain, "api", sessionId);
 
   try {
-    const result = await runAudit(body.url);
+    const result = await runAudit(body.url,{fresh:body.fresh,panelUrls:body.panelUrls});
     await trackAuditCompleted(norm.domain, result.overallScore, sessionId);
 
     // Early access (Stripe not configured): everything is free, no gating.

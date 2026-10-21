@@ -28,6 +28,7 @@ export interface AuditResult {
     sourceVersion: string | null;
     kind: "heuristic-readiness";
     pageUrls: string[];
+    panel?: import('./audit-panel').AuditPanel;
     brandIdentity: { name: string | null; sources: string[]; reason: string };
     limitations: string[];
   };
@@ -40,6 +41,7 @@ export interface CrawlContext {
   homepage: PageData | null;
   samplePages: PageData[]; // up to 9 additional pages
   sitemapUrls: string[];
+  panel?: import('./audit-panel').AuditPanel;
 }
 
 export interface PageData {

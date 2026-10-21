@@ -2,11 +2,11 @@ import { CategoryResult, CrawlContext, Issue } from "../types";
 import { fetchText, matchAll } from "../http";
 import { finalize } from "./util";
 
-export async function auditLlmsFull(ctx: CrawlContext): Promise<CategoryResult> {
+export async function auditLlmsFull(ctx: CrawlContext, read:typeof fetchText=fetchText): Promise<CategoryResult> {
   const issues: Issue[] = [];
   let score = 100;
 
-  const res = await fetchText(`${ctx.baseUrl}/llms-full.txt`, 8000);
+  const res = await read(`${ctx.baseUrl}/llms-full.txt`, 8000);
   if (!res || res.status !== 200 || !res.text.trim()) {
     return finalize("llms-full.txt", "llms-full", 0, [
       {
@@ -32,24 +32,7 @@ export async function auditLlmsFull(ctx: CrawlContext): Promise<CategoryResult> 
   const entryCount = headings.length;
 
   if (ctx.sitemapUrls.length > 0 && entryCount > 0) {
-    const ratio = entryCount / ctx.sitemapUrls.length;
-    if (ratio < 0.5) {
-      score -= 30;
-      issues.push({
-        severity: "critical",
-        message: `llms-full.txt has ~${entryCount} sections but sitemap lists ${ctx.sitemapUrls.length} pages - large coverage gap`,
-        fix: "Regenerate llms-full.txt to cover all indexable pages, or document why pages are excluded.",
-      });
-    } else if (ratio < 0.8) {
-      score -= 15;
-      issues.push({
-        severity: "warning",
-        message: `llms-full.txt covers ~${entryCount}/${ctx.sitemapUrls.length} sitemap pages`,
-        fix: "Close the coverage gap between llms-full.txt and your sitemap.",
-      });
-    } else {
-      issues.push({ severity: "pass", message: `Coverage roughly matches sitemap (${entryCount} sections / ${ctx.sitemapUrls.length} pages)`, fix: "" });
-    }
+    issues.push({severity:"warning",optional:true,message:`${entryCount} headings observed; page-content coverage is unknown without URL/content mapping`,fix:"Review explicit source URL and content mappings before alleging a coverage gap."});
   } else if (entryCount === 0) {
     score -= 25;
     issues.push({

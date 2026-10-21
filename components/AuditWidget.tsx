@@ -210,7 +210,7 @@ export default function AuditWidget() {
           {result.topFixes.length > 0 && (
             <div className="sketch-border-soft mt-5 bg-gray-50 p-4">
               <p className="font-hand text-base text-accent-600">
-                Top fixes by impact
+                Suggested fixes for manual review
               </p>
               <ol className="mt-3 space-y-2 text-xs text-gray-600">
                 {result.topFixes.slice(0, 3).map((fix, i) => (
