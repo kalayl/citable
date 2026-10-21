@@ -1,7 +1,8 @@
 import { CategoryResult, CrawlContext, Issue, PageData } from "../types";
-import { fetchText, matchAll } from "../http";
+import { fetchText } from "../http";
 import { metadataValues, titleValues, inferBrandIdentity, mentionsBrand, organizationNodes, siteOrganizationNodes } from "./brand-identity";
-import { finalize, failCategory } from "./util";
+import { finalize, failCategory, pageEvidence } from "./util";
+import { staticElements } from "./static-elements";
 
 /**
  * AI Visibility auditor — checks whether a brand is likely to appear
@@ -27,9 +28,7 @@ function checkBrandInMeta(html: string, brand: string): boolean {
 }
 
 function checkBrandInH1(html: string, brand: string): boolean {
-  const h1Match = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
-  if (!h1Match) return false;
-  return mentionsBrand(h1Match[1], brand);
+  return staticElements(html, "h1").some(node => mentionsBrand(node.text, brand));
 }
 
 export async function auditAiVisibility(ctx: CrawlContext): Promise<CategoryResult> {
@@ -48,7 +47,7 @@ export async function auditAiVisibility(ctx: CrawlContext): Promise<CategoryResu
   const brand = identity.name;
   const pages: PageData[] = [ctx.homepage, ...ctx.samplePages];
   const missingTitles = pages.filter(p => !titleValues(p.html).some(Boolean)).length;
-  if (missingTitles) issues.push({ severity: "critical", message: `Missing <title> on ${missingTitles}/${pages.length} pages`, fix: "Add a descriptive, nonempty title to each page." });
+  if (missingTitles) issues.push({ severity: "critical", message: `Missing <title> on ${missingTitles}/${pages.length} pages`, evidence: pageEvidence(ctx, "title-absent", pages.filter(p => !titleValues(p.html).some(Boolean))), fix: "Add a descriptive, nonempty title to each page." });
   if (!brand) issues.push({ severity: "warning", message: `Brand identity is uncertain: ${identity.reason} Brand-presence checks were not evaluated.`, fix: "" });
   else issues.push({ severity: "warning", optional:true, message: `Observed self-declared brand identity "${brand}" from ${identity.sources.join(" and ")}; ownership and applicability are unverified`, fix: "" });
 
@@ -106,24 +105,24 @@ export async function auditAiVisibility(ctx: CrawlContext): Promise<CategoryResu
   }
 
   // 5. sameAs links (social profiles) (10 points)
-  const sameAsCount = new Set(siteOrganizationNodes(ctx).flatMap(n => Array.isArray(n.sameAs) ? n.sameAs.filter((u): u is string => typeof u === "string" && /^https?:\/\//.test(u)) : [])).size;
+  const sameAsCount = new Set(siteOrganizationNodes(ctx).flatMap(n => (Array.isArray(n.sameAs) ? n.sameAs : [n.sameAs]).filter((u): u is string => typeof u === "string" && /^https?:\/\//i.test(u)))).size;
   if (sameAsCount >= 3) {
     score += 10;
-    issues.push({ severity: "pass", message: `${sameAsCount} sameAs social profile links in Organization schema`, fix: "" });
+    issues.push({ severity: "pass", message: `${sameAsCount} declared sameAs identifier URLs in site-associated Organization schema; identity and destinations are unverified`, fix: "" });
   } else if (sameAsCount > 0) {
     score += sameAsCount * 3;
     issues.push({
       severity: "warning",
       optional: true,
-      message: `Only ${sameAsCount} sameAs link${sameAsCount === 1 ? "" : "s"} observed in site-associated Organization schema; profile coverage is unverified`,
-      fix: "Reference only verified profiles of the actual entity where useful. No minimum profile count or measured AI identity/citation benefit is established.",
+      message: `${sameAsCount} declared sameAs identifier URL${sameAsCount === 1 ? "" : "s"} observed in site-associated Organization schema; identity and destinations are unverified`,
+      fix: "",
     });
   } else {
     issues.push({
       severity: "warning",
       optional: true,
-      message: "No sameAs social profile links observed in site-associated Organization schema; applicability is unverified",
-      fix: "Consider verified profile identifiers only when an applicable real entity has such profiles. Do not create profiles or infer uncertain identity from their sampled absence.",
+      message: "No sameAs identifier URLs observed in site-associated Organization schema; applicability is unverified",
+      fix: "",
     });
   }
 
@@ -149,16 +148,15 @@ export async function auditAiVisibility(ctx: CrawlContext): Promise<CategoryResu
   }
 
   // 8. About/Contact page existence (5 points)
-  const aboutUrls = ctx.sitemapUrls.filter(
-    (u) => /\/(about|contact|company|team)/i.test(u)
-  );
+  const pageOrigin = new URL(ctx.homepage.url).origin;
+  const aboutPattern = (value: string) => { try { const url = new URL(value, ctx.homepage!.url); return url.origin === pageOrigin && /\/(about|contact|company|team|help)(?:[-/]|$)/i.test(url.pathname); } catch { return false; } };
+  const aboutUrls = ctx.sitemapUrls.filter(aboutPattern);
   if (aboutUrls.length > 0) {
     score += 5;
-    issues.push({ severity: "pass", message: "About/Contact page found in sitemap", fix: "" });
+    issues.push({ severity: "pass", optional: true, message: "Same-origin About/Contact/help URL pattern observed in sitemap; fetched content and purpose are unverified", fix: "" });
   } else {
     // Check internal links
-    const pageBase=ctx.homepage.url;const pageOrigin=new URL(pageBase).origin;
-    const aboutLink=matchAll(/<a[^>]+href\s*=\s*["']([^"']+)["']/gi,ctx.homepage.html).some(m=>{try{const link=new URL(m[1],pageBase);return link.origin===pageOrigin&&/\/(about|contact|company|team|help)(?:[-/]|$)/i.test(link.pathname);}catch{return false;}});
+    const aboutLink = staticElements(ctx.homepage.html, "a").some(node => { const href = node.getAttribute("href"); return !!href && aboutPattern(href); });
     if (aboutLink) {
       score += 5;
       issues.push({ severity: "pass", message: "About/Contact/help URL pattern linked from sampled homepage; purpose and page content are unverified", fix: "" });

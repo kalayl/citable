@@ -1,5 +1,5 @@
 import { CategoryResult, CrawlContext, Issue } from "../types";
-import { parse } from 'next/dist/compiled/node-html-parser';
+import { staticElements } from './static-elements';
 import { finalize, failCategory } from "./util";
 
 /** Parser-observed static anchors, excluding common inert/raw-text ancestors.
@@ -9,11 +9,7 @@ import { finalize, failCategory } from "./util";
  */
 function internalHrefs(html: string, baseUrl: string): string[] {
   const origin = new URL(baseUrl).origin;
-  return parse(html).querySelectorAll('a').flatMap(node => {
-    // The bundled parser can expose anchor-looking raw text and template content.
-    for (let parent = node.parentNode; parent; parent = parent.parentNode) {
-      if (/^(template|textarea|title|script|style|xmp|iframe|noembed|noframes|plaintext)$/i.test(parent.tagName ?? '')) return [];
-    }
+  return staticElements(html, 'a').flatMap(node => {
     const href = node.getAttribute('href')?.trim();
     if (!href || href.startsWith('#')) return [];
     try {
@@ -44,11 +40,11 @@ export async function auditInternalLinks(ctx: CrawlContext): Promise<CategoryRes
   twoClick.add(ctx.baseUrl);
 
   if (oneClick.size === 0) {
-    return finalize("Internal linking", "internal-links", 10, [
+    return finalize("Internal linking", "internal-links", 100, [
       {
-        severity: "critical",
-        message: "No internal links found on the homepage",
-        fix: "Add internal navigation and contextual links - crawlers discover and weight pages via links.",
+        severity: "warning", optional: true,
+        message: "No internal links observed on the sampled static homepage; navigation need and rendered links are unverified",
+        fix: "",
       },
     ]);
   }
@@ -65,12 +61,12 @@ export async function auditInternalLinks(ctx: CrawlContext): Promise<CategoryRes
     }
   }
   // Nav depth signal: nav present?
-  if (!/<nav[\s>]/i.test(ctx.homepage.html)) {
-    score -= 10;
+  if (!staticElements(ctx.homepage.html, "nav").length) {
     issues.push({
       severity: "warning",
-      message: "No <nav> element on the homepage",
-      fix: "Use a semantic <nav> for primary navigation - it helps crawlers identify your key pages.",
+      optional: true,
+      message: "No parser-observed <nav> element on the sampled homepage; navigation applicability is unverified",
+      fix: "",
     });
   }
 

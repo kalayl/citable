@@ -19,7 +19,11 @@ import { auditContentGaps } from "./auditors/content-gaps";
 import { inferBrandIdentity } from "./auditors/brand-identity";
 import {digest,PANEL_VERSION,panelIdentity,validateFrozenPanel,type PageReceipt} from "./audit-panel";
 
-export const AUDIT_METHOD_VERSION = "heuristic-readiness-v6-homepage-failures-identity-static-links";
+import { priorityFixes } from './auditors/util';
+import { withAuditInputs, withInputConsumer, recordInput, type InputReceipt } from './audit-inputs';
+import { atomicChecks } from './audit-checks';
+
+export const AUDIT_METHOD_VERSION = "heuristic-readiness-v7-evidence-status-parser-purpose-priority";
 export function isCurrentAudit(result: AuditResult): boolean {
   return result.methodology?.version === AUDIT_METHOD_VERSION;
 }
@@ -188,7 +192,7 @@ export async function buildContext(baseUrl: string, domain: string, frozen?:stri
 
 export async function runAudit(
   inputUrl: string,
-  options: { fresh?: boolean; panelUrls?:string[] } = {},
+  options: { fresh?: boolean; panelUrls?:string[]; ownedHosts?:string[]; noCache?:boolean } = {},
   // Internal dependency seam, never accepted from the API request body.
   read:ContextReader=fetchTextObservation
 ): Promise<AuditResult> {
@@ -200,48 +204,34 @@ export async function runAudit(
   if (cached) return cached;
 
   const controller = new AbortController();
-  const work = withFetchSignal(controller.signal, async (): Promise<AuditResult> => {
-    const ctx = await buildContext(norm.baseUrl, norm.domain,options.panelUrls,read);
+  const receipts:InputReceipt[]=[];
+  const work = withAuditInputs(receipts,options.ownedHosts,()=>withFetchSignal(controller.signal, async (): Promise<AuditResult> => {
+    const scopedRead:ContextReader=read===fetchTextObservation?read:(url,timeout)=>recordInput(url,'GET',()=>read(url,timeout));
+    const ctx = await buildContext(norm.baseUrl, norm.domain,options.panelUrls,scopedRead);
     if (!ctx.homepage) throw new AuditFailure(ctx.homepageFailure??{kind:'unknown',upstreamStatus:null,stage:null});
 
     const categories: CategoryResult[] = await Promise.all([
-      auditLlmsTxt(ctx),
-      auditLlmsFull(ctx),
-      auditJsonLd(ctx),
-      auditRobots(ctx),
-      auditExtractability(ctx),
-      auditSitemap(ctx),
-      auditCanonicals(ctx),
-      auditOgCards(ctx),
-      auditInternalLinks(ctx),
-      auditAiVisibility(ctx),
-      auditContentGaps(ctx),
+      withInputConsumer('llms-txt',()=>auditLlmsTxt(ctx)),
+      withInputConsumer('llms-full',()=>auditLlmsFull(ctx)),
+      withInputConsumer('json-ld',()=>auditJsonLd(ctx)),
+      withInputConsumer('robots',()=>auditRobots(ctx)),
+      withInputConsumer('extractability',()=>auditExtractability(ctx)),
+      withInputConsumer('sitemap',()=>auditSitemap(ctx)),
+      withInputConsumer('canonicals',()=>auditCanonicals(ctx)),
+      withInputConsumer('og-cards',()=>auditOgCards(ctx)),
+      withInputConsumer('internal-links',()=>auditInternalLinks(ctx)),
+      withInputConsumer('ai-visibility',()=>auditAiVisibility(ctx)),
+      withInputConsumer('content-gaps',()=>auditContentGaps(ctx)),
     ]);
 
     const overallScore = Math.round(
       categories.reduce((sum, c) => sum + c.score * (WEIGHTS[c.key] ?? 0), 0)
     );
 
-    const allIssues = categories.flatMap((c) =>
-      c.issues
-        .filter((i) => i.severity !== "pass" && i.fix && !i.optional)
-        .map((i) => ({
-          category: c.name,
-          severity: i.severity,
-          message: i.message,
-          fix: i.fix,
-          weight: (WEIGHTS[c.key] ?? 0) * (i.severity === "critical" ? 2 : 1) * (100 - c.score),
-        }))
-    );
-    allIssues.sort((a, b) => b.weight - a.weight);
-    const topFixes = allIssues.slice(0, 5).map(({ category, severity, message, fix }) => ({
-      category,
-      severity,
-      message,
-      fix,
-    }));
+    const topFixes = priorityFixes(categories);
 
     const result: AuditResult = {
+      trackingEvidence:{version:'native-inputs-v1',receipts,checks:atomicChecks(ctx,categories,receipts),limitations:['Only bounded confirmed rules have atomic identities; unrepresented rules remain not measured.','All actual auxiliary calls retained by consumer; discovery scopes may differ.','No aggregate comparability or accuracy claim.']},
       domain: norm.domain,
       url: norm.baseUrl,
       overallScore,
@@ -256,16 +246,16 @@ export async function runAudit(
         pageUrls: [ctx.homepage, ...ctx.samplePages].filter((p): p is PageData => !!p).map(p => p.url),
         panel:ctx.panel,
         brandIdentity: inferBrandIdentity(ctx),
-        limitations: ["Self-declared site metadata, not verified ownership.", "Successful sampled pages only; not a full-site audit.", "No real AI answers, citations, rankings or conversion outcomes measured.", "Method changes are new measurements, not retroactive equivalence.", "Content word counts and page-type patterns are heuristic observations; relevance and site-wide absence are unverified. Auxiliary transport failures must not be read as absence.", "AI visibility is a heuristic metadata category with an 85/100 evaluated ceiling; 15 external-identity points are unverified, not evidence of absence."],
+        limitations: ["Priority is issue severity, explicitly evidenced affected sampled scope, then stable input order; goal fit, effort and usefulness are unverified. Optional conventions are not priority fixes. Scores are not calibrated outcomes.", "Static parser observations exclude common inert/raw-text ancestors, not browser-rendered completeness or semantic validity.", "Self-declared site metadata, not verified ownership.", "Successful sampled pages only; not a full-site audit.", "No real AI answers, citations, rankings or conversion outcomes measured.", "Method changes are new measurements, not retroactive equivalence.", "Content word counts and page-type patterns are heuristic observations; relevance and site-wide absence are unverified. Auxiliary transport failures must not be read as absence.", "AI visibility is a heuristic metadata category with an 85/100 evaluated ceiling; 15 external-identity points are unverified, not evidence of absence."],
       },
     };
     controller.signal.throwIfAborted();
-    if(!options.panelUrls){if (cache.size >= 1000) cache.delete(cache.keys().next().value!);
+    if(!options.panelUrls&&!options.noCache){if (cache.size >= 1000) cache.delete(cache.keys().next().value!);
     cache.set(norm.domain, { result, at: Date.now() });
     await setDbCachedAudit(norm.domain, result);}
 
     return result;
-  });
+  }));
 
   let timer: ReturnType<typeof setTimeout>;
   const timeout = new Promise<never>((_, reject) => {

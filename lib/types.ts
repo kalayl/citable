@@ -9,6 +9,12 @@ export interface Issue {
   before?: string;
   after?: string;
   optional?: boolean; // Advisory signal, not a confirmed defect or priority fix.
+  evidence?: {
+    rule: string;
+    scope: 'sampled-static-html' | 'bounded-url-status';
+    confidence: 'observed' | 'unknown';
+    sources: { url: string; evaluatedTextSha256?: string; observedAt?: string; status?: number | null }[];
+  };
 }
 
 export interface CategoryResult {
@@ -21,6 +27,7 @@ export interface CategoryResult {
 }
 
 export interface AuditResult {
+  trackingEvidence?: {version:'native-inputs-v1';receipts:import('./audit-inputs').InputReceipt[];checks:import('./audit-checks').AtomicCheck[];limitations:string[]};
   domain: string;
   url: string;
   overallScore: number;

@@ -1,6 +1,8 @@
 import { CategoryResult, CrawlContext, Issue, PageData } from "../types";
 import { matchAll, stripTags, fetchText } from "../http";
-import { finalize, failCategory } from "./util";
+import { finalize, failCategory, pageEvidence } from "./util";
+import { metadataValues } from "./brand-identity";
+import { staticElements, jsonLdBlocks } from "./static-elements";
 
 /**
  * Content Gaps auditor — identifies missing content that limits
@@ -30,17 +32,14 @@ function wordCount(html: string): number {
 
 function hasFaqContent(html: string): boolean {
   // Check for FAQ-style content: Q&A patterns, FAQPage schema, or accordion sections
-  const hasFaqSchema = /<script[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>[\s\S]*FAQPage/i.test(html);
-  const hasQaPattern = matchAll(/<h[23]\b[^>]*>([\s\S]*?)<\/h[23]>/gi,html).some(m=>stripTags(m[1]).includes("?"));
-  const hasFaqClass = /class\s*=\s*["'][^"']*faq/i.test(html);
+  const hasFaqSchema = jsonLdBlocks(html).some(block => { try { const value: unknown = JSON.parse(block); const walk = (node: unknown): boolean => Array.isArray(node) ? node.some(walk) : !!node && typeof node === "object" && ([(node as Record<string,unknown>)["@type"]].flat().includes("FAQPage") || Object.entries(node).some(([field, child]) => field !== "@context" && walk(child))); return walk(value); } catch { return false; } });
+  const hasQaPattern = staticElements(html, "h2,h3").some(node => node.text.includes("?"));
+  const hasFaqClass = staticElements(html, "[class]").some(node => /faq/i.test(node.getAttribute("class") ?? ""));
   return hasFaqSchema || hasQaPattern || hasFaqClass;
 }
 
 function extractMetaDescription(html: string): string | null {
-  const m = html.match(
-    /<meta\s+[^>]*name\s*=\s*["']description["'][^>]*content\s*=\s*["']([^"']*)["']/i
-  );
-  return m ? m[1].trim() : null;
+  return metadataValues(html, 'name', 'description').find(value => value.trim()) ?? null;
 }
 
 async function fetchCompetitorSitemap(baseUrl: string): Promise<string[]> {
@@ -145,12 +144,14 @@ export async function auditContentGaps(ctx: CrawlContext): Promise<CategoryResul
     issues.push({
       severity: "warning",
       message: `${pagesWithoutMeta.length}/${pages.length} sampled pages have no meta description`,
+      evidence: pageEvidence(ctx, "meta-description-absent", pagesWithoutMeta),
       fix: "Review descriptive metadata where it helps users understand indexable pages. No AI citation outcome is established by this sampled metadata check.",
     });
   } else if (pagesWithoutMeta.length > 0) {
     issues.push({
       severity: "warning",
       message: `${pagesWithoutMeta.length}/${pages.length} pages missing meta descriptions`,
+      evidence: pageEvidence(ctx, "meta-description-absent", pagesWithoutMeta),
       fix: "Add meta descriptions to the remaining pages.",
     });
   } else {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import OwnedTracking from './OwnedTracking';
 
 type Severity = "critical" | "warning" | "pass";
 type Issue = { severity: Severity; message: string; fix: string };
@@ -349,6 +350,8 @@ export default function ReportView({ domain }: { domain: string }) {
       {history && history.length >= 2 && (
         <ScoreHistory points={[...history].reverse()} />
       )}
+
+      <OwnedTracking domain={domain} />
 
       {/* Top fixes */}
       {audit.topFixes.length > 0 && (

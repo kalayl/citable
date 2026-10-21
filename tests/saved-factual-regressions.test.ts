@@ -70,10 +70,10 @@ test('portable subtype and exact sameAs evidence is positive in identity, AI and
     const ctx = context(`<script type="application/ld+json">${JSON.stringify({ '@type': subtype, name, url: '/', sameAs })}</script>`);
     assert.equal(inferBrandIdentity(ctx).organizationName, name);
     assert.deepEqual(siteOrganizationNodes(ctx)[0].sameAs, sameAs);
-    assert.ok((await auditJsonLd(ctx)).issues.some(i => i.message === 'Organization schema present' && i.severity === 'pass'));
+    assert.ok((await auditJsonLd(ctx)).issues.some(i => /^Organization type string observed/.test(i.message) && i.severity === 'pass'));
     const ai = await offlineAi(ctx);
     assert.ok(ai.issues.some(i => i.message === `Organization schema with name "${name}" found` && i.severity === 'pass'));
-    assert.ok(ai.issues.some(i => count === 2 ? /^Only 2 sameAs links observed/.test(i.message) : i.message === '5 sameAs social profile links in Organization schema'));
+    assert.ok(ai.issues.some(i => new RegExp(`^${count} declared sameAs identifier URLs.*unverified`).test(i.message)));
   }
 });
 
@@ -124,9 +124,9 @@ for (const [id, count] of [['011',101],['055',28],['065',47],['067',54],['072',7
       assert.ok(nodes.some(n => n.name === name && (Array.isArray(n['@type']) ? n['@type'].includes(subtype) : n['@type'] === subtype)));
       assert.equal(new Set(nodes.flatMap(n => Array.isArray(n.sameAs) ? n.sameAs : [])).size, count);
       assert.ok(ai.issues.some(i => i.message === `Organization schema with name "${name}" found` && i.severity === 'pass'));
-      assert.ok(ai.issues.some(i => id === '055' ? /^Only 2 sameAs links observed/.test(i.message) : i.message === '5 sameAs social profile links in Organization schema'));
+      assert.ok(ai.issues.some(i => new RegExp(`^${count} declared sameAs identifier URLs.*unverified`).test(i.message)));
       const schema = await auditJsonLd(ctx);
-      assert.ok(schema.issues.some(i => i.message === 'Organization schema present' && i.severity === 'pass'));
+      assert.ok(schema.issues.some(i => /^Organization type string observed/.test(i.message) && i.severity === 'pass'));
       assert.ok(!ai.issues.some(i => /^No (Organization|sameAs)/.test(i.message)));
     }
     if (id === '065' || id === '093') {

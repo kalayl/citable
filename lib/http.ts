@@ -4,6 +4,8 @@ import { request as httpsRequest } from "node:https";
 import { safeUrl, publicAddress } from "./safety";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { FetchFault, type FetchFailure } from './audit-failure';
+import { assertInputHost, recordInput } from './audit-inputs';
+import {integrationContext} from './test-integration-context';
 const signals = new AsyncLocalStorage<AbortSignal>();
 export function withFetchSignal<T>(signal: AbortSignal, work: () => Promise<T>): Promise<T> { return signals.run(signal, work); }
 
@@ -13,7 +15,7 @@ function fault(kind:FetchFailure['kind'],stage:FetchFailure['stage'],message:str
   return new FetchFault({kind,stage,upstreamStatus:null},message);
 }
 function checkedUrl(input:string,stage:'url'|'redirect'):URL {
-  try { return safeUrl(input); } catch { throw fault('unsafe',stage,'Unsafe URL'); }
+  try { assertInputHost(input); return safeUrl(input); } catch { throw fault('unsafe',stage,'Unsafe URL'); }
 }
 function checkSignal(signal:AbortSignal|undefined) { if(signal?.aborted)throw fault('cancelled','request','Audit cancelled'); }
 function transportFault(error:unknown,stage:'dns'|'request'):never {
@@ -33,6 +35,8 @@ export async function pinnedFetch(
   lookupFn: typeof lookup = lookup,
   requestFn?: typeof httpRequest
 ): Promise<{ status: number; text: string; finalUrl: string }> {
+  const fixture=integrationContext()?.auditTransport;
+  if(fixture){assertInputHost(input);signals.getStore()?.throwIfAborted();const result=await fixture(input,method);assertInputHost(result.finalUrl);return result;}
   const deadline = Date.now() + Math.min(timeoutMs, 10_000);
   let target = checkedUrl(input,'url');
   const signal = signals.getStore();
@@ -109,7 +113,7 @@ export async function pinnedFetch(
 export type TextObservation = {status:number;text:string;finalUrl:string} | {failure:FetchFailure} | null;
 /** Detailed core reader; legacy auxiliary fetchText retains its nullable contract. */
 export async function fetchTextObservation(url:string,timeoutMs=5000,fetcher:typeof pinnedFetch=pinnedFetch):Promise<TextObservation> {
-  try { return await fetcher(url,timeoutMs); }
+  try { return await recordInput(url,'GET',()=>fetcher(url,timeoutMs)); }
   catch(error) { if(error instanceof FetchFault)return {failure:error.failure}; throw error; }
 }
 
@@ -119,13 +123,13 @@ export async function fetchText(
 ): Promise<{ status: number; text: string; finalUrl: string } | null> {
   // Security refusals, cancellation and transport errors must all fail closed.
   // Never retry through an unpinned transport.
-  try { return await pinnedFetch(url, timeoutMs); } catch { return null; }
+  try { return await recordInput(url,'GET',()=>pinnedFetch(url, timeoutMs)); } catch { return null; }
 }
 
-export async function headCheck(url: string, timeoutMs = 5000): Promise<number> {
+export async function headCheck(url: string, timeoutMs = 5000, fetcher: typeof pinnedFetch = pinnedFetch): Promise<number> {
   try {
-    let res = await pinnedFetch(url, timeoutMs, "HEAD");
-    if (res.status === 405 || res.status === 501) res = await pinnedFetch(url, timeoutMs);
+    let res = await recordInput(url,'HEAD',()=>fetcher(url, timeoutMs, "HEAD"));
+    if (res.status === 405 || res.status === 501) res = await recordInput(url,'GET',()=>fetcher(url, timeoutMs));
     return res.status;
   } catch { return 0; }
 }

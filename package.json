@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "node scripts/static-check.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "tsx tests/safety.test.ts && tsx --test tests/corpus-regressions.test.ts tests/audit-methodology.test.ts tests/audit-provenance.test.ts tests/brand-identity-adversarial.test.ts tests/brand-identity.test.ts tests/visibility.test.ts tests/http.test.ts tests/collectors.test.ts tests/monitoring.test.ts tests/monitoring-operations.test.ts tests/homepage-failure.test.ts tests/saved-factual-regressions.test.ts && tsx --test tests/developer-core.test.ts",
+    "test": "tsx tests/safety.test.ts && tsx --test tests/advice-counterexamples.test.ts tests/corpus-regressions.test.ts tests/audit-methodology.test.ts tests/audit-provenance.test.ts tests/brand-identity-adversarial.test.ts tests/brand-identity.test.ts tests/visibility.test.ts tests/http.test.ts tests/collectors.test.ts tests/monitoring.test.ts tests/monitoring-operations.test.ts tests/homepage-failure.test.ts tests/saved-factual-regressions.test.ts && tsx --test tests/developer-core.test.ts",
     "test:postgres": "tsx --test tests/postgres.test.ts tests/monitoring-postgres.test.ts",
     "test:runtime": "tsx --test tests/runtime.test.ts",
     "test:monitoring-integration": "NODE_ENV=test tsx --test tests/monitoring-route-integration.test.ts",

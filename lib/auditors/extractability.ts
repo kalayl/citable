@@ -1,6 +1,7 @@
 import { CategoryResult, CrawlContext, Issue, PageData } from "../types";
 import { matchAll, stripTags } from "../http";
-import { finalize, failCategory } from "./util";
+import { finalize, failCategory, pageEvidence } from "./util";
+import { staticElements } from "./static-elements";
 
 const QUESTION_WORDS = /^(what|why|how|when|where|who|which|can|should|is|are|do|does|will)\b/i;
 
@@ -20,7 +21,7 @@ export async function auditExtractability(ctx: CrawlContext): Promise<CategoryRe
   let totalH2 = 0;
   let questionH2 = 0;
   let tldrPages = 0;
-  let longOpeners = 0;
+  const paragraphs: { page: PageData; words: number | null }[] = [];
   let noH1 = 0;
 
   for (const p of pages) {
@@ -33,12 +34,9 @@ export async function auditExtractability(ctx: CrawlContext): Promise<CategoryRe
       tldrPages++;
     }
 
-    const firstP = matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi, p.html)
-      .map((m) => stripTags(m[1]))
-      .find((t) => t.length > 20);
-    if (firstP && firstP.split(/\s+/).length > 80) longOpeners++;
-
-    if (!/<h1[\s>]/i.test(p.html)) noH1++;
+    const firstP = staticElements(p.html, 'p').map(node => node.text.trim()).find(Boolean);
+    paragraphs.push({ page: p, words: firstP ? firstP.split(/\s+/).length : null });
+    if (!staticElements(p.html, 'h1').length) noH1++;
   }
 
   // Question-based H2s
@@ -78,23 +76,16 @@ export async function auditExtractability(ctx: CrawlContext): Promise<CategoryRe
     issues.push({ severity: "pass", optional: true, message: `Summary-like visible text observed on ${tldrPages}/${pages.length} pages; block semantics and quality are unverified`, fix: "" });
   }
 
-  // Opening paragraph length
-  if (longOpeners > pages.length / 2) {
-    score -= 15;
-    issues.push({
-      severity: "warning",
-      message: `${longOpeners}/${pages.length} pages open with paragraphs over 80 words`,
-      fix: "Tighten opening paragraphs to under ~50 words - front-load the answer.",
-    });
-  } else {
-    issues.push({ severity: "pass", message: "Opening paragraphs are concise", fix: "" });
-  }
+  // First parser-observed paragraph is not necessarily an opening paragraph.
+  for (const { page, words } of paragraphs) issues.push({ severity: 'warning', optional: true,
+    message: words === null ? 'No eligible static paragraph observed; opening content and adequacy are unknown' : `First parser-observed paragraph has ${words} words; location as an opener and adequacy are unverified`,
+    evidence: pageEvidence(ctx, 'first-static-paragraph-length', [page]), fix: '' });
 
   // H1 presence
   if (noH1 > 0) {
-    score -= Math.min(20, noH1 * 7);
+    // Heading need is purpose-dependent, not a defect deduction.
     issues.push({
-      severity: noH1 === pages.length ? "critical" : "warning",
+      severity: "warning", optional: true,
       message: `${noH1}/${pages.length} sampled pages have no H1`,
       fix: "Review descriptive main headings where they help readers understand the page purpose. This sampled absence does not establish a universal one-H1 requirement or measured AI extraction outcome.",
     });

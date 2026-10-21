@@ -12,6 +12,11 @@ test('old cached reports remain old and cannot satisfy corrected method identity
   assert.equal((old as AuditResult).methodology, undefined);
   const current: AuditResult = { ...old, methodology: { version: AUDIT_METHOD_VERSION, sourceVersion: 'test-sha', kind: 'heuristic-readiness', pageUrls: ['https://example.farm/'], brandIdentity: { name: 'Example', sources: ['Organization.name'], reason: 'Observed' }, limitations: ['Not AI visibility outcomes'] } };
   const v5: AuditResult = { ...current, methodology: { ...current.methodology!, version: 'heuristic-readiness-v5-purpose-advice-status-provenance' } };
+  const v6: AuditResult = { ...current, methodology: { ...current.methodology!, version: 'heuristic-readiness-v6-homepage-failures-identity-static-links' } };
+  assert.equal(isCurrentAudit(v6), false);
+  state.__auditCache.set('example.farm', { result: v6, at: Date.now() });
+  assert.equal(await getCachedAudit('example.farm'), null);
+  assert.equal(v6.methodology?.version, 'heuristic-readiness-v6-homepage-failures-identity-static-links');
   assert.equal(isCurrentAudit(v5), false);
   state.__auditCache.set('example.farm', { result: v5, at: Date.now() });
   assert.equal(await getCachedAudit('example.farm'), null);

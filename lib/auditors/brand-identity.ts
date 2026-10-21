@@ -1,6 +1,7 @@
 import { parse } from 'next/dist/compiled/node-html-parser';
 import { stripTags } from '../http';
 import type { CrawlContext } from '../types';
+import { staticElements, jsonLdBlocks } from './static-elements';
 
 /** Observed site declarations, never a name guessed from a hostname. */
 export interface BrandIdentity {
@@ -11,10 +12,10 @@ export interface BrandIdentity {
 }
 /** Actual elements only: excludes comments and raw-text script contents. */
 export function metadataValues(html: string, attribute: string, value: string): string[] {
-  return parse(html).querySelectorAll('meta').filter(node => node.getAttribute(attribute)?.toLowerCase() === value).map(node => node.getAttribute('content') ?? '');
+  return staticElements(html, 'meta').filter(node => node.getAttribute(attribute)?.toLowerCase() === value).map(node => node.getAttribute('content') ?? '');
 }
 export function titleValues(html: string): string[] {
-  return parse(html).querySelectorAll('title').map(node => node.text.trim());
+  return staticElements(html, 'title').map(node => node.text.trim());
 }
 export function identityText(text: string): string {
   // Existing Next bundled HTML parser supplies full HTML named/numeric decoding.
@@ -39,9 +40,8 @@ export function organizationNodes(html: string, identityOnly=false): Record<stri
     if (types.some(type => typeof type === 'string' && ORGANIZATION_TYPES.has(type))) nodes.push(node);
     for (const [field, child] of Object.entries(node)) if (field !== '@context' && (!identityOnly || ['@graph','publisher','provider','mainEntity','isPartOf'].includes(field)) && child && typeof child === 'object') walk(child);
   }
-  for (const node of parse(html).querySelectorAll('script')) {
-    if (node.getAttribute('type')?.toLowerCase() !== 'application/ld+json') continue;
-    try { walk(JSON.parse(node.rawText.trim())); } catch { /* Schema auditor reports invalid JSON. */ }
+  for (const block of jsonLdBlocks(html)) {
+    try { walk(JSON.parse(block)); } catch { /* Schema auditor reports invalid JSON. */ }
   }
   return nodes;
 }

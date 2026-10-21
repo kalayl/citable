@@ -1,0 +1,17 @@
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {migrate,query,backup,restoreVerify,inspect,hash,type Target} from './database-operations';
+import {upgradeDescriptor,applyNativeUpgrade,validateUpgrade} from './native-tracking-upgrade';
+const root=process.argv[2];if(!root)throw new Error('Private receipt directory required');mkdirSync(root,{recursive:true,mode:0o700});
+const target=(db:string):Target=>({kind:'test',localDb:db,fingerprint:hash(`local-peer:${db}:postgres`)});
+const suffix=process.argv[3]||'20261021';if(!/^[a-z0-9_]+$/.test(suffix))throw new Error('Invalid isolated suffix');
+const source=target('citable_ops_test_tracking_source_'+suffix),restore=target('citable_ops_test_tracking_restore_'+suffix);
+async function main(){await migrate(source,root+'/init',`migrate-isolated:${source.fingerprint}`);query(source,"INSERT INTO audit_snapshots(id,domain,owner,overall_score,category_scores,result,created_at) VALUES('seed-a','regeno.farm','tenant-a',71,'{\"json-ld\":71}','{\"old\":\"exact immutable seed\"}','2025-01-01T00:00:00Z'),('seed-null','historical.example',NULL,61,'{}','{\"nullOwner\":true}','2025-01-02T00:00:00Z')");
+ const pre=inspect(source);const receipt=await backup(source,root+'/backup');restoreVerify(restore,root+'/backup',root+'/restore');const descriptor=upgradeDescriptor();const security=query(source,"SELECT coalesce(json_agg(row_to_json(t)),'[]') FROM (SELECT rolname,rolsuper,rolcreaterole,rolbypassrls FROM pg_roles ORDER BY rolname)t");writeFileSync(root+'/supplementary-local-security.json',security,{mode:0o600});
+ const auth={backupDirectory:root+'/backup',restoreProofFile:root+'/restore/restore-receipt.json',securityProofFile:root+'/supplementary-local-security.json',expectedSchemaHash:pre.schemaHash,reviewSha256:hash('local mechanics independent review pending'),targetFingerprint:restore.fingerprint,ddlSha256:descriptor.ddlSha256,descriptorSha256:hash(JSON.stringify(descriptor)),backupSha256:receipt.dumpSha256,restoreProofSha256:hash(readFileSync(root+'/restore/restore-receipt.json')),securityProofSha256:hash(security),expiresAt:new Date(Date.now()+3600000).toISOString(),maintenanceFence:true,leastPrivilegeProven:false,serverMajor:16,clientMajor:16};
+ // Isolated owner-role rehearsal tests trigger/FK mechanics only. It does NOT
+ // prove least privilege: deployment claim remains blocked. The local wrapper
+ // explicitly returns mechanics-only verification with role immutability blocked.
+ const outcome=applyNativeUpgrade(restore,auth,root+'/upgrade');const replay=applyNativeUpgrade(restore,auth,root+'/replay');if(replay!=='MECHANICS_ONLY_NOOP')throw new Error('Replay was not no-op');const after=inspect(restore);const unchanged=pre.tables.every(t=>after.tables.some(a=>a.schema===t.schema&&a.name===t.name&&a.count===t.count&&a.dataHash===t.dataHash));if(!unchanged)throw new Error('Original table values changed');
+ let remoteRefused=false;try{validateUpgrade({...restore,kind:'production'}, {...auth,serverMajor:18});}catch{remoteRefused=true;}
+ writeFileSync(root+'/rehearsal.json',JSON.stringify({outcome,replay,backupSha256:receipt.dumpSha256,originalTablesUnchanged:unchanged,originalTableCount:pre.tables.length,ledgerTenUnchanged:JSON.stringify(pre.ledger)===JSON.stringify(after.ledger),remoteCompatibilityRefused:remoteRefused,applicationRoleImmutable:false,localOwnerBypass:true,remoteBlocked:true,pre,after},null,2),{mode:0o600});}
+main().catch(e=>{console.error(e instanceof Error?e.message:'Rehearsal failed');process.exitCode=1;});
