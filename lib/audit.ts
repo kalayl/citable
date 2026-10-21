@@ -15,6 +15,12 @@ import { auditOgCards } from "./auditors/og-cards";
 import { auditInternalLinks } from "./auditors/internal-links";
 import { auditAiVisibility } from "./auditors/ai-visibility";
 import { auditContentGaps } from "./auditors/content-gaps";
+import { inferBrandIdentity } from "./auditors/brand-identity";
+
+export const AUDIT_METHOD_VERSION = "heuristic-readiness-v2-observed-identity";
+export function isCurrentAudit(result: AuditResult): boolean {
+  return result.methodology?.version === AUDIT_METHOD_VERSION;
+}
 
 const WEIGHTS: Record<string, number> = {
   "llms-txt": 0.12,
@@ -45,7 +51,7 @@ function getMemCachedAudit(domain: string): AuditResult | null {
     cache.delete(domain.toLowerCase());
     return null;
   }
-  return entry.result;
+  return isCurrentAudit(entry.result) ? entry.result : null;
 }
 
 /** Check in-memory then DB cache for a fresh audit result (1h TTL). */
@@ -68,6 +74,7 @@ export async function getCachedAudit(domain: string): Promise<AuditResult | null
       return null;
     }
     const result = row.result as AuditResult;
+    if (!isCurrentAudit(result)) return null;
     cache.set(key, { result, at: row.createdAt.getTime() });
     return result;
   } catch (err) {
@@ -229,6 +236,14 @@ export async function runAudit(
       topFixes,
       crawledAt: new Date().toISOString(),
       pagesCrawled: (ctx.homepage ? 1 : 0) + ctx.samplePages.length,
+      methodology: {
+        version: AUDIT_METHOD_VERSION,
+        sourceVersion: process.env.VERCEL_GIT_COMMIT_SHA || null,
+        kind: "heuristic-readiness",
+        pageUrls: [ctx.homepage, ...ctx.samplePages].filter((p): p is PageData => !!p).map(p => p.url),
+        brandIdentity: inferBrandIdentity(ctx),
+        limitations: ["Self-declared site metadata, not verified ownership.", "Successful sampled pages only; not a full-site audit.", "No real AI answers, citations, rankings or conversion outcomes measured.", "Method changes are new measurements, not retroactive equivalence."],
+      },
     };
     controller.signal.throwIfAborted();
     if (cache.size >= 1000) cache.delete(cache.keys().next().value!);

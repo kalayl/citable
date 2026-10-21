@@ -1,5 +1,6 @@
 import { CategoryResult, CrawlContext, Issue, PageData } from "../types";
-import { fetchText, matchAll, stripTags } from "../http";
+import { attr, fetchText, matchAll } from "../http";
+import { inferBrandIdentity, mentionsBrand, organizationNodes } from "./brand-identity";
 import { finalize, failCategory } from "./util";
 
 /**
@@ -15,55 +16,24 @@ import { finalize, failCategory } from "./util";
  * 6. Sitemap "about" / "contact" / brand page existence
  */
 
-function extractDomainBrand(domain: string): string {
-  // Strip common prefixes/suffixes to guess the brand name
-  let brand = domain
-    .replace(/^(www\.|api\.|docs\.|app\.)/i, "")
-    .replace(/\.(com|io|ai|dev|co|net|org|app|so|xyz)$/i, "")
-    .replace(/[-_]/g, " ");
-  return brand.trim();
-}
+
 
 function checkBrandInTitle(html: string, brand: string): boolean {
   const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
   if (!titleMatch) return false;
-  const title = stripTags(titleMatch[1]).toLowerCase();
-  return title.includes(brand.toLowerCase());
+  return mentionsBrand(titleMatch[1], brand);
 }
 
 function checkBrandInMeta(html: string, brand: string): boolean {
-  const metaMatch = html.match(
-    /<meta\s+[^>]*name\s*=\s*["']description["'][^>]*content\s*=\s*["']([^"']*)["']/i
+  return matchAll(/<meta\b[^>]*>/gi, html).some(m =>
+    attr(m[0], "name")?.toLowerCase() === "description" && mentionsBrand(attr(m[0], "content") ?? "", brand)
   );
-  if (!metaMatch) return false;
-  return metaMatch[1].toLowerCase().includes(brand.toLowerCase());
 }
 
 function checkBrandInH1(html: string, brand: string): boolean {
   const h1Match = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
   if (!h1Match) return false;
-  return stripTags(h1Match[1]).toLowerCase().includes(brand.toLowerCase());
-}
-
-function extractOrgName(jsonLdBlocks: string[]): string | null {
-  for (const block of jsonLdBlocks) {
-    try {
-      const parsed = JSON.parse(block.trim());
-      const nodes = Array.isArray(parsed)
-        ? parsed
-        : parsed["@graph"] && Array.isArray(parsed["@graph"])
-          ? parsed["@graph"]
-          : [parsed];
-      for (const n of nodes) {
-        if (n && n["@type"] === "Organization" && n.name) {
-          return String(n.name);
-        }
-      }
-    } catch {
-      // invalid JSON
-    }
-  }
-  return null;
+  return mentionsBrand(h1Match[1], brand);
 }
 
 function extractSameAsCount(jsonLdBlocks: string[]): number {
@@ -138,8 +108,15 @@ export async function auditAiVisibility(ctx: CrawlContext): Promise<CategoryResu
 
   const issues: Issue[] = [];
   let score = 0;
-  const brand = extractDomainBrand(ctx.domain);
+  const identity = inferBrandIdentity(ctx);
+  const brand = identity.name;
   const pages: PageData[] = [ctx.homepage, ...ctx.samplePages];
+  const missingTitles = pages.filter(p => !/<title[^>]*>\s*\S[\s\S]*?<\/title>/i.test(p.html)).length;
+  if (missingTitles) issues.push({ severity: "critical", message: `Missing <title> on ${missingTitles}/${pages.length} pages`, fix: "Add a descriptive, nonempty title to each page." });
+  if (!brand) issues.push({ severity: "warning", message: `Brand identity is uncertain: ${identity.reason} Brand-presence checks were not evaluated.`, fix: "" });
+  else issues.push({ severity: "pass", message: `Observed brand identity "${brand}" from ${identity.sources.join(" and ")}`, fix: "" });
+
+  if (brand) {
 
   // 1. Brand name in title tags (25 points)
   const titleHits = pages.filter((p) => checkBrandInTitle(p.html, brand)).length;
@@ -163,7 +140,7 @@ export async function auditAiVisibility(ctx: CrawlContext): Promise<CategoryResu
     issues.push({
       severity: "warning",
       message: `Brand name missing from ${pages.length - metaHits}/${pages.length} meta descriptions`,
-      fix: "Write meta descriptions that include your brand name - AI crawlers read them for entity disambiguation.",
+      fix: "Consider mentioning the observed brand where useful to readers. Brand omission alone is not a metadata defect or evidence of reduced AI citations; retain accurate descriptions.",
     });
   } else {
     issues.push({ severity: "pass", message: "Brand name present in meta descriptions", fix: "" });
@@ -172,6 +149,7 @@ export async function auditAiVisibility(ctx: CrawlContext): Promise<CategoryResu
   // 3. Brand in H1 (10 points)
   const h1Hits = pages.filter((p) => checkBrandInH1(p.html, brand)).length;
   score += Math.round((h1Hits / pages.length) * 10);
+  }
 
   // 4. Organization JSON-LD with brand name (20 points)
   const jsonLdBlocks = matchAll(
@@ -179,19 +157,12 @@ export async function auditAiVisibility(ctx: CrawlContext): Promise<CategoryResu
     ctx.homepage.html
   ).map((m) => m[1]);
 
-  const orgName = extractOrgName(jsonLdBlocks);
+  const orgName = identity.organizationName;
   if (orgName) {
     score += 10;
     issues.push({ severity: "pass", message: `Organization schema with name "${orgName}" found`, fix: "" });
-    // Check brand name consistency
-    if (orgName.toLowerCase() !== brand.toLowerCase() && !orgName.toLowerCase().includes(brand.toLowerCase())) {
-      score -= 5;
-      issues.push({
-        severity: "warning",
-        message: `Organization schema name "${orgName}" doesn't match domain brand "${brand}"`,
-        fix: "Keep your Organization JSON-LD name consistent with your domain. AI systems use this to link entity references.",
-      });
-    }
+  } else if (organizationNodes(ctx.homepage.html).some(n => typeof n.name === "string" && n.name.trim())) {
+    issues.push({ severity: "warning", message: "Organization names were observed, but the site's Organization identity is uncertain", fix: "" });
   } else {
     issues.push({
       severity: "critical",
@@ -251,7 +222,9 @@ export async function auditAiVisibility(ctx: CrawlContext): Promise<CategoryResu
   // 7. llms.txt brand mention (5 points)
   const llmsRes = await fetchText(`${ctx.baseUrl}/llms.txt`);
   if (llmsRes && llmsRes.status === 200 && !llmsRes.text.startsWith("<")) {
-    if (llmsRes.text.toLowerCase().includes(brand.toLowerCase())) {
+    if (!brand) {
+      issues.push({ severity: "warning", message: "llms.txt brand presence not evaluated because identity is uncertain", fix: "" });
+    } else if (mentionsBrand(llmsRes.text, brand)) {
       score += 5;
       issues.push({ severity: "pass", message: "Brand mentioned in llms.txt", fix: "" });
     } else {

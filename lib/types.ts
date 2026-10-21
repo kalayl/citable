@@ -22,6 +22,14 @@ export interface AuditResult {
   topFixes: { category: string; severity: Severity; message: string; fix: string }[];
   crawledAt: string;
   pagesCrawled: number;
+  methodology?: {
+    version: string;
+    sourceVersion: string | null;
+    kind: "heuristic-readiness";
+    pageUrls: string[];
+    brandIdentity: { name: string | null; sources: string[]; reason: string };
+    limitations: string[];
+  };
 }
 
 /** Shared crawl context passed to every auditor so pages are fetched once. */
