@@ -49,9 +49,9 @@ export class AuditClient{
   const timer=setTimeout(()=>{timedOut=true;controller.abort();},this.timeoutMs);
   try{
    const response=await this.fetcher(this.endpoint,{method:'POST',headers:{'content-type':'application/json',accept:'application/json'},body:JSON.stringify(body),signal:controller.signal,redirect:'error',credentials:'omit'});
-   if(Number(response.headers.get('content-length'))>this.maxBytes){await response.body?.cancel();throw new AuditClientError('response_too_large','API response exceeded the configured byte limit.',response.status);}
+   if(Number(response.headers.get('content-length'))>this.maxBytes){void response.body?.cancel().catch(()=>{});throw new AuditClientError('response_too_large','API response exceeded the configured byte limit.',response.status);}
    const reader=response.body?.getReader();let bytes=0;const chunks:Uint8Array[]=[];
-   if(reader){try{while(true){controller.signal.throwIfAborted();const {done,value}=await readChunk(reader,controller.signal);if(done)break;bytes+=value.byteLength;if(bytes>this.maxBytes){await reader.cancel();throw new AuditClientError('response_too_large','API response exceeded the configured byte limit.',response.status);}chunks.push(value);}}finally{reader.releaseLock();}}
+   if(reader){try{while(true){controller.signal.throwIfAborted();const {done,value}=await readChunk(reader,controller.signal);if(done)break;bytes+=value.byteLength;if(bytes>this.maxBytes){void reader.cancel().catch(()=>{});throw new AuditClientError('response_too_large','API response exceeded the configured byte limit.',response.status);}chunks.push(value);}}finally{reader.releaseLock();}}
    controller.signal.throwIfAborted();let payload:unknown;
    try{payload=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{if(response.ok)throw new AuditClientError('invalid_response','API returned invalid JSON.',response.status);}
    if(!response.ok){
