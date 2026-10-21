@@ -1,5 +1,5 @@
 import { parse } from 'next/dist/compiled/node-html-parser';
-import { matchAll, stripTags } from '../http';
+import { stripTags } from '../http';
 import type { CrawlContext } from '../types';
 
 /** Observed site declarations, never a name guessed from a hostname. */
@@ -9,13 +9,12 @@ export interface BrandIdentity {
   sources: string[];
   reason: string;
 }
-/** Exact attribute token, never data-property/data-type or suffix matches. */
-export function identityAttr(tag: string, name: string): string | null {
-  const attributes = /\s+([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;
-  for (const match of tag.matchAll(attributes)) {
-    if (match[1].toLowerCase() === name.toLowerCase()) return match[2] ?? match[3] ?? match[4] ?? '';
-  }
-  return null;
+/** Actual elements only: excludes comments and raw-text script contents. */
+export function metadataValues(html: string, attribute: string, value: string): string[] {
+  return parse(html).querySelectorAll('meta').filter(node => node.getAttribute(attribute)?.toLowerCase() === value).map(node => node.getAttribute('content') ?? '');
+}
+export function titleValues(html: string): string[] {
+  return parse(html).querySelectorAll('title').map(node => node.text.trim());
 }
 export function identityText(text: string): string {
   // Existing Next bundled HTML parser supplies full HTML named/numeric decoding.
@@ -37,10 +36,9 @@ export function organizationNodes(html: string): Record<string, unknown>[] {
     if (types.includes('Organization')) nodes.push(node);
     if (node['@graph']) walk(node['@graph']);
   }
-  for (const match of matchAll(/<script\b[^>]*>[\s\S]*?<\/script>/gi, html)) {
-    const opening = match[0].slice(0, match[0].indexOf('>') + 1);
-    if (identityAttr(opening, 'type')?.toLowerCase() !== 'application/ld+json') continue;
-    try { walk(JSON.parse(match[0].slice(opening.length).replace(/<\/script>$/i, '').trim())); } catch { /* Invalid blocks are handled by the schema auditor. */ }
+  for (const node of parse(html).querySelectorAll('script')) {
+    if (node.getAttribute('type')?.toLowerCase() !== 'application/ld+json') continue;
+    try { walk(JSON.parse(node.rawText.trim())); } catch { /* Schema auditor reports invalid JSON. */ }
   }
   return nodes;
 }
@@ -59,7 +57,7 @@ export function siteOrganizationNodes(ctx: CrawlContext): Record<string, unknown
     }
     // Unassociated names require an independent, matching site-name declaration.
     if (associated) return true;
-    return matchAll(/<meta\b[^>]*>/gi, ctx.homepage?.html ?? '').some(m => identityAttr(m[0], 'property')?.toLowerCase() === 'og:site_name' && key(identityAttr(m[0], 'content') ?? '') === key(node.name as string));
+    return metadataValues(ctx.homepage?.html ?? '', 'property', 'og:site_name').some(name => key(name) === key(node.name as string));
   });
 }
 export function inferBrandIdentity(ctx: CrawlContext): BrandIdentity {
@@ -67,12 +65,12 @@ export function inferBrandIdentity(ctx: CrawlContext): BrandIdentity {
   const sites = new Map<string, string>();
   for (const page of [ctx.homepage, ...ctx.samplePages]) {
     if (!page) continue;
-    for (const match of matchAll(/<meta\b[^>]*>/gi, page.html)) {
-      if (identityAttr(match[0], 'property')?.toLowerCase() !== 'og:site_name') continue;
-      const name = identityText(identityAttr(match[0], 'content') ?? '');
+    for (const content of metadataValues(page.html, 'property', 'og:site_name')) {
+      const name = identityText(content);
       if (name) sites.set(key(name), name);
     }
   }
+
   const all = new Map([...organizations, ...sites]);
   const sources = [...(organizations.size ? ['Organization.name'] : []), ...(sites.size ? ['og:site_name'] : [])];
   const organizationName = organizations.size === 1 ? [...organizations.values()][0] : null;

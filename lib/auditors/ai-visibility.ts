@@ -1,6 +1,6 @@
 import { CategoryResult, CrawlContext, Issue, PageData } from "../types";
 import { fetchText, matchAll } from "../http";
-import { identityAttr, inferBrandIdentity, mentionsBrand, organizationNodes, siteOrganizationNodes } from "./brand-identity";
+import { metadataValues, titleValues, inferBrandIdentity, mentionsBrand, organizationNodes, siteOrganizationNodes } from "./brand-identity";
 import { finalize, failCategory } from "./util";
 
 /**
@@ -19,15 +19,11 @@ import { finalize, failCategory } from "./util";
 
 
 function checkBrandInTitle(html: string, brand: string): boolean {
-  const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-  if (!titleMatch) return false;
-  return mentionsBrand(titleMatch[1], brand);
+  return titleValues(html).some(title => mentionsBrand(title, brand));
 }
 
 function checkBrandInMeta(html: string, brand: string): boolean {
-  return matchAll(/<meta\b[^>]*>/gi, html).some(m =>
-    identityAttr(m[0], "name")?.toLowerCase() === "description" && mentionsBrand(identityAttr(m[0], "content") ?? "", brand)
-  );
+  return metadataValues(html, 'name', 'description').some(text => mentionsBrand(text, brand));
 }
 
 function checkBrandInH1(html: string, brand: string): boolean {
@@ -89,7 +85,7 @@ export async function auditAiVisibility(ctx: CrawlContext): Promise<CategoryResu
   const identity = inferBrandIdentity(ctx);
   const brand = identity.name;
   const pages: PageData[] = [ctx.homepage, ...ctx.samplePages];
-  const missingTitles = pages.filter(p => !/<title[^>]*>\s*\S[\s\S]*?<\/title>/i.test(p.html)).length;
+  const missingTitles = pages.filter(p => !titleValues(p.html).some(Boolean)).length;
   if (missingTitles) issues.push({ severity: "critical", message: `Missing <title> on ${missingTitles}/${pages.length} pages`, fix: "Add a descriptive, nonempty title to each page." });
   if (!brand) issues.push({ severity: "warning", message: `Brand identity is uncertain: ${identity.reason} Brand-presence checks were not evaluated.`, fix: "" });
   else issues.push({ severity: "pass", message: `Observed brand identity "${brand}" from ${identity.sources.join(" and ")}`, fix: "" });
