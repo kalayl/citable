@@ -7,7 +7,10 @@ export async function auditLlmsFull(ctx: CrawlContext, read:typeof fetchText=fet
   let score = 100;
 
   const res = await read(`${ctx.baseUrl}/llms-full.txt`, 8000);
-  if (!res || res.status !== 200 || !res.text.trim()) {
+  if (!res || ![200,404,410].includes(res.status)) {
+    return finalize("llms-full.txt", "llms-full", 0, [{severity:"warning",optional:true,message:"/llms-full.txt could not be evaluated (transport, access or HTTP failure); absence is unverified",fix:"Check the actual HTTP/transport result before concluding the file is absent or proposing creation."}]);
+  }
+  if (res.status !== 200 || !res.text.trim()) {
     return finalize("llms-full.txt", "llms-full", 0, [
       {
         severity: "critical",

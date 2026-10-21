@@ -2,12 +2,15 @@ import { CategoryResult, CrawlContext, Issue } from "../types";
 import { fetchText, headCheck, matchAll } from "../http";
 import { finalize } from "./util";
 
-export async function auditLlmsTxt(ctx: CrawlContext): Promise<CategoryResult> {
+export async function auditLlmsTxt(ctx: CrawlContext, read:typeof fetchText=fetchText, check:typeof headCheck=headCheck): Promise<CategoryResult> {
   const issues: Issue[] = [];
   let score = 100;
 
-  const res = await fetchText(`${ctx.baseUrl}/llms.txt`);
-  if (!res || res.status !== 200 || !res.text.trim()) {
+  const res = await read(`${ctx.baseUrl}/llms.txt`);
+  if (!res || ![200,404,410].includes(res.status)) {
+    return finalize("llms.txt", "llms-txt", 0, [{severity:"warning",optional:true,message:"/llms.txt could not be evaluated (transport, access or HTTP failure); absence is unverified",fix:"Check the actual HTTP/transport result before concluding the file is absent or proposing creation."}]);
+  }
+  if (res.status !== 200 || !res.text.trim()) {
     return finalize("llms.txt", "llms-txt", 0, [
       {
         severity: "critical",
@@ -63,14 +66,14 @@ export async function auditLlmsTxt(ctx: CrawlContext): Promise<CategoryResult> {
 
     // HEAD check a sample (max 8)
     const sample = [...seen].slice(0, 8);
-    const statuses = await Promise.all(sample.map((u) => headCheck(u)));
-    const broken = sample.filter((_, i) => statuses[i] === 404 || statuses[i] === 410 || statuses[i] === 0);
+    const statuses = await Promise.all(sample.map((u) => check(u)));
+    const broken = sample.filter((_, i) => statuses[i] === 404 || statuses[i] === 410);
     const redirects = sample.filter((_, i) => statuses[i] >= 300 && statuses[i] < 400);
     if (broken.length > 0) {
       score -= Math.min(40, broken.length * 10);
       issues.push({
         severity: "critical",
-        message: `${broken.length} of ${sample.length} sampled llms.txt URLs are broken (404/unreachable)`,
+        message: `${broken.length} of ${sample.length} sampled llms.txt URLs returned 404/410`,
         fix: "Remove or update stale URLs in llms.txt. Broken links teach AI crawlers to distrust the file.",
       });
     }
@@ -82,7 +85,10 @@ export async function auditLlmsTxt(ctx: CrawlContext): Promise<CategoryResult> {
         fix: "Point llms.txt entries at final URLs, not redirects.",
       });
     }
-    if (broken.length === 0 && redirects.length === 0) {
+    const unknown = statuses.filter(status=>status !== 200 && status !== 404 && status !== 410 && !(status >= 300 && status < 400));
+    if (unknown.length) score -= Math.min(40, unknown.length * 10);
+    if (unknown.length) issues.push({severity:'warning',optional:true,message:`${unknown.length}/${sample.length} sampled llms.txt URL statuses are access/HTTP/transport failures; success and broken-link absence are unverified`,fix:'Inspect access/status evidence before changing links.'});
+    if (statuses.every(status=>status===200)) {
       issues.push({ severity: "pass", message: `Sampled URLs (${sample.length}) all resolve with 200`, fix: "" });
     }
   }

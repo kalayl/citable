@@ -70,7 +70,7 @@ export async function auditJsonLd(ctx: CrawlContext): Promise<CategoryResult> {
       {
         severity: "critical",
         message: `No JSON-LD structured data found across ${pages.length} crawled pages`,
-        fix: "Add JSON-LD blocks (Organization, WebSite, FAQPage, Article) - structured data is the highest-leverage signal for AI extraction.",
+        fix: "Add JSON-LD blocks (Organization, WebSite, FAQPage, Article) - only where the page has matching real entities/content. This observation does not establish an AI citation benefit.",
       },
     ]);
   }
@@ -108,7 +108,7 @@ export async function auditJsonLd(ctx: CrawlContext): Promise<CategoryResult> {
     issues.push({
       severity: "warning",
       message: "No content schemas (FAQPage, Article, HowTo, Product...) found on sampled pages",
-      fix: "Add FAQPage schema to FAQ sections and Article schema to posts - these are directly quoted by AI search engines.",
+      fix: "Use schema matching real FAQ sections or articles where applicable; do not invent content or infer a measured citation benefit.",
     });
   } else {
     issues.push({ severity: "pass", message: `Content schemas present: ${present.join(", ")}`, fix: "" });

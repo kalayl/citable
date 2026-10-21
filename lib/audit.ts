@@ -18,7 +18,7 @@ import { auditContentGaps } from "./auditors/content-gaps";
 import { inferBrandIdentity } from "./auditors/brand-identity";
 import {digest,PANEL_VERSION,panelIdentity,validateFrozenPanel,type PageReceipt} from "./audit-panel";
 
-export const AUDIT_METHOD_VERSION = "heuristic-readiness-v3-exact-panel-reviewed-rules";
+export const AUDIT_METHOD_VERSION = "heuristic-readiness-v4-contextual-advice-fetch-unknown";
 export function isCurrentAudit(result: AuditResult): boolean {
   return result.methodology?.version === AUDIT_METHOD_VERSION;
 }
@@ -247,7 +247,7 @@ export async function runAudit(
         pageUrls: [ctx.homepage, ...ctx.samplePages].filter((p): p is PageData => !!p).map(p => p.url),
         panel:ctx.panel,
         brandIdentity: inferBrandIdentity(ctx),
-        limitations: ["Self-declared site metadata, not verified ownership.", "Successful sampled pages only; not a full-site audit.", "No real AI answers, citations, rankings or conversion outcomes measured.", "Method changes are new measurements, not retroactive equivalence.", "AI visibility is a heuristic metadata category with an 85/100 evaluated ceiling; 15 external-identity points are unverified, not evidence of absence."],
+        limitations: ["Self-declared site metadata, not verified ownership.", "Successful sampled pages only; not a full-site audit.", "No real AI answers, citations, rankings or conversion outcomes measured.", "Method changes are new measurements, not retroactive equivalence.", "Content word counts and page-type patterns are heuristic observations; relevance and site-wide absence are unverified. Auxiliary transport failures must not be read as absence.", "AI visibility is a heuristic metadata category with an 85/100 evaluated ceiling; 15 external-identity points are unverified, not evidence of absence."],
       },
     };
     controller.signal.throwIfAborted();

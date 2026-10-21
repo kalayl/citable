@@ -71,16 +71,18 @@ export async function auditContentGaps(ctx: CrawlContext): Promise<CategoryResul
   if (thinRatio > 0.5) {
     score -= 25;
     issues.push({
-      severity: thinRatio === 1 ? "critical" : "warning",
+      severity: "warning",
+      optional: true,
       message: `${thinPages.length}/${pages.length} sampled pages have under ${MIN_CONTENT_WORDS} words of static text`,
-      fix: "Expand thin pages with substantive content. AI systems need enough text to extract meaningful answers - pages under 500 words are rarely cited.",
+      fix: "Review whether the sampled static text answers the page purpose. Word count alone does not establish insufficient quality or AI citation probability; short utility, product and documentation pages can be appropriate.",
     });
   } else if (thinPages.length > 0) {
     score -= thinPages.length * 5;
     issues.push({
       severity: "warning",
-      message: `${thinPages.length}/${pages.length} pages are thin (<${MIN_CONTENT_WORDS} words)`,
-      fix: `Add more depth to these ${thinPages.length} page${thinPages.length > 1 ? "s" : ""}. Target 800+ words for content pages.`,
+      optional: true,
+      message: `${thinPages.length}/${pages.length} sampled pages have under ${MIN_CONTENT_WORDS} words of static text`,
+      fix: "Review content against each page purpose; do not pad short pages to a universal word target.",
     });
   } else {
     issues.push({ severity: "pass", message: `All sampled pages have ${MIN_CONTENT_WORDS}+ words`, fix: "" });
@@ -92,8 +94,9 @@ export async function auditContentGaps(ctx: CrawlContext): Promise<CategoryResul
     score -= 15;
     issues.push({
       severity: "warning",
+      optional: true,
       message: "No FAQ or Q&A format content detected on sampled pages",
-      fix: "Add an FAQ section answering common buyer questions. Q&A format maps directly to AI search queries and is preferentially quoted.",
+      fix: "Consider Q&A only where users have relevant questions. The sampled format does not establish an AI citation advantage or require an FAQ on every site.",
     });
   } else {
     issues.push({ severity: "pass", message: `FAQ/Q&A content found on ${faqPages.length}/${pages.length} pages`, fix: "" });
@@ -125,11 +128,12 @@ export async function auditContentGaps(ctx: CrawlContext): Promise<CategoryResul
     const severity = labels.includes("docs") || labels.includes("pricing") ? "warning" : "warning";
     issues.push({
       severity,
-      message: `Missing key page types: ${labels.join(", ")}`,
-      fix: `Create ${labels.join(" and ")} page${labels.length > 1 ? "s" : ""}. AI crawlers expect these standard pages to understand and cite your site.`,
+      optional: true,
+      message: `Page-type URL patterns not observed in sampled/discovered URLs: ${labels.join(", ")}; site-wide absence and relevance are unverified`,
+      fix: "Review which page types fit this site and its audience. Pricing/docs/blog are not universal requirements for government, editorial, illustrative or free service sites; discovery can be incomplete.",
     });
   } else {
-    issues.push({ severity: "pass", message: "All key page types found (blog, docs, pricing, about, FAQ)", fix: "" });
+    issues.push({ severity: "pass", message: "All configured page-type URL patterns observed (blog, docs, pricing, about, FAQ); content adequacy unverified", fix: "" });
   }
 
   // 4. Meta descriptions on key pages (15 points)
@@ -141,7 +145,7 @@ export async function auditContentGaps(ctx: CrawlContext): Promise<CategoryResul
     issues.push({
       severity: "warning",
       message: `${pagesWithoutMeta.length}/${pages.length} sampled pages have no meta description`,
-      fix: "Write unique meta descriptions for every indexable page. AI crawlers use them as context for when to cite your page.",
+      fix: "Review descriptive metadata where it helps users understand indexable pages. No AI citation outcome is established by this sampled metadata check.",
     });
   } else if (pagesWithoutMeta.length > 0) {
     issues.push({
@@ -162,11 +166,13 @@ export async function auditContentGaps(ctx: CrawlContext): Promise<CategoryResul
     score -= Math.min(10, pagesWithoutH2.length * 5);
     issues.push({
       severity: "warning",
-      message: `${pagesWithoutH2.length} content page${pagesWithoutH2.length > 1 ? "s" : ""} with 300+ words but no H2 subheadings`,
-      fix: "Break long content into H2-sectioned blocks. Unstructured walls of text are hard for AI systems to segment and quote.",
+      optional: true,
+      message: `${pagesWithoutH2.length} sampled page${pagesWithoutH2.length > 1 ? "s" : ""} with 300+ words but no H2 subheadings`,
+      fix: "Review navigation and heading structure against page purpose before changing it. Missing H2 alone does not establish an unstructured page or reduced AI citations.",
     });
   } else {
-    issues.push({ severity: "pass", message: "Content pages have H2 structure", fix: "" });
+    const eligible = pages.filter(p=>wordCount(p.html)>300);
+    issues.push({ severity: eligible.length?"pass":"warning", ...(eligible.length?{}:{optional:true}), message: eligible.length?"H2 observed on sampled pages with over 300 static words; structure quality unverified":"No sampled page with over 300 static words eligible for the H2 check; structure unverified", fix: "" });
   }
 
   // 6. Homepage content depth (10 points)
@@ -174,16 +180,18 @@ export async function auditContentGaps(ctx: CrawlContext): Promise<CategoryResul
   if (homeWords < 300) {
     score -= 10;
     issues.push({
-      severity: "critical",
-      message: `Homepage has only ~${homeWords} words of static content`,
-      fix: "Add more homepage content describing what you do. A homepage with under 300 words gives AI crawlers almost nothing to work with.",
+      severity: "warning",
+      optional: true,
+      message: `Homepage has ~${homeWords} words of static content; adequacy unverified`,
+      fix: "Review whether this homepage serves its stated purpose; short illustrative, navigation and utility pages need not be expanded to a universal word count.",
     });
   } else if (homeWords < 600) {
     score -= 5;
     issues.push({
       severity: "warning",
-      message: `Homepage has ~${homeWords} words — could be deeper`,
-      fix: "Expand homepage content to 600+ words with clear value propositions and answers to 'what is this?' queries.",
+      optional: true,
+      message: `Homepage has ~${homeWords} words of static content; adequacy unverified`,
+      fix: "Review clarity and usefulness for this page purpose; word count alone does not warrant padding or establish citation likelihood.",
     });
   } else {
     issues.push({ severity: "pass", message: `Homepage has ${homeWords}+ words`, fix: "" });
