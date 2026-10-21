@@ -29,7 +29,7 @@ test('private literal refusal never falls through to raw fetch', async () => {
   finally { raw.mock.restore(); }
 });
 test('empty DNS answer fails closed and helpers keep extracted content inert', async () => {
-  await assert.rejects(pinnedFetch('https://example.com', 100, 'GET', dns([])), /Private network/);
+  await assert.rejects(pinnedFetch('https://example.com', 100, 'GET', dns([])), /Empty DNS answer/);
   assert.equal(stripTags('<script>bad()</script><style>bad</style><p>Useful</p>'), 'Useful');
   assert.equal(attr('<a href="https://example.com">', 'href'), 'https://example.com');
 });

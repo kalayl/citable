@@ -2,7 +2,8 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { auditCache } from "@/db/schema";
 import { AuditResult, CategoryResult, CrawlContext, PageData } from "./types";
-import { fetchText, matchAll, withFetchSignal } from "./http";
+import { fetchTextObservation, matchAll, withFetchSignal, type TextObservation } from "./http";
+import { AuditFailure, type FetchFailure } from './audit-failure';
 import { safeUrl } from "./safety";
 import { auditLlmsTxt } from "./auditors/llms-txt";
 import { auditLlmsFull } from "./auditors/llms-full";
@@ -18,7 +19,7 @@ import { auditContentGaps } from "./auditors/content-gaps";
 import { inferBrandIdentity } from "./auditors/brand-identity";
 import {digest,PANEL_VERSION,panelIdentity,validateFrozenPanel,type PageReceipt} from "./audit-panel";
 
-export const AUDIT_METHOD_VERSION = "heuristic-readiness-v5-purpose-advice-status-provenance";
+export const AUDIT_METHOD_VERSION = "heuristic-readiness-v6-homepage-failures-identity-static-links";
 export function isCurrentAudit(result: AuditResult): boolean {
   return result.methodology?.version === AUDIT_METHOD_VERSION;
 }
@@ -112,18 +113,19 @@ export function normalizeUrl(input: string): { baseUrl: string; domain: string }
   }
 }
 
-async function fetchSitemapUrls(baseUrl: string, read:typeof fetchText=fetchText): Promise<string[]> {
+type ContextReader=(url:string,timeoutMs?:number)=>Promise<TextObservation>;
+async function fetchSitemapUrls(baseUrl: string, read:ContextReader): Promise<string[]> {
   const candidates = [`${baseUrl}/sitemap.xml`, `${baseUrl}/sitemap_index.xml`];
   for (const c of candidates) {
     const res = await read(c, 8000);
-    if (!res || res.status !== 200 || !res.text.includes("<")) continue;
+    if (!res || 'failure' in res || res.status !== 200 || !res.text.includes("<")) continue;
     let xml = res.text;
     if (/<sitemapindex/i.test(xml)) {
       const children = matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi, xml)
         .map((m) => m[1])
         .slice(0, 3);
       const parts = await Promise.all(children.map((u) => read(u, 8000)));
-      xml = parts.map((p) => p?.text || "").join("\n");
+      xml = parts.map((p) => p && !('failure' in p) ? p.text : "").join("\n");
     }
     const urls = matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi, xml)
       .map((m) => m[1])
@@ -133,18 +135,22 @@ async function fetchSitemapUrls(baseUrl: string, read:typeof fetchText=fetchText
   return [];
 }
 
-async function fetchPage(url: string, read:typeof fetchText=fetchText): Promise<PageData | null> {
+async function fetchPage(url: string, read:ContextReader): Promise<{page:PageData|null;failure?:FetchFailure}> {
   const res = await read(url, 5000);
-  if (!res) return null;
-  return { url: res.finalUrl, status: res.status, html: res.text };
+  if (!res) return {page:null,failure:{kind:'unknown',upstreamStatus:null,stage:null}};
+  if ('failure' in res)return {page:null,failure:res.failure};
+  const page={ url: res.finalUrl, status: res.status, html: res.text };
+  if(res.status<100||res.status>599)return {page,failure:{kind:'unknown',upstreamStatus:null,stage:null}};
+  return {page,...(res.status!==200?{failure:{kind:'upstream_http' as const,upstreamStatus:res.status,stage:null}}:!res.text.length?{failure:{kind:'empty_body' as const,upstreamStatus:200,stage:null}}:{})};
 }
 
-export async function buildContext(baseUrl: string, domain: string, frozen?:string[], read:typeof fetchText=fetchText): Promise<CrawlContext> {
+export async function buildContext(baseUrl: string, domain: string, frozen?:string[], read:ContextReader=fetchTextObservation): Promise<CrawlContext> {
   const startedAt=new Date().toISOString();
-  const [homepage, sitemapUrls] = await Promise.all([
+  const [home, sitemapUrls] = await Promise.all([
     fetchPage(baseUrl + "/",read),
     fetchSitemapUrls(baseUrl,read),
   ]);
+  const homepage=home.page;
 
   let candidates: string[] = [];
   if (sitemapUrls.length > 0) {
@@ -164,7 +170,7 @@ export async function buildContext(baseUrl: string, domain: string, frozen?:stri
 
   const selected=frozen?validateFrozenPanel(baseUrl,frozen):[baseUrl+'/',...picked];
   const requested=selected.slice(1);
-  const fetched = await Promise.all(requested.map((u) => fetchPage(u,read)));
+  const fetched = (await Promise.all(requested.map((u) => fetchPage(u,read)))).map(p=>p.page);
   const samplePages = fetched.filter(
     (p): p is PageData => !!p && p.status === 200 && p.html.length > 0
   );
@@ -173,6 +179,7 @@ export async function buildContext(baseUrl: string, domain: string, frozen?:stri
     baseUrl,
     domain,
     homepage: homepage && homepage.status === 200 && homepage.html.length > 0 ? homepage : null,
+    ...(home.failure?{homepageFailure:home.failure}:{}),
     samplePages,
     sitemapUrls,
     panel:{version:PANEL_VERSION,selection:frozen?'frozen-rerun':sitemapUrls.length?'sitemap-spread':'homepage-links',selected,excluded:frozen?[]:[...new Set(sitemapUrls.length?sitemapUrls:candidates)].filter(u=>!selected.includes(u)).map(url=>({url,reason:(()=>{try{return safeUrl(url).origin!==baseUrl?'off_origin':!uniq.includes(url)?'non_page_or_homepage':'sample_limit';}catch{return 'unsafe_url';}})()})),receipts:[homepage,...fetched].map((p,i):PageReceipt=>({requestedUrl:selected[i],finalUrl:p?.url||null,status:p?.status??null,outcome:p&&p.status===200&&p.html.length?'ok':'failed',evaluatedTextSha256:p&&p.status===200&&p.html.length?digest(p.html):null})),startedAt,finishedAt:new Date().toISOString(),panelSha256:panelIdentity(selected),limitations:["Excluded list contains discovered candidates only, not all site pages.","Sitemap indexes read at most three child files; discovery may be incomplete.","HTML hashes describe decoded evaluated text, not raw response bytes. Failed fetch reasons are transport/HTTP/unsafe unknown.","Auxiliary files and sitemap status-check URL scopes are live, not frozen. Aggregate comparability is unverified."]},
@@ -181,7 +188,9 @@ export async function buildContext(baseUrl: string, domain: string, frozen?:stri
 
 export async function runAudit(
   inputUrl: string,
-  options: { fresh?: boolean; panelUrls?:string[] } = {}
+  options: { fresh?: boolean; panelUrls?:string[] } = {},
+  // Internal dependency seam, never accepted from the API request body.
+  read:ContextReader=fetchTextObservation
 ): Promise<AuditResult> {
   const norm = normalizeUrl(inputUrl);
   if (!norm) throw new Error("Invalid URL");
@@ -192,8 +201,8 @@ export async function runAudit(
 
   const controller = new AbortController();
   const work = withFetchSignal(controller.signal, async (): Promise<AuditResult> => {
-    const ctx = await buildContext(norm.baseUrl, norm.domain,options.panelUrls);
-    if (!ctx.homepage) throw new Error("Homepage unavailable or unsafe");
+    const ctx = await buildContext(norm.baseUrl, norm.domain,options.panelUrls,read);
+    if (!ctx.homepage) throw new AuditFailure(ctx.homepageFailure??{kind:'unknown',upstreamStatus:null,stage:null});
 
     const categories: CategoryResult[] = await Promise.all([
       auditLlmsTxt(ctx),
@@ -260,7 +269,7 @@ export async function runAudit(
 
   let timer: ReturnType<typeof setTimeout>;
   const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error("Audit timed out after 30s")), AUDIT_TIMEOUT_MS);
+    timer = setTimeout(() => reject(new AuditFailure({kind:'timeout',upstreamStatus:null,stage:'audit'})), AUDIT_TIMEOUT_MS);
   });
   try {
     return await Promise.race([work, timeout]);

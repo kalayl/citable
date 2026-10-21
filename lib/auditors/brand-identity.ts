@@ -64,6 +64,25 @@ export function siteOrganizationNodes(ctx: CrawlContext): Record<string, unknown
     return siteNameValues(ctx.homepage?.html ?? '').some(name => key(name) === key(node.name as string));
   });
 }
+/** Narrow corroborated portfolio mismatch, not mere title substring absence.
+ * Alternative metadata is conflict evidence only, never a replacement brand.
+ */
+function portfolioConflict(html: string, declaredName: string): string | null {
+  const names = metadataValues(html, 'itemprop', 'name').map(identityText).filter(Boolean);
+  const ogTitles = metadataValues(html, 'property', 'og:title').map(identityText);
+  const descriptions = metadataValues(html, 'name', 'description').map(identityText);
+  const titles = titleValues(html).map(identityText);
+  for (const name of names) {
+    if (key(name) === key(declaredName) || !ogTitles.some(title => key(title) === key(name))) continue;
+    const possessive = `${name}'s`;
+    const firstPossessive = `${name.split(/\s+/)[0]}'s`;
+    const normalizeApostrophe = (text: string) => text.replace(/[\u2018\u2019]/g, "'");
+    const descriptive = descriptions.some(text => mentionsBrand(normalizeApostrophe(text), possessive) && /\bportfolio\b/i.test(text) && !mentionsBrand(text, declaredName));
+    const titled = titles.some(text => !mentionsBrand(text, declaredName) && (mentionsBrand(text, name) || key(normalizeApostrophe(text)) === key(firstPossessive)));
+    if (descriptive && titled) return name;
+  }
+  return null;
+}
 export function inferBrandIdentity(ctx: CrawlContext): BrandIdentity {
   const organizations = new Map(siteOrganizationNodes(ctx).map(node => [key(node.name as string), identityText(node.name as string)]));
   const sites = new Map<string, string>();
@@ -81,5 +100,8 @@ export function inferBrandIdentity(ctx: CrawlContext): BrandIdentity {
   const sources = [...(organizations.size ? ['Organization.name'] : []), ...(propertyForm ? ['og:site_name'] : []), ...(nameForm ? ['og:site_name (name attribute, nonstandard self-declaration)'] : [])];
   const organizationName = organizations.size === 1 ? [...organizations.values()][0] : null;
   if (all.size !== 1) return { name: null, organizationName, sources, reason: all.size ? 'Observed Organization and site-name declarations conflict.' : 'No unambiguous site-associated Organization name or og:site_name was observed.' };
-  return { name: [...all.values()][0], organizationName, sources, reason: 'Observed self-declared site metadata; ownership, real-world identity and applicability are unverified.' };
+  const name = [...all.values()][0];
+  const alternative = portfolioConflict(ctx.homepage?.html ?? '', name);
+  if (alternative) return { name: null, organizationName, sources: [...sources, 'itemprop=name, og:title and personal-portfolio title/description'], reason: `Observed identity declarations conflict: "${name}" versus independently corroborated personal-portfolio metadata for "${alternative}". Neither declaration establishes the site's brand; ownership and applicability are unverified.` };
+  return { name, organizationName, sources, reason: 'Observed self-declared site metadata; ownership, real-world identity and applicability are unverified.' };
 }

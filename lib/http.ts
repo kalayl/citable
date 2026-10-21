@@ -3,10 +3,27 @@ import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { safeUrl, publicAddress } from "./safety";
 import { AsyncLocalStorage } from "node:async_hooks";
+import { FetchFault, type FetchFailure } from './audit-failure';
 const signals = new AsyncLocalStorage<AbortSignal>();
 export function withFetchSignal<T>(signal: AbortSignal, work: () => Promise<T>): Promise<T> { return signals.run(signal, work); }
 
 const UA = "Mozilla/5.0 (compatible; LLMScoreBot/1.0; +https://llmscore.io/bot)";
+
+function fault(kind:FetchFailure['kind'],stage:FetchFailure['stage'],message:string):FetchFault {
+  return new FetchFault({kind,stage,upstreamStatus:null},message);
+}
+function checkedUrl(input:string,stage:'url'|'redirect'):URL {
+  try { return safeUrl(input); } catch { throw fault('unsafe',stage,'Unsafe URL'); }
+}
+function checkSignal(signal:AbortSignal|undefined) { if(signal?.aborted)throw fault('cancelled','request','Audit cancelled'); }
+function transportFault(error:unknown,stage:'dns'|'request'):never {
+  if(error instanceof FetchFault)throw error;
+  // Only recognized Node transport errors are expected failures. Programming errors remain 500.
+  const code=error&&typeof error==='object'&&'code' in error?String(error.code):'';
+  if(/^(E(NOTFOUND|AI_AGAIN|CONNRESET|CONNREFUSED|HOSTUNREACH|NETUNREACH|PIPE|PROTO)$|ERR_(TLS_|SSL_)|CERT_|DEPTH_ZERO_SELF_SIGNED_CERT$|SELF_SIGNED_CERT_IN_CHAIN$|UNABLE_TO_VERIFY_LEAF_SIGNATURE$)/.test(code))throw fault('transport',stage,'Transport failed');
+  if(code==='ETIMEDOUT')throw fault('timeout',stage,'Fetch timeout');
+  throw error;
+}
 
 /** DNS-pinned fetch: resolves A/AAAA, rejects private/loopback/link-local, pins IP to prevent rebinding, follows redirects up to 3 hops. */
 export async function pinnedFetch(
@@ -17,30 +34,31 @@ export async function pinnedFetch(
   requestFn?: typeof httpRequest
 ): Promise<{ status: number; text: string; finalUrl: string }> {
   const deadline = Date.now() + Math.min(timeoutMs, 10_000);
-  let target = safeUrl(input);
+  let target = checkedUrl(input,'url');
   const signal = signals.getStore();
   for (let hop = 0; hop <= 3; hop++) {
-    signal?.throwIfAborted();
+    checkSignal(signal);
     let dnsTimer: ReturnType<typeof setTimeout> | undefined;
     let dnsAbort: (() => void) | undefined;
     const addresses = await Promise.race([
       lookupFn(target.hostname, { all: true }),
       new Promise<never>((_, reject) => {
-        dnsTimer = setTimeout(() => reject(new Error("DNS timeout")), Math.max(1, deadline - Date.now()));
-        dnsAbort = () => reject(new Error("Audit cancelled"));
+        dnsTimer = setTimeout(() => reject(fault('timeout','dns','DNS timeout')), Math.max(1, deadline - Date.now()));
+        dnsAbort = () => reject(fault('cancelled','dns','Audit cancelled'));
         signal?.addEventListener("abort", dnsAbort, { once: true });
         if (signal?.aborted) dnsAbort();
       }),
-    ]).finally(() => {
+    ]).catch(error=>transportFault(error,'dns')).finally(() => {
       if (dnsTimer) clearTimeout(dnsTimer);
       if (dnsAbort) signal?.removeEventListener("abort", dnsAbort);
     });
-    signal?.throwIfAborted();
-    if (!addresses.length || addresses.some((a) => !publicAddress(a.address))) throw new Error("Private network refused");
+    checkSignal(signal);
+    if (!addresses.length) throw fault('unknown','dns','Empty DNS answer');
+    if (addresses.some((a) => !publicAddress(a.address))) throw fault('unsafe','dns','Private network refused');
     const selected = addresses[0];
     const response = await new Promise<{ status: number; text: string; location?: string }>((resolve, reject) => {
       const remaining = deadline - Date.now();
-      if (remaining <= 0) { reject(new Error("Fetch timeout")); return; }
+      if (remaining <= 0) { reject(fault('timeout','request','Fetch timeout')); return; }
       const req = (requestFn || (target.protocol === "https:" ? httpsRequest : httpRequest))(
         target,
         {
@@ -60,7 +78,7 @@ export async function pinnedFetch(
           let bytes = 0;
           res.on("data", (chunk: Buffer) => {
             bytes += chunk.length;
-            if (bytes > 2_000_000) { res.destroy(new Error("Response too large")); return; }
+            if (bytes > 2_000_000) { res.destroy(fault('response_too_large','request','Response too large')); return; }
             chunks.push(chunk);
           });
           res.on("error", reject);
@@ -69,21 +87,30 @@ export async function pinnedFetch(
           );
         }
       );
-      const timer = setTimeout(() => req.destroy(new Error("Fetch timeout")), remaining);
-      const abort = () => req.destroy(new Error("Audit cancelled"));
+      const timer = setTimeout(() => req.destroy(fault('timeout','request','Fetch timeout')), remaining);
+      const abort = () => req.destroy(fault('cancelled','request','Audit cancelled'));
       signal?.addEventListener("abort", abort, { once: true });
       if (signal?.aborted) abort();
       req.on("close", () => { clearTimeout(timer); signal?.removeEventListener("abort", abort); });
       req.on("error", reject);
       req.end();
-    });
+    }).catch(error=>transportFault(error,'request'));
     if (response.status >= 300 && response.status < 400 && response.location) {
-      target = safeUrl(new URL(response.location, target).href);
+      let redirect:string;
+      try { redirect=new URL(response.location, target).href; } catch { throw fault('unknown','redirect','Invalid redirect'); }
+      target = checkedUrl(redirect,'redirect');
       continue;
     }
     return { status: response.status, text: response.status >= 200 && response.status < 300 ? response.text : "", finalUrl: target.href };
   }
-  throw new Error("Too many redirects");
+  throw fault('redirect_limit','redirect','Too many redirects');
+}
+
+export type TextObservation = {status:number;text:string;finalUrl:string} | {failure:FetchFailure} | null;
+/** Detailed core reader; legacy auxiliary fetchText retains its nullable contract. */
+export async function fetchTextObservation(url:string,timeoutMs=5000,fetcher:typeof pinnedFetch=pinnedFetch):Promise<TextObservation> {
+  try { return await fetcher(url,timeoutMs); }
+  catch(error) { if(error instanceof FetchFault)return {failure:error.failure}; throw error; }
 }
 
 export async function fetchText(

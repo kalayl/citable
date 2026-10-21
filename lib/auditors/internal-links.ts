@@ -1,8 +1,31 @@
 import { CategoryResult, CrawlContext, Issue } from "../types";
-import { matchAll } from "../http";
+import { parse } from 'next/dist/compiled/node-html-parser';
 import { finalize, failCategory } from "./util";
 
-function internalHrefs(html:string,baseUrl:string):string[]{const origin=new URL(baseUrl).origin;return matchAll(/<a[^>]+href\s*=\s*["']([^"'#]+)["']/gi,html).flatMap(m=>{try{const url=new URL(m[1],baseUrl);if(!["http:","https:"].includes(url.protocol)||url.origin!==origin)return [];url.search="";url.hash="";return [url.href.replace(/\/$/,"")];}catch{return [];}}).filter(h=>!/\.(css|js|png|jpg|jpeg|gif|svg|ico|pdf|xml|zip)$/i.test(h));}
+/** Parser-observed static anchors, excluding common inert/raw-text ancestors.
+ * Same-origin HTTP(S) targets have query/fragment/trailing slash normalized;
+ * fragment-only navigation and existing asset classes are excluded.
+ * This is not browser-conformant HTML, rendered navigation or a reachability crawl.
+ */
+function internalHrefs(html: string, baseUrl: string): string[] {
+  const origin = new URL(baseUrl).origin;
+  return parse(html).querySelectorAll('a').flatMap(node => {
+    // The bundled parser can expose anchor-looking raw text and template content.
+    for (let parent = node.parentNode; parent; parent = parent.parentNode) {
+      if (/^(template|textarea|title|script|style|xmp|iframe|noembed|noframes|plaintext)$/i.test(parent.tagName ?? '')) return [];
+    }
+    const href = node.getAttribute('href')?.trim();
+    if (!href || href.startsWith('#')) return [];
+    try {
+      const url = new URL(href, baseUrl);
+      if (!['http:', 'https:'].includes(url.protocol) || url.origin !== origin) return [];
+      url.search = '';
+      url.hash = '';
+      const normalized = url.href.replace(/\/$/, '');
+      return /\.(css|js|png|jpg|jpeg|gif|svg|ico|pdf|xml|zip)$/i.test(normalized) ? [] : [normalized];
+    } catch { return []; }
+  });
+}
 
 export async function auditInternalLinks(ctx: CrawlContext): Promise<CategoryResult> {
   if (!ctx.homepage) {

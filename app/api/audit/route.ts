@@ -9,6 +9,7 @@ import type { AuditResult } from "@/lib/types";
 import {z} from "zod";
 import {validateFrozenPanel} from "@/lib/audit-panel";
 import {jsonBody,apiFailure,ApiError} from "@/lib/tenant";
+import {auditFailureResponse} from '@/lib/audit-failure';
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -101,7 +102,10 @@ export async function POST(req: NextRequest) {
     if (isNew) attachSessionCookie(res, sessionId);
     return res;
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Audit failed";
-    return NextResponse.json({ error: message }, { status: 500 });
+    const failure=auditFailureResponse(e);
+    const res=NextResponse.json(failure.body,{status:failure.status});
+    res.headers.set('Cache-Control','no-store');
+    if(isNew)attachSessionCookie(res,sessionId);
+    return res;
   }
 }

@@ -46,6 +46,7 @@ export interface CrawlContext {
   baseUrl: string; // normalized origin, e.g. https://example.com
   domain: string;
   homepage: PageData | null;
+  homepageFailure?: import('./audit-failure').FetchFailure;
   samplePages: PageData[]; // up to 9 additional pages
   sitemapUrls: string[];
   panel?: import('./audit-panel').AuditPanel;
