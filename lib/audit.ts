@@ -211,7 +211,7 @@ export async function runAudit(
 
     const allIssues = categories.flatMap((c) =>
       c.issues
-        .filter((i) => i.severity !== "pass" && i.fix)
+        .filter((i) => i.severity !== "pass" && i.fix && !i.optional)
         .map((i) => ({
           category: c.name,
           severity: i.severity,

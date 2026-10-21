@@ -11,7 +11,7 @@ export function finalize(
     (a, b) => rank(a.severity) - rank(b.severity)
   );
   const topFixes = ranked
-    .filter((i) => i.severity !== "pass" && i.fix)
+    .filter((i) => i.severity !== "pass" && i.fix && !i.optional)
     .slice(0, 3)
     .map((i) => i.fix);
   return { name, key, score: clamped, issues: ranked, topFixes };

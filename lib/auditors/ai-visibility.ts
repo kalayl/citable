@@ -1,6 +1,6 @@
 import { CategoryResult, CrawlContext, Issue, PageData } from "../types";
-import { attr, fetchText, matchAll } from "../http";
-import { inferBrandIdentity, mentionsBrand, organizationNodes } from "./brand-identity";
+import { fetchText, matchAll } from "../http";
+import { identityAttr, inferBrandIdentity, mentionsBrand, organizationNodes, siteOrganizationNodes } from "./brand-identity";
 import { finalize, failCategory } from "./util";
 
 /**
@@ -26,7 +26,7 @@ function checkBrandInTitle(html: string, brand: string): boolean {
 
 function checkBrandInMeta(html: string, brand: string): boolean {
   return matchAll(/<meta\b[^>]*>/gi, html).some(m =>
-    attr(m[0], "name")?.toLowerCase() === "description" && mentionsBrand(attr(m[0], "content") ?? "", brand)
+    identityAttr(m[0], "name")?.toLowerCase() === "description" && mentionsBrand(identityAttr(m[0], "content") ?? "", brand)
   );
 }
 
@@ -34,28 +34,6 @@ function checkBrandInH1(html: string, brand: string): boolean {
   const h1Match = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
   if (!h1Match) return false;
   return mentionsBrand(h1Match[1], brand);
-}
-
-function extractSameAsCount(jsonLdBlocks: string[]): number {
-  let count = 0;
-  for (const block of jsonLdBlocks) {
-    try {
-      const parsed = JSON.parse(block.trim());
-      const nodes = Array.isArray(parsed)
-        ? parsed
-        : parsed["@graph"] && Array.isArray(parsed["@graph"])
-          ? parsed["@graph"]
-          : [parsed];
-      for (const n of nodes) {
-        if (n && n["@type"] === "Organization" && Array.isArray(n.sameAs)) {
-          count += n.sameAs.length;
-        }
-      }
-    } catch {
-      // invalid JSON
-    }
-  }
-  return count;
 }
 
 async function checkWikidata(domain: string): Promise<boolean> {
@@ -139,7 +117,8 @@ export async function auditAiVisibility(ctx: CrawlContext): Promise<CategoryResu
   if (metaRatio < 0.3) {
     issues.push({
       severity: "warning",
-      message: `Brand name missing from ${pages.length - metaHits}/${pages.length} meta descriptions`,
+      message: `Optional brand signal: Brand name missing from ${pages.length - metaHits}/${pages.length} meta descriptions`,
+      optional: true,
       fix: "Consider mentioning the observed brand where useful to readers. Brand omission alone is not a metadata defect or evidence of reduced AI citations; retain accurate descriptions.",
     });
   } else {
@@ -152,11 +131,6 @@ export async function auditAiVisibility(ctx: CrawlContext): Promise<CategoryResu
   }
 
   // 4. Organization JSON-LD with brand name (20 points)
-  const jsonLdBlocks = matchAll(
-    /<script[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
-    ctx.homepage.html
-  ).map((m) => m[1]);
-
   const orgName = identity.organizationName;
   if (orgName) {
     score += 10;
@@ -172,7 +146,7 @@ export async function auditAiVisibility(ctx: CrawlContext): Promise<CategoryResu
   }
 
   // 5. sameAs links (social profiles) (10 points)
-  const sameAsCount = extractSameAsCount(jsonLdBlocks);
+  const sameAsCount = new Set(siteOrganizationNodes(ctx).flatMap(n => Array.isArray(n.sameAs) ? n.sameAs.filter((u): u is string => typeof u === "string" && /^https?:\/\//.test(u)) : [])).size;
   if (sameAsCount >= 3) {
     score += 10;
     issues.push({ severity: "pass", message: `${sameAsCount} sameAs social profile links in Organization schema`, fix: "" });

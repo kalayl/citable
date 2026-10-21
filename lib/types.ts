@@ -4,6 +4,7 @@ export interface Issue {
   severity: Severity;
   message: string;
   fix: string;
+  optional?: boolean; // Advisory signal, not a confirmed defect or priority fix.
 }
 
 export interface CategoryResult {
