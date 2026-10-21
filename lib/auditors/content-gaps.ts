@@ -5,8 +5,8 @@ import { metadataValues } from "./brand-identity";
 import { staticElements, jsonLdBlocks } from "./static-elements";
 
 /**
- * Content Gaps auditor — identifies missing content that limits
- * AI citation potential. Checks:
+ * Content patterns auditor. Observed static patterns, not demonstrated
+ * content gaps or AI citation potential. Checks:
  *
  * 1. Thin content pages (<500 words of static text)
  * 2. Missing question-based content (FAQ sections, Q&A format)
@@ -142,17 +142,17 @@ export async function auditContentGaps(ctx: CrawlContext): Promise<CategoryResul
 
   if (pagesWithoutMeta.length > pages.length / 2) {
     issues.push({
-      severity: "warning",
+      severity: "warning", optional: true,
       message: `${pagesWithoutMeta.length}/${pages.length} sampled pages have no meta description`,
       evidence: pageEvidence(ctx, "meta-description-absent", pagesWithoutMeta),
       fix: "Review descriptive metadata where it helps users understand indexable pages. No AI citation outcome is established by this sampled metadata check.",
     });
   } else if (pagesWithoutMeta.length > 0) {
     issues.push({
-      severity: "warning",
+      severity: "warning", optional: true,
       message: `${pagesWithoutMeta.length}/${pages.length} pages missing meta descriptions`,
       evidence: pageEvidence(ctx, "meta-description-absent", pagesWithoutMeta),
-      fix: "Add meta descriptions to the remaining pages.",
+      fix: "Review whether a description serves the affected page\'s purpose before changing metadata; absence alone does not establish a required fix.",
     });
   } else {
     issues.push({ severity: "pass", message: "All sampled pages have meta descriptions", fix: "" });

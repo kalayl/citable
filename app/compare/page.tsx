@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import MeasurementSummary, { LegacyScoreNote } from "@/components/MeasurementSummary";
+import type { PublicMeasurement } from "@/lib/audit-measurement";
 
 type Issue = {
   severity: "critical" | "warning" | "pass";
@@ -18,6 +20,7 @@ type CategoryResult = {
 };
 
 type AuditResult = {
+  measurement?: PublicMeasurement;
   domain: string;
   url: string;
   overallScore: number;
@@ -49,7 +52,7 @@ function Gauge({ score, domain, label }: { score: number; domain: string; label:
         />
         <circle
           cx="60" cy="60" r="52" fill="none"
-          stroke={score >= 80 ? "#55724E" : score >= 60 ? "#D4A437" : "#AD4231"}
+          stroke="#6B7280"
           strokeWidth="4" strokeLinecap="round"
           strokeDasharray={`${(score / 100) * 2 * Math.PI * 52} ${2 * Math.PI * 52}`}
           transform="rotate(-90 60 60)"
@@ -60,7 +63,7 @@ function Gauge({ score, domain, label }: { score: number; domain: string; label:
         </text>
         <text x="60" y="78" textAnchor="middle" className="fill-gray-400"
           fontSize="12" fontFamily="var(--font-sans)">
-          of 100
+          legacy / 100
         </text>
       </svg>
       <p className="mt-2 font-hand text-base text-gray-600">{label}</p>
@@ -144,7 +147,7 @@ export default function ComparePage() {
             Compare website readiness
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-gray-600">
-            Audit two public websites with the same eleven checks. Compare category scores, not predicted citations.
+            Audit two public websites with the same eleven checks. Compare bounded findings and review experimental legacy values separately. Different scopes and purposes can invalidate interpretation.
           </p>
         </div>
 
@@ -164,7 +167,7 @@ export default function ComparePage() {
           </button>
         </form>
 
-        {state === "idle" && <div className="comparison-guide"><h2 className="text-lg font-semibold">A like-for-like readiness check</h2><p>Both URLs are audited with the same eleven categories. The report compares each score and sorts the category gaps from largest to smallest.</p><p>This is a website check, not a measurement of mentions or citations in model answers. For those, use a private provider panel.</p></div>}
+        {state === "idle" && <div className="comparison-guide"><h2 className="text-lg font-semibold">An exploratory website comparison</h2><p>Both URLs use eleven category rules, but page coverage and applicability may differ. Category gaps do not establish comparable adequacy or business impact.</p><p>This is a website check, not a measurement of mentions or citations in model answers. For those, use a private provider panel.</p></div>}
 
         {state === "loading" && (
           <div className="sketch-card mt-8 p-6">
@@ -196,7 +199,8 @@ export default function ComparePage() {
 
         {state === "done" && data && (
           <div className="mt-8 space-y-8">
-            {/* Dual gauges */}
+            <MeasurementSummary measurement={data.you.measurement} /><MeasurementSummary measurement={data.them.measurement} /><LegacyScoreNote />
+            {/* Legacy values */}
             <div className="sketch-card p-6">
               <div className="flex items-start justify-around gap-6 max-sm:flex-col max-sm:items-center">
                 <Gauge
@@ -207,13 +211,7 @@ export default function ComparePage() {
                 <div className="text-center max-sm:mt-2">
                   <p className="font-hand text-xl text-gray-400">vs</p>
                   <p
-                    className={`mt-1 font-serif text-3xl font-semibold tabular-nums ${
-                      overallDiff > 0
-                        ? "text-emerald-600"
-                        : overallDiff < 0
-                          ? "text-red-500"
-                          : "text-gray-500"
-                    }`}
+                    className="mt-1 font-serif text-3xl font-semibold tabular-nums text-gray-600"
                   >
                     {overallDiff > 0 ? "+" : ""}
                     {overallDiff}
@@ -229,10 +227,10 @@ export default function ComparePage() {
               <div className="mt-6 border-t border-gray-200 pt-4 text-center">
                 <p className="font-hand text-lg text-accent-600">
                   {overallDiff > 0
-                    ? `Your readiness score is ${overallDiff} points higher.`
+                    ? `Your experimental legacy score is ${overallDiff} points higher.`
                     : overallDiff < 0
-                      ? `Their readiness score is ${-overallDiff} points higher. Review the category gaps below.`
-                      : "The overall readiness scores are equal."}
+                      ? `Their experimental legacy score is ${-overallDiff} points higher. Review the category gaps below.`
+                      : "The overall experimental legacy scores are equal."}
                 </p>
                 <div className="mt-3 flex flex-col justify-center gap-2 sm:flex-row">
                   <Link
@@ -257,24 +255,17 @@ export default function ComparePage() {
                 Category by category
               </p>
               <p className="mt-1 text-xs text-gray-400">
-                <span className="font-medium text-emerald-600">you win</span>
-                {" · "}
-                <span className="font-medium text-red-500">they win</span>
-                {" · "}sorted by biggest gap first
+                Exploratory legacy differences, not wins, readiness certification or verified improvements.
               </p>
               <div className="mt-5 space-y-5">
                 {data.deltas.map((d, i) => {
                   const youWin = d.diff > 0;
                   const tie = d.diff === 0;
-                  const rowTone = tie
-                    ? "text-gray-500"
-                    : youWin
-                      ? "text-emerald-600"
-                      : "text-red-500";
+                  const rowTone = "text-gray-600";
                   return (
                     <div key={d.category}>
                       <div className="flex items-baseline justify-between text-sm">
-                        <span className="font-medium text-gray-700">{d.category}</span>
+                        <span className="font-medium text-gray-700">{d.category === "AI visibility" ? "Brand and entity metadata" : d.category}<MeasurementSummary category={data.you.categories.find(c => c.name === d.category) || {}} measurement={data.you.measurement} /><MeasurementSummary category={data.them.categories.find(c => c.name === d.category) || {}} measurement={data.them.measurement} /></span>
                         <span className={`font-mono tabular-nums font-medium ${rowTone}`}>
                           {tie ? "even" : youWin ? "▲" : "▼"}{" "}
                           {tie ? "" : `${Math.abs(d.diff)}`}
@@ -289,13 +280,7 @@ export default function ComparePage() {
                           <span className="w-10 shrink-0 font-hand text-[11px] text-gray-400">you</span>
                           <div className="ink-bar h-1.5 flex-1 overflow-hidden bg-gray-100">
                             <div
-                              className={`ink-bar h-full origin-left animate-bar-grow ${
-                                d.youScore >= 80
-                                  ? "bg-emerald-600"
-                                  : d.youScore >= 60
-                                    ? "bg-amber-400"
-                                    : "bg-red-500"
-                              }`}
+                              className="ink-bar h-full origin-left animate-bar-grow bg-gray-500"
                               style={{ width: `${d.youScore}%`, animationDelay: `${i * 70}ms` }}
                             />
                           </div>

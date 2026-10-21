@@ -1,3 +1,4 @@
+import { LEGACY_NOTICE } from "@/lib/audit-measurement";
 import {sql} from 'drizzle-orm';
 import {tenant,jsonBody,apiFailure,ApiError} from '@/lib/tenant';
 import {boundedLimit,safeUrl} from '@/lib/safety';
@@ -15,7 +16,7 @@ export function privateResponse(value:unknown,status=200){return Response.json(v
 function failure(e:unknown){const r=apiFailure(e);r.headers.set('Cache-Control','private, no-store');return r;}
 export async function GET(req:Request,{params}:Context){try{const {owner}=await tenant(),domain=safeUrl((await params).domain).hostname,u=new URL(req.url),snapshotId=u.searchParams.get('snapshotId');if(snapshotId){if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(snapshotId))throw new ApiError(400,'Invalid snapshot ID');const s=await ownedSnapshot(owner,domain,snapshotId);return privateResponse({id:s.id,createdAt:s.created_at,result:await privateReport(req,s.result)});}
  const limit=boundedLimit(u.searchParams.get('limit')),c=decodeCursor(u.searchParams.get('cursor')); const r=await durable().execute(sql`SELECT id,overall_score AS "overallScore",category_scores AS "categoryScores",created_at AS "createdAt",result->'methodology' AS methodology,result->'trackingEvidence'->'checks' AS checks,result->>'crawledAt' AS "crawledAt" FROM audit_snapshots WHERE owner=${owner} AND domain=${domain} ${c?sql`AND (created_at,id)<(${c.time}::timestamptz,${c.id})`:sql``} ORDER BY created_at DESC,id DESC LIMIT ${limit}`);
- const response=privateResponse(r.rows);const last=r.rows.at(-1);if(last&&r.rows.length===limit)response.headers.set('X-Next-Cursor',encodeCursor(last.createdAt,last.id));return response;
+ const response=privateResponse(r.rows.map(row=>({...row,legacyScoreNotice:LEGACY_NOTICE,measurementStatus:"Historical projection: full bounded measurement requires snapshot details; no inferred pass"})));const last=r.rows.at(-1);if(last&&r.rows.length===limit)response.headers.set('X-Next-Cursor',encodeCursor(last.createdAt,last.id));return response;
  }catch(e){return failure(e);}}
 export async function POST(req:Request,{params}:Context){try{const {owner}=await tenant();const origin=req.headers.get('origin');if(!origin||origin!==new URL(process.env.AUTH_URL||req.url).origin)throw new ApiError(403,'Same-origin confirmation required');const input=CaptureSchema.parse(await jsonBody(req)),domain=ownedDomain((await params).domain);await trackingReady();
  let panel:string[]|undefined;let bound:object={schemaVersion:TRACKING_VERSION,...input,method:'native-inputs-v1'};

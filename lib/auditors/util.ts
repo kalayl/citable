@@ -15,7 +15,7 @@ export function compareIssues(a: Issue, b: Issue): number {
 }
 function affected(issue: Issue): number { return new Set(issue.evidence?.sources.map(s => s.url) ?? []).size; }
 export function priorityFixes(categories: CategoryResult[]): { category: string; severity: Issue['severity']; message: string; fix: string }[] {
-  return categories.flatMap(category => category.issues.filter(i => i.severity !== 'pass' && i.fix && !i.optional).map(issue => ({ ...issue, category: category.name })))
+  return categories.flatMap(category => category.issues.filter(i => i.severity !== 'pass' && i.fix && !i.optional && (!i.outcome || i.outcome === 'Confirmed issue')).map(issue => ({ ...issue, category: category.name })))
     .sort(compareIssues).slice(0, 5).map(({ category, severity, message, fix }) => ({ category, severity, message, fix }));
 }
 

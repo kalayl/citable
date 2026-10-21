@@ -14,9 +14,9 @@ const siteUrl = "https://llmscore.io";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "LLMScore — What's your LLM score?",
+  title: "LLMScore - Website findings for AI search",
   description:
-    "LLMScore audits your website's AI search readiness: llms.txt, JSON-LD, AI-crawler robots config, content extractability, sitemaps, canonicals and more. Get your LLM score (0–100) with ranked fixes.",
+    "Inspect eleven areas of sampled website evidence and review manual recommendations. Bounded findings, not measured AI citations. Experimental legacy numbers are not readiness certification or risk indicators.",
   keywords: [
     "LLM score",
     "LLM optimization",
@@ -28,9 +28,9 @@ export const metadata: Metadata = {
     "GEO",
   ],
   openGraph: {
-    title: "LLMScore — What's your LLM score?",
+    title: "LLMScore - Website findings for AI search",
     description:
-      "Get your LLM score. LLMScore audits the LLM layer on top of your SEO: llms.txt, JSON-LD, AI crawlers, extractability.",
+      "Inspect eleven areas of sampled website evidence and review manual recommendations. Bounded findings, not measured AI citations. Experimental legacy numbers are not readiness certification or risk indicators.",
     url: siteUrl,
     siteName: "LLMScore",
     type: "website",
@@ -38,9 +38,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "LLMScore — What's your LLM score?",
+    title: "LLMScore - Website findings for AI search",
     description:
-      "Get your LLM score. Audit llms.txt, JSON-LD, AI crawlers and content extractability.",
+      "Inspect eleven areas of sampled website evidence and review manual recommendations. Bounded findings, not measured AI citations. Experimental legacy numbers are not readiness certification or risk indicators.",
     images: ["/og.png"],
   },
   robots: { index: true, follow: true },
@@ -75,7 +75,7 @@ const jsonLd = {
       operatingSystem: "Web",
       url: siteUrl,
       description:
-        "AI search readiness audit tool. Point LLMScore at a URL and get a 0–100 AI search readiness score with ranked, actionable fixes across llms.txt, JSON-LD, AI-crawler robots config, content extractability, sitemaps, canonicals, social cards and internal linking.",
+        "Inspect eleven areas of sampled website evidence and review manual recommendations. Bounded findings, not measured AI citations. Experimental legacy numbers are not readiness certification or risk indicators.",
       offers: {
         "@type": "Offer",
         price: "0",

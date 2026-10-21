@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import MeasurementSummary, { LegacyScoreNote } from "./MeasurementSummary";
+import type { PublicMeasurement } from "@/lib/audit-measurement";
 import { emitProductEvent } from "./ProductTelemetry";
 
 
@@ -20,6 +22,7 @@ type CategoryResult = {
 };
 
 type AuditResult = {
+  measurement?: PublicMeasurement;
   domain: string;
   overallScore: number;
   categories: CategoryResult[];
@@ -28,17 +31,9 @@ type AuditResult = {
   locked?: boolean;
 };
 
-function barColor(score: number) {
-  if (score >= 80) return "bg-emerald-600";
-  if (score >= 60) return "bg-amber-400";
-  return "bg-red-500";
-}
+function barColor(_score: number) { return "bg-gray-500"; }
 
-function scoreLabel(score: number) {
-  if (score >= 80) return "Strong";
-  if (score >= 60) return "Needs work";
-  return "Critical";
-}
+
 
 export default function AuditWidget() {
   const [url, setUrl] = useState("");
@@ -171,24 +166,26 @@ export default function AuditWidget() {
           <div className="flex items-center justify-between">
             <div>
               <p className="font-hand text-base text-gray-500">
-                AI search readiness — {audited}
+                Website observations: {audited}
               </p>
-              <p className="mt-1 font-serif text-4xl font-semibold text-gray-900">
+              <MeasurementSummary measurement={result.measurement} />
+              <p className="mt-3 text-sm text-gray-600">Experimental legacy score</p>
+              <p className="mt-1 font-serif text-2xl font-semibold text-gray-900">
                 {result.overallScore}
                 <span className="text-lg font-normal text-gray-400">/100</span>
               </p>
             </div>
-            <span className="sketch-pill bg-gray-50 px-3 py-1 font-hand text-sm text-gray-600">
-              {scoreLabel(result.overallScore)}
-            </span>
+
           </div>
+          <LegacyScoreNote />
           <div className="mt-5 space-y-3">
             {result.categories.map((c, i) => (
               <div key={c.name}>
                 <div className="flex items-baseline justify-between text-sm">
-                  <span className="text-gray-700">{c.name}</span>
-                  <span className="tabular-nums text-gray-500">{c.score}/100</span>
+                  <span className="text-gray-700">{c.key === "ai-visibility" ? "Brand and entity metadata" : c.name}</span>
+                  <span className="tabular-nums text-gray-500">Legacy {c.score}/100</span>
                 </div>
+                <MeasurementSummary category={c} measurement={result.measurement} />
                 <div className="ink-bar mt-1 h-1.5 overflow-hidden bg-gray-100">
                   <div
                     className={`ink-bar h-full origin-left animate-bar-grow ${barColor(c.score)}`}
@@ -200,7 +197,7 @@ export default function AuditWidget() {
                 </div>
                 {c.issues.length > 0 && (
                   <p className="mt-1 text-xs text-gray-400">
-                    {c.issues.length} issue{c.issues.length > 1 ? "s" : ""} found
+                    {c.issues.length} emitted observation{c.issues.length > 1 ? "s" : ""} (not a confirmed-issue count)
                   </p>
                 )}
               </div>

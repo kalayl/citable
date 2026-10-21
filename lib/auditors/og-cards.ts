@@ -23,7 +23,7 @@ export async function auditOgCards(ctx: CrawlContext, check: typeof headCheck = 
   for (const field of ['title', 'description', 'image']) {
     if (!missing[field].length) continue;
     score -= Math.min(field === 'title' ? 30 : 25, missing[field].length * (field === 'title' ? 10 : 8));
-    issues.push({ severity: 'warning', message: `og:${field} missing on ${missing[field].length}/${pages.length} sampled pages`,
+    issues.push({ severity: 'warning', optional: true, message: `og:${field} missing on ${missing[field].length}/${pages.length} sampled pages`,
       evidence: pageEvidence(ctx, 'og-' + field + '-absent', missing[field]),
       fix: `Review og:${field} metadata on the affected pages where link sharing is intended; no AI citation outcome is established.` });
   }

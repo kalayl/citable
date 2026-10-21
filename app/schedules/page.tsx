@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { emitProductEvent } from "@/components/ProductTelemetry";
+import { LegacyScoreNote } from "@/components/MeasurementSummary";
 export default function SchedulesPage() {
   const { status } = useSession(); const [domain, setDomain] = useState(""), [frequency, setFrequency] = useState("weekly"), [schedules, setSchedules] = useState<any[]>([]), [history, setHistory] = useState<any[]>([]), [error, setError] = useState(""), [busy, setBusy] = useState(false);
   async function request(url: string, body?: object, method = "POST") { const res = await fetch(url, body ? { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : undefined); const data = await res.json(); if (!res.ok) throw new Error(data.error || "Request failed"); return data; }
@@ -13,7 +14,7 @@ export default function SchedulesPage() {
       <button className="block border p-2 my-3" disabled={busy || !domain} onClick={() => void action(async () => { await request("/api/audit/schedule", { domain, frequency, alertOptIn: false }); await load(); })}>Save schedule</button>
       <button className="underline" disabled={busy || !domain} onClick={() => void action(async () => { emitProductEvent("re_audit_requested"); await request(`/api/audit/${encodeURIComponent(domain)}/history`, {}); setHistory(await request(`/api/audit/${encodeURIComponent(domain)}/history`)); })}>Run fresh re-audit now (cache bypass)</button>
       {schedules.map((s) => <div key={s.id} className="border p-3 my-3"><p>{s.domain}: {s.frequency}, due {new Date(s.nextRunAt).toLocaleString()}</p><p>Last run: {s.lastAuditAt || "never"}; {s.lastError || "no recorded failure"}</p><button className="underline mr-4" disabled={busy} onClick={() => void action(async () => { setDomain(s.domain); setHistory(await request(`/api/audit/${s.domain}/history`)); })}>Owned history</button><button className="underline" disabled={busy} onClick={() => void action(async () => { await request("/api/audit/schedule", { domain: s.domain }, "DELETE"); await load(); })}>Delete schedule</button></div>)}
-      <h2 className="font-bold mt-5">History for selected domain</h2>{history.map((h, i) => <p key={i}>{h.createdAt}: {h.overallScore}/100</p>)}
+      <h2 className="font-bold mt-5">Experimental legacy history for selected domain</h2><LegacyScoreNote />{history.map((h, i) => <p key={i}>{h.createdAt}: {h.overallScore}/100</p>)}
       <button className="underline mt-3" disabled={busy || !domain} onClick={() => { if (window.confirm("Delete all your history for this domain?")) void action(async () => { await request(`/api/audit/${encodeURIComponent(domain)}/history`, {}, "DELETE"); setHistory([]); }); }}>Delete owned history</button>
     </>}{error && <p role="alert" className="text-red-700 my-3">{error}</p>}<a href="/visibility" className="underline block mt-5">Measured provider projects</a></main>;
 }

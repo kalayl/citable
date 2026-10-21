@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import MeasurementSummary, { LegacyScoreNote } from "./MeasurementSummary";
+import type { PublicMeasurement } from "@/lib/audit-measurement";
 import OwnedTracking from './OwnedTracking';
 
 type Severity = "critical" | "warning" | "pass";
-type Issue = { severity: Severity; message: string; fix: string };
+type Issue = { outcome?: import("@/lib/audit-measurement").Outcome; severity: Severity; message: string; fix: string };
 type Category = {
   name: string;
   key: string;
@@ -13,6 +15,7 @@ type Category = {
   topFixes: string[];
 };
 type Audit = {
+  measurement?: PublicMeasurement;
   domain: string;
   url: string;
   overallScore: number;
@@ -23,40 +26,10 @@ type Audit = {
   methodology?:import("@/lib/types").AuditResult["methodology"];
 };
 
-function scoreColor(score: number) {
-  if (score >= 80) return "text-emerald-600";
-  if (score >= 60) return "text-amber-600";
-  return "text-red-600";
-}
-function barColor(score: number) {
-  if (score >= 80) return "bg-emerald-600";
-  if (score >= 60) return "bg-amber-400";
-  return "bg-red-500";
-}
-function label(score: number) {
-  if (score >= 80) return "strong";
-  if (score >= 60) return "needs work";
-  return "at risk";
-}
-
-function SeverityBadge({ s }: { s: Severity }) {
-  if (s === "critical")
-    return (
-      <span className="shrink-0 rounded bg-red-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-red-600">
-        Critical
-      </span>
-    );
-  if (s === "warning")
-    return (
-      <span className="shrink-0 rounded bg-amber-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-amber-600">
-        Warning
-      </span>
-    );
-  return (
-    <span className="shrink-0 rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-600">
-      Pass
-    </span>
-  );
+function scoreColor(_score: number) { return "text-gray-700"; }
+function barColor(_score: number) { return "bg-gray-500"; }
+function SeverityBadge({ outcome = "Unknown" }: { s?: Severity; outcome?: import("@/lib/audit-measurement").Outcome }) {
+ return <span className="shrink-0 rounded bg-gray-50 px-1.5 py-0.5 text-xs text-gray-700">{outcome}</span>;
 }
 
 type Repo = { fullName: string; url: string };
@@ -64,8 +37,8 @@ type HistoryPoint = { overallScore: number; createdAt: string };
 
 function ScoreHistory({ points }: { points: HistoryPoint[] }) {
   const delta = points[points.length - 1].overallScore - points[0].overallScore;
-  return <section className="score-history"><h2 className="text-lg font-semibold">Score history</h2>
-    <p className="mt-2 text-sm text-gray-600">{delta > 0 ? "+" : ""}{delta} points from the first to the latest audit shown. Exploratory history only: method and page-panel equivalence are not established. Readiness scores, not measured citations.</p>
+  return <section className="score-history"><h2 className="text-lg font-semibold">Experimental legacy score history</h2><LegacyScoreNote />
+    <p className="mt-2 text-sm text-gray-600">{delta > 0 ? "+" : ""}{delta} points from the first to the latest audit shown. Exploratory history only: method and page-panel equivalence are not established. Experimental legacy values, not measured citations or verified improvements.</p>
     <table><thead><tr><th scope="col">Audit time</th><th scope="col">Score / 100</th></tr></thead><tbody>
       {points.map((point, i) => <tr key={`${point.createdAt}-${i}`}><td>{new Date(point.createdAt).toLocaleString()}</td><td>{point.overallScore}</td></tr>)}
     </tbody></table>
@@ -329,18 +302,18 @@ export default function ReportView({ domain }: { domain: string }) {
       <div className="report-overview">
         <div>
           <h1 className="report-title">{audit.domain}</h1>
-          <p className="report-summary">AI-search readiness: {label(audit.overallScore)}.</p>
+          <MeasurementSummary measurement={audit.measurement} /><p className="report-summary">Experimental legacy numeric score</p>
           <p className="report-score"><span className={scoreColor(audit.overallScore)}>{audit.overallScore}</span><span> / 100</span></p>
-          <p className="report-summary">{audit.pagesCrawled} pages crawled. Audited {new Date(audit.crawledAt).toLocaleString()}.</p>
+          <LegacyScoreNote /><p className="report-summary">{audit.pagesCrawled} pages crawled. Audited {new Date(audit.crawledAt).toLocaleString()}.</p>
           <details className="mt-4 text-sm" style={{overflowWrap:'anywhere'}}><summary>Audit evidence and limitations</summary><p>Method {audit.methodology?.version||'legacy, provenance unavailable'}; source {audit.methodology?.sourceVersion||'unknown'}. Sampled technical readiness, not measured citations, traffic or enquiries. Method changes are not comparable score improvements.</p>{audit.methodology?.panel&&<><p>Selected {audit.methodology.panel.selected.length}, successful {audit.methodology.panel.receipts.filter(p=>p.outcome==='ok').length}, failed {audit.methodology.panel.receipts.filter(p=>p.outcome==='failed').length}. Selection {audit.methodology.panel.selection}.</p><p>Started {audit.methodology.panel.startedAt}; finished {audit.methodology.panel.finishedAt}. Panel SHA-256 {audit.methodology.panel.panelSha256}.</p><ul>{audit.methodology.panel.receipts.map(p=><li key={p.requestedUrl}>{p.requestedUrl}: {p.outcome}, HTTP {p.status??'unknown'}; final {p.finalUrl||'unavailable'}; Evaluated decoded HTML SHA-256 {p.evaluatedTextSha256||'unavailable'}</li>)}</ul><details><summary>Excluded pages ({audit.methodology.panel.excluded.length})</summary><ul>{audit.methodology.panel.excluded.map((p,i)=><li key={i}>{p.url}: {p.reason}</li>)}</ul></details><p>For a matched HTML-panel retest use these exact selected pages and the same method/source. Failed coverage or changed redirects invalidate matching. Auxiliary files and sitemap/status-check scopes remain live: aggregate score comparability is unverified. Excluded URLs are discovered candidates only; sitemap indexes read at most three children. Hashes cover evaluated decoded text, not raw response bytes.</p></>}</details>
           <p className="text-sm text-gray-600">Weighted website checks, not a prediction of citations. Review the evidence and ranked fixes below.</p>
         </div>
         <div className="report-categories" aria-label="Category scores">
           {audit.categories.map((c) => (
             <div key={c.key} className="report-category-row">
-              <span>{c.name}</span>
+              <span>{c.key === "ai-visibility" ? "Brand and entity metadata" : c.name}</span>
               <div className="h-1.5 bg-gray-200" aria-hidden="true"><div className="h-full bg-accent-600" style={{ width: `${c.score}%` }} /></div>
-              <span>{c.score}</span>
+              <MeasurementSummary category={c} measurement={audit.measurement} /><span>Legacy {c.score}</span>
             </div>
           ))}
         </div>
@@ -366,7 +339,7 @@ export default function ReportView({ domain }: { domain: string }) {
                 className="flex items-start gap-3 rounded-xl border border-gray-200 p-4"
               >
                 <span className="mt-0.5 font-mono text-sm text-gray-400">{i + 1}.</span>
-                <SeverityBadge s={f.severity} />
+                <SeverityBadge outcome={audit.measurement ? "Confirmed issue" : "Unknown"} />
                 <div>
                   <p className="text-sm font-medium">{f.message}</p>
                   <p className="mt-1 text-sm text-gray-500">{f.fix}</p>
@@ -395,14 +368,12 @@ export default function ReportView({ domain }: { domain: string }) {
             <details
               key={c.key}
               className="group rounded-xl border border-gray-200"
-              open={c.score < 80}
+              open={true}
             >
               <summary className="flex cursor-pointer list-none items-center gap-4 p-4">
-                <span className={`font-mono text-lg font-semibold ${scoreColor(c.score)}`}>
-                  {c.score}
-                </span>
-                <span className="font-medium">{c.name}</span>
-                <div className="ml-auto h-1.5 w-32 overflow-hidden rounded-full bg-gray-100">
+                <span className="font-medium">{c.key === "ai-visibility" ? "Brand and entity metadata" : c.name}<MeasurementSummary category={c} measurement={audit.measurement} /></span>
+                <span className="ml-auto text-xs text-gray-500">Experimental legacy {c.score}/100</span>
+                <div className="h-1.5 w-32 overflow-hidden rounded-full bg-gray-100">
                   <div
                     className={`h-full rounded-full ${barColor(c.score)}`}
                     style={{ width: `${c.score}%` }}
@@ -412,7 +383,7 @@ export default function ReportView({ domain }: { domain: string }) {
               <ul className="space-y-2 border-t border-gray-100 p-4">
                 {c.issues.map((iss, i) => (
                   <li key={i} className="flex items-start gap-3 text-sm">
-                    <SeverityBadge s={iss.severity} />
+                    <SeverityBadge outcome={iss.outcome} />
                     <div>
                       <p className="text-gray-800">{iss.message}</p>
                       {iss.fix && iss.severity !== "pass" && (

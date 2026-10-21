@@ -1,3 +1,4 @@
+import { CHECK_DOCUMENTATION } from "@/lib/check-documentation";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LogoMark } from "@/components/Logo";
@@ -14,7 +15,7 @@ export const CHECKS = [
   { slug: "canonicals", name: "Canonicals" },
   { slug: "og-cards", name: "OG / Twitter cards" },
   { slug: "internal-links", name: "Internal linking" },
-  { slug: "ai-visibility", name: "AI visibility" },
+  { slug: "ai-visibility", name: "Brand and entity metadata" },
   { slug: "content-gaps", name: "Content gaps" },
 ] as const;
 
@@ -25,7 +26,7 @@ export function checkMetadata(
 ): Metadata {
   const url = `${SITE_URL}/checks/${slug}`;
   return {
-    title: `${title} — LLMScore`,
+    title: `${title} - LLMScore`,
     description,
     alternates: { canonical: url },
     openGraph: {
@@ -158,7 +159,7 @@ export function CheckShell({
 
         <div className="sketch-card mt-16 p-6 text-center">
           <p className="font-serif text-xl font-semibold text-gray-900">
-            How does your site score on this check?
+            What observations does this check return?
           </p>
           <p className="mt-2 text-sm text-gray-500">
             LLMScore audits eleven readiness categories.
@@ -194,10 +195,23 @@ export function CheckShell({
       <footer className="mx-auto flex max-w-3xl flex-col items-center justify-between gap-4 border-t border-gray-200 px-6 py-10 text-sm text-gray-400 sm:flex-row">
         <div className="flex items-center gap-2.5">
           <LogoMark size={18} />
-          <span>LLMScore — AI search readiness audits</span>
+          <span>LLMScore - AI search readiness audits</span>
         </div>
         <p>© {new Date().getFullYear()} LLMScore</p>
       </footer>
     </main>
   );
+}
+
+export function CheckDocumentation({slug}:{slug:string}) {
+ const doc = CHECK_DOCUMENTATION.find(d => d.slug === slug)!;
+ return <CheckShell slug={slug} annotation="Bounded observations" h1={doc.title}>
+ <Tldr>{doc.summary}</Tldr>
+ <Section title="What the current check observes"><p>{doc.observed}</p></Section>
+ <Section title="Context and prerequisites"><p>{doc.limits}</p></Section>
+ <Section title="How to review the observation"><p>{doc.review}</p></Section>
+ <Section title="Illustrative example, not a universal prescription"><CodePanel label="Interpret in the actual page context">{doc.example}</CodePanel><p>{doc.interpretation}</p></Section>
+ <Section title="Measurement and experimental legacy calculation"><p>Public measurement separates Confirmed issue, Advisory, Unknown, Not applicable and Observed pass. An observed pass applies only to an explicit bounded rule; absence of an emitted failure is not a pass. Missing prerequisites do not earn repair credit.</p><p>{doc.calculation}</p><p>Legacy values are clamped to 0..100 and rounded. They are not readiness certification, risk indicators or predicted citation outcomes. Method changes do not rewrite historical records.</p><Link href="/onboarding" className="underline">Full methodology and fixed weights</Link></Section>
+ <Section title="Sources and further manual validation"><p>The observations above describe the local implementation, not guarantees from these sources. Protocol and provider documents help interpret purpose and perform checks this audit does not implement.</p><ul>{doc.sources.map(s=><li key={s.url}><a href={s.url} className="underline" rel="noreferrer">{s.label}</a></li>)}</ul></Section>
+ </CheckShell>;
 }

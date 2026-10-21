@@ -27,7 +27,7 @@ export async function auditCanonicals(ctx: CrawlContext): Promise<CategoryResult
   }
   if (absent.length) {
     score -= Math.min(50, absent.length * 15);
-    issues.push({severity: absent.length === pages.length ? 'critical' : 'warning', message: `${absent.length}/${pages.length} sampled pages have no canonical tag`, evidence: pageEvidence(ctx,'canonical-absent',absent), fix: 'Review canonical metadata for indexable page templates where duplicate or parameter URLs need consolidation. Sampled absence alone does not establish authority loss or require every utility page to add a canonical.'});
+    issues.push({severity: 'warning', optional: true, message: `${absent.length}/${pages.length} sampled pages have no canonical tag`, evidence: pageEvidence(ctx,'canonical-absent',absent), fix: 'Review canonical metadata for indexable page templates where duplicate or parameter URLs need consolidation. Sampled absence alone does not establish authority loss or require every utility page to add a canonical.'});
   }
   if (missingHref.length) {
     score -= Math.min(50, missingHref.length * 15);

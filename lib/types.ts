@@ -9,6 +9,7 @@ export interface Issue {
   before?: string;
   after?: string;
   optional?: boolean; // Advisory signal, not a confirmed defect or priority fix.
+  outcome?: import("./audit-measurement").Outcome;
   evidence?: {
     rule: string;
     scope: 'sampled-static-html' | 'bounded-url-status';
@@ -18,6 +19,7 @@ export interface Issue {
 }
 
 export interface CategoryResult {
+  measurement?: { observations: import("./audit-measurement").MeasurementObservation[] };
   name: string;
   key: string;
   score: number; // 0-100
@@ -27,6 +29,8 @@ export interface CategoryResult {
 }
 
 export interface AuditResult {
+  measurement?: import("./audit-measurement").PublicMeasurement;
+  legacyScore?: { experimental: true; certification: false; riskIndicator: false; calculation: string; weights: Record<string, number>; limitations: string[] };
   trackingEvidence?: {version:'native-inputs-v1';receipts:import('./audit-inputs').InputReceipt[];checks:import('./audit-checks').AtomicCheck[];limitations:string[]};
   domain: string;
   url: string;

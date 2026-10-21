@@ -46,12 +46,12 @@ export async function auditJsonLd(ctx: CrawlContext): Promise<CategoryResult> {
   }
 
   if (pagesWithLd === 0) {
-    return finalize("JSON-LD for AI extraction", "json-ld", 0, [
+    return finalize("JSON-LD for AI extraction", "json-ld", 100, [
       {
-        severity: "critical",
+        severity: "warning", optional: true,
         message: `No JSON-LD structured data found across ${pages.length} crawled pages`,
         evidence: pageEvidence(ctx, "json-ld-block-absent", pages),
-        fix: "Add JSON-LD blocks (Organization, WebSite, FAQPage, Article) - only where the page has matching real entities/content. This observation does not establish an AI citation benefit.",
+        fix: "Consider JSON-LD only for real applicable entities and matching visible content. Absence is an optional convention observation, not a universal defect or proof of lost citations.",
       },
     ]);
   }

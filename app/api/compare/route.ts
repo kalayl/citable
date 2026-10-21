@@ -105,6 +105,7 @@ export async function POST(req: NextRequest) {
       you: youResult,
       them: themResult,
       deltas,
+      comparison: {experimentalLegacy:true, aggregateComparable:false, limitations:["Fixed category rules do not establish matched scope, applicability or purpose.","Numeric differences are not readiness certification, risk indicators or verified improvements."]},
     });
     if (isNew) attachSessionCookie(res, sessionId);
     return res;

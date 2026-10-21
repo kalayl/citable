@@ -5,9 +5,8 @@ import { finalize, failCategory, pageEvidence } from "./util";
 import { staticElements } from "./static-elements";
 
 /**
- * AI Visibility auditor — checks whether a brand is likely to appear
- * in AI-generated answers. Lightweight v1: no LLM API calls, instead
- * inspects signals that correlate with AI citation:
+ * Brand and entity metadata auditor. Self-declared static signals only.
+ * No measured AI answers or established citation correlation:
  *
  * 1. Brand name presence in title tags, meta descriptions, H1s
  * 2. Organization JSON-LD with brand identifiers (name, logo, sameAs)
@@ -34,7 +33,7 @@ function checkBrandInH1(html: string, brand: string): boolean {
 export async function auditAiVisibility(ctx: CrawlContext): Promise<CategoryResult> {
   if (!ctx.homepage) {
     return failCategory(
-      "AI visibility",
+      "Brand and entity metadata",
       "ai-visibility",
       "Could not fetch homepage",
       "Make sure your homepage is reachable."
@@ -88,7 +87,7 @@ export async function auditAiVisibility(ctx: CrawlContext): Promise<CategoryResu
   score += Math.round((h1Hits / pages.length) * 10);
   }
 
-  // 4. Organization JSON-LD with brand name (20 points)
+  // Organization name contributes 10 points (not the former 20-point allowance).
   const orgName = identity.organizationName;
   if (orgName) {
     score += 10;
@@ -170,5 +169,5 @@ export async function auditAiVisibility(ctx: CrawlContext): Promise<CategoryResu
     }
   }
 
-  return finalize("AI visibility", "ai-visibility", score, issues);
+  return finalize("Brand and entity metadata", "ai-visibility", score, issues);
 }

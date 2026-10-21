@@ -21,9 +21,10 @@ import {digest,PANEL_VERSION,panelIdentity,validateFrozenPanel,type PageReceipt}
 
 import { priorityFixes } from './auditors/util';
 import { withAuditInputs, withInputConsumer, recordInput, type InputReceipt } from './audit-inputs';
+import { buildMeasurement, issueOutcome, LEGACY_NOTICE, LEGACY_WEIGHTS } from "./audit-measurement";
 import { atomicChecks } from './audit-checks';
 
-export const AUDIT_METHOD_VERSION = "heuristic-readiness-v7-evidence-status-parser-purpose-priority";
+export const AUDIT_METHOD_VERSION = "heuristic-readiness-v8-bounded-public-measurement-optional-jsonld";
 export function isCurrentAudit(result: AuditResult): boolean {
   return result.methodology?.version === AUDIT_METHOD_VERSION;
 }
@@ -228,10 +229,19 @@ export async function runAudit(
       categories.reduce((sum, c) => sum + c.score * (WEIGHTS[c.key] ?? 0), 0)
     );
 
+    const checks = atomicChecks(ctx,categories,receipts);
+    const measurement = buildMeasurement(categories, checks, ctx.panel);
+    for (const category of categories) {
+      category.measurement = { observations: measurement.observations.filter(o => o.category === category.key) };
+      for (const issue of category.issues) issue.outcome = issueOutcome(issue, checks);
+      category.topFixes = category.issues.filter(i=>i.outcome === "Confirmed issue" && i.fix && !i.optional).slice(0,3).map(i=>i.fix);
+    }
     const topFixes = priorityFixes(categories);
 
     const result: AuditResult = {
-      trackingEvidence:{version:'native-inputs-v1',receipts,checks:atomicChecks(ctx,categories,receipts),limitations:['Only bounded confirmed rules have atomic identities; unrepresented rules remain not measured.','All actual auxiliary calls retained by consumer; discovery scopes may differ.','No aggregate comparability or accuracy claim.']},
+      measurement,
+      legacyScore: {experimental:true,certification:false,riskIndicator:false,calculation:LEGACY_NOTICE,weights:LEGACY_WEIGHTS,limitations:['Fixed-weight legacy heuristics retain unknown-input and optional-convention behavior; not a measurement of adequacy.','Brand and entity metadata attainable ceiling is 75/100; external identity and unused allowance are not evaluated.']},
+      trackingEvidence:{version:'native-inputs-v1',receipts,checks,limitations:['Only bounded confirmed rules have atomic identities; unrepresented rules remain not measured.','All actual auxiliary calls retained by consumer; discovery scopes may differ.','No aggregate comparability or accuracy claim.']},
       domain: norm.domain,
       url: norm.baseUrl,
       overallScore,
@@ -246,7 +256,7 @@ export async function runAudit(
         pageUrls: [ctx.homepage, ...ctx.samplePages].filter((p): p is PageData => !!p).map(p => p.url),
         panel:ctx.panel,
         brandIdentity: inferBrandIdentity(ctx),
-        limitations: ["Priority is issue severity, explicitly evidenced affected sampled scope, then stable input order; goal fit, effort and usefulness are unverified. Optional conventions are not priority fixes. Scores are not calibrated outcomes.", "Static parser observations exclude common inert/raw-text ancestors, not browser-rendered completeness or semantic validity.", "Self-declared site metadata, not verified ownership.", "Successful sampled pages only; not a full-site audit.", "No real AI answers, citations, rankings or conversion outcomes measured.", "Method changes are new measurements, not retroactive equivalence.", "Content word counts and page-type patterns are heuristic observations; relevance and site-wide absence are unverified. Auxiliary transport failures must not be read as absence.", "AI visibility is a heuristic metadata category with an 85/100 evaluated ceiling; 15 external-identity points are unverified, not evidence of absence."],
+        limitations: ["Priority is issue severity, explicitly evidenced affected sampled scope, then stable input order; goal fit, effort and usefulness are unverified. Optional conventions are not priority fixes. Scores are not calibrated outcomes.", "Static parser observations exclude common inert/raw-text ancestors, not browser-rendered completeness or semantic validity.", "Self-declared site metadata, not verified ownership.", "Successful sampled pages only; not a full-site audit.", "No real AI answers, citations, rankings or conversion outcomes measured.", "Method changes are new measurements, not retroactive equivalence.", "Content word counts and page-type patterns are heuristic observations; relevance and site-wide absence are unverified. Auxiliary transport failures must not be read as absence.", "Brand and entity metadata is a legacy heuristic category with a 75/100 attainable ceiling; 15 external-identity points and 10 unused allowance points are not evaluated, not evidence of absence."],
       },
     };
     controller.signal.throwIfAborted();

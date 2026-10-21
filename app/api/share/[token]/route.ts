@@ -1,3 +1,4 @@
+import { LEGACY_NOTICE } from "@/lib/audit-measurement";
 import { and, eq, gt } from "drizzle-orm";
 import { getDb } from "@/db";
 import { sharedReports } from "@/db/schema";
@@ -9,7 +10,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
     const db = getDb(); if (!db) throw new ApiError(503, "Durable database required");
     const [share] = await db.select({ report: sharedReports.report }).from(sharedReports).where(and(eq(sharedReports.token, token), gt(sharedReports.expiresAt, new Date()))).limit(1);
     if (!share) throw new ApiError(404, "Share expired or revoked");
-    return Response.json(share.report, { headers: { "cache-control": "no-store", "x-robots-tag": "noindex" } });
+    return Response.json({...share.report as Record<string,unknown>,legacyScoreNotice:LEGACY_NOTICE}, { headers: { "cache-control": "no-store", "x-robots-tag": "noindex" } });
   } catch (error) { return apiFailure(error); }
 }
 export async function DELETE(req: Request, { params }: { params: Promise<{ token: string }> }) {

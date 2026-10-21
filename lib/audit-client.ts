@@ -14,7 +14,7 @@ export function auditError(error:unknown):AuditClientError{return error instance
 export type AuditRequest={url:string;fresh?:boolean;panelUrls?:string[]};
 export type RequestOptions={signal?:AbortSignal};
 export type ClientOptions={baseUrl?:string;timeoutMs?:number;maxResponseBytes?:number;fetch?:typeof fetch};
-export type CategoryAudit={domain:string;url:string;crawledAt:string;pagesCrawled:number;methodology?:AuditResult['methodology'];locked?:boolean;pricing?:unknown;category:CategoryResult};
+export type CategoryAudit={measurement?:AuditResult['measurement'];legacyScore?:AuditResult['legacyScore'];domain:string;url:string;crawledAt:string;pagesCrawled:number;methodology?:AuditResult['methodology'];locked?:boolean;pricing?:unknown;category:CategoryResult};
 export type FixDetails=Omit<CategoryAudit,'category'>&{category:CategoryKey;issueIndex:number;recommendationOnly:true;issue:Issue};
 function invalid(message:string):never{throw new AuditClientError('invalid_input',message);}
 export function normalizeAuditRequest(input:string|AuditRequest):AuditRequest{
@@ -23,7 +23,7 @@ export function normalizeAuditRequest(input:string|AuditRequest):AuditRequest{
  try{const url=safeUrl(request.url).origin;if(request.panelUrls!==undefined){if(!Array.isArray(request.panelUrls))invalid('panelUrls must be an array.');validateFrozenPanel(url,request.panelUrls);}return {url,...(request.fresh===undefined?{}:{fresh:request.fresh}),...(request.panelUrls===undefined?{}:{panelUrls:request.panelUrls})};}catch{return invalid('Use a public HTTP(S) URL and 1-10 unique canonical same-origin panel URLs, homepage first ending in /.');}
 }
 function categoryKey(category:string):CategoryKey{if(!(CATEGORY_KEYS as readonly string[]).includes(category))invalid('Unknown category. Choose: '+CATEGORY_KEYS.join(', '));return category as CategoryKey;}
-function provenance(full:AuditResult):Omit<CategoryAudit,'category'>{return {domain:full.domain,url:full.url,crawledAt:full.crawledAt,pagesCrawled:full.pagesCrawled,...(full.methodology===undefined?{}:{methodology:full.methodology}),...(full.locked===undefined?{}:{locked:full.locked}),...(full.pricing===undefined?{}:{pricing:full.pricing})};}
+function provenance(full:AuditResult):Omit<CategoryAudit,'category'>{return {...(full.measurement===undefined?{}:{measurement:full.measurement}),...(full.legacyScore===undefined?{}:{legacyScore:full.legacyScore}),domain:full.domain,url:full.url,crawledAt:full.crawledAt,pagesCrawled:full.pagesCrawled,...(full.methodology===undefined?{}:{methodology:full.methodology}),...(full.locked===undefined?{}:{locked:full.locked}),...(full.pricing===undefined?{}:{pricing:full.pricing})};}
 export function selectCategory(full:AuditResult,category:CategoryKey):CategoryAudit{const key=categoryKey(category),match=full.categories.find(c=>c.key===key);if(!match)throw new AuditClientError('invalid_response','API response is missing category '+key+'.');return {...provenance(full),category:match};}
 export function selectFix(full:AuditResult,category:CategoryKey,issueIndex:number):FixDetails{categoryKey(category);if(!Number.isSafeInteger(issueIndex)||issueIndex<0)invalid('issueIndex must be a non-negative safe integer.');const issue=selectCategory(full,category).category.issues[issueIndex];if(!issue)throw new AuditClientError('issue_not_found','No issue at index '+issueIndex+' for category '+category+'.');return {...provenance(full),category,issueIndex,recommendationOnly:true,issue};}
 /** Body reads must obey the deadline even for injected transports that ignore AbortSignal. */

@@ -5,6 +5,7 @@ import { sharedReports } from "@/db/schema";
 import { tenant, jsonBody, apiFailure, ApiError } from "@/lib/tenant";
 import { safeUrl } from "@/lib/safety";
 import { getCachedAudit } from "@/lib/audit";
+import { LEGACY_NOTICE } from "@/lib/audit-measurement";
 import { randomBytes } from "node:crypto";
 export async function POST(req: Request) {
   try {
@@ -14,7 +15,7 @@ export async function POST(req: Request) {
     const cached = await getCachedAudit(domain); if (!cached) throw new ApiError(404, "Run a readiness audit first");
     const token = randomBytes(32).toString("hex");
     // Public projection excludes raw crawled content, PII, provider panels and recommendations.
-    const report = { domain, overallScore: cached.overallScore, categories: cached.categories.map((c) => ({ name: c.name, key: c.key, score: c.score })), crawledAt: cached.crawledAt, methodology: "Heuristic readiness, not measured citations or consumer AI visibility" };
+    const report = { domain, overallScore: cached.overallScore, categories: cached.categories.map((c) => ({ name: c.key === "ai-visibility" ? "Brand and entity metadata" : c.name, key: c.key, score: c.score, outcomeCounts: c.measurement ? Object.fromEntries(["Confirmed issue","Advisory","Unknown","Not applicable","Observed pass"].map(outcome => [outcome,c.measurement!.observations.filter(o=>o.outcome===outcome).length])) : null })), crawledAt: cached.crawledAt, legacyScore: cached.legacyScore, coverage: cached.measurement?.coverage, applicability: cached.measurement?.applicability, methodology: LEGACY_NOTICE };
     const created = await db.execute(sql`INSERT INTO shared_reports(token, owner, domain, report, expires_at)
       SELECT ${token}, ${owner}, ${domain}, ${JSON.stringify(report)}::jsonb, now() + interval '30 days'
       WHERE (SELECT count(*) FROM shared_reports WHERE owner = ${owner} AND expires_at > now()) < 20 RETURNING token`);

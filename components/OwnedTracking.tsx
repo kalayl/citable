@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from 'react';
 import {useSession} from 'next-auth/react';
+import { LegacyScoreNote } from "./MeasurementSummary";
 import type {AtomicCheck,PairRow} from '@/lib/audit-checks';
 type Snapshot={id:string;createdAt:string;crawledAt?:string;checks?:AtomicCheck[];overallScore:number;methodology?:{version:string}};
 type RecordRow={id:string;kind:string;baseline_snapshot_id:string;post_snapshot_id?:string;data:{rows?:PairRow[];confirmation?:{confirmedAt:string};changeNote?:string}};
@@ -16,7 +17,7 @@ export default function OwnedTracking({domain}:{domain:string}){
  async function showSnapshot(){const token=epoch.current;const r=await fetch(path+'?snapshotId='+baseline,{cache:'no-store'});if(token!==epoch.current)return;if(r.status===401){clear();return;}if(r.ok){const d=await r.json();if(token===epoch.current&&baseline===baselineRef.current)setDetail(d);}}
  const b=snapshots.find(s=>s.id===baseline),interventions=records.filter(r=>r.kind==='intervention'&&r.baseline_snapshot_id===baseline),comparisons=records.filter(r=>r.kind==='comparison'&&r.baseline_snapshot_id===baseline);
  if(!['regeno.farm','llmscore.io'].includes(domain))return null;
- return <section className="mt-10 rounded-xl border p-4 break-words" aria-label="Private owned tracking"><h2 className="text-lg font-semibold">Private baseline and retest</h2><p>Two owned sites only. Readiness is not measured AI visibility. No automatic site edits, providers, recruitment or payments. A postchange baseline is already-changed evidence.</p>
+ return <section className="mt-10 rounded-xl border p-4 break-words" aria-label="Private owned tracking"><h2 className="text-lg font-semibold">Private baseline and retest</h2><LegacyScoreNote /><p>Two owned sites only. Readiness is not measured AI visibility. No automatic site edits, providers, recruitment or payments. A postchange baseline is already-changed evidence.</p>
  {!signedIn?<a href="/api/auth/signin">Sign in to access private history</a>:<><button disabled={busy} onClick={()=>{if(window.confirm('Consent to privately store this exact new baseline?'))void send(path,{action:'baseline',consent:true,requestKey:crypto.randomUUID()});}}>Save private baseline</button><button disabled={busy} onClick={()=>void refresh()}>Refresh private records</button>
  <label className="block">Baseline <select aria-label="Baseline" className="max-w-full" value={baseline} onChange={e=>{setBaseline(e.target.value);setSelected([]);setDetail(null);setInterventionId('');setPostId('');}}><option value="">Select an audit</option>{snapshots.map(s=><option key={s.id} value={s.id}>{s.crawledAt||'Unknown acquisition'} | {s.methodology?.version||'legacy'} | {s.id}</option>)}</select></label>
  {(snapshotCursor||recordCursor)&&<button disabled={busy} onClick={()=>void refresh(true)}>Load older snapshots and records</button>}

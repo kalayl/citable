@@ -17,22 +17,23 @@ export function acquisitionBounds(result:AuditResult):{start:number;end:number}|
 export function atomicChecks(ctx:CrawlContext,categories:CategoryResult[],receipts:InputReceipt[]):AtomicCheck[]{
  const pages=[ctx.homepage,...ctx.samplePages].filter(p=>p!==null),checks:AtomicCheck[]=[];
  for(const category of categories){
-  for(const sample of category.statusSamples||[]){const deps=receipts.filter(r=>(r.consumer===category.key&&r.requestedUrl===sample.url)||(category.key==='og-cards'&&pages.some(p=>p.url===r.finalUrl))||(category.key==='llms-txt'&&r.consumer==='llms-txt'&&r.requestedUrl.endsWith('/llms.txt'))||(category.key==='sitemap'&&r.consumer==='context'&&/sitemap/.test(r.requestedUrl)));const state=sample.outcome==='ok'?'PASS':sample.outcome==='missing'?'FAIL':'UNKNOWN';checks.push({checkId:`${category.key}:url-status:${sample.url}`,version:'atomic-bounded-v3',state,applicability:'observed',receiptIds:deps.map(r=>r.id),scope:deps.map(r=>`${r.mode}:${r.requestedUrl}->${r.finalUrl||'unknown'}`),value:state==='UNKNOWN'?null:state==='PASS'?1:0});}
+  for(const sample of category.statusSamples||[]){const deps=receipts.filter(r=>(r.consumer===category.key&&r.requestedUrl===sample.url)||(category.key==='og-cards'&&pages.some(p=>p.url===r.finalUrl))||(category.key==='llms-txt'&&r.consumer==='llms-txt'&&r.requestedUrl.endsWith('/llms.txt'))||(category.key==='sitemap'&&r.consumer==='context'&&/sitemap/.test(r.requestedUrl)));const observed=deps.some(r=>r.outcome==='observed'&&r.requestedUrl===sample.url&&r.status===sample.status);const derived=sample.status===200?'ok':[404,410].includes(sample.status??0)?'missing':'unknown';const state:CheckState=!observed||sample.outcome!==derived?'UNKNOWN':derived==='ok'?'PASS':derived==='missing'?'FAIL':'UNKNOWN';checks.push({checkId:`${category.key}:url-status:${sample.url}`,version:'atomic-bounded-v4',state,applicability:state==='UNKNOWN'?'unknown':'observed',receiptIds:deps.map(r=>r.id),scope:deps.map(r=>`${r.mode}:${r.requestedUrl}->${r.finalUrl||'unknown'}`),value:state==='UNKNOWN'?null:state==='PASS'?1:0,reasonCodes:state==='UNKNOWN'?['required_input_or_status_unknown']:[`observed_http_${sample.status}`]});}
   for(const page of pages){
    const canonical=staticElements(page.html,'link').filter(n=>n.getAttribute('rel')?.toLowerCase().split(/\s+/).includes('canonical'));
    const blocks=jsonLdBlocks(page.html),rules=category.key==='json-ld'?['json-ld-invalid-json','json-ld-block-absent']:category.key==='canonicals'?['canonical-absent','canonical-href-missing','canonical-href-unparseable']:category.key==='ai-visibility'?['title-absent']:category.key==='og-cards'?['og-title-absent','og-description-absent','og-image-absent']:[];
    for(const rule of rules){
     const deps=receipts.filter(r=>r.finalUrl===page.url&&r.evaluatedTextSha256===textHash(page.html));let state:CheckState='UNKNOWN';
-    if(deps.length&&deps.every(r=>r.outcome==='observed')){
+    const observedInput=deps.length>0&&deps.every(r=>r.outcome==='observed');
+    if(observedInput){
      if(rule==='json-ld-invalid-json')state=!blocks.length?'NOT_APPLICABLE':blocks.some(b=>{try{JSON.parse(b);return false;}catch{return true;}})?'FAIL':'PASS';
-     else if(rule==='canonical-absent')state=canonical.length?'PASS':'FAIL';
-     else if(rule==='json-ld-block-absent')state=blocks.length?'PASS':'FAIL';
+     else if(rule==='canonical-absent')state=canonical.length?'PASS':'UNKNOWN';
+     else if(rule==='json-ld-block-absent')state=blocks.length?'PASS':'UNKNOWN';
      else if(rule==='canonical-href-missing')state=!canonical.length?'NOT_APPLICABLE':!canonical[0].getAttribute('href')?.trim()?'FAIL':'PASS';
      else if(rule==='canonical-href-unparseable'){const hrefs=canonical.slice(0,1).map(n=>n.getAttribute('href')?.trim()).filter(Boolean);state=!hrefs.length?'NOT_APPLICABLE':hrefs.some(h=>{try{new URL(h!,page.url);return false;}catch{return true;}})?'FAIL':'PASS';}
      else if(rule==='title-absent')state=titleValues(page.html).some(Boolean)?'PASS':'FAIL';
-     else if(rule.startsWith('og-')&&rule.endsWith('-absent')){const field=rule.slice(3,-7);state=[...metadataValues(page.html,'property','og:'+field),...metadataValues(page.html,'name','og:'+field)].some(v=>v.trim())?'PASS':'FAIL';}
+     else if(rule.startsWith('og-')&&rule.endsWith('-absent')){const field=rule.slice(3,-7);state=[...metadataValues(page.html,'property','og:'+field),...metadataValues(page.html,'name','og:'+field)].some(v=>v.trim())?'PASS':'UNKNOWN';}
     }
-    checks.push({checkId:`${rule}:${page.url}`,version:'atomic-bounded-v3',state,applicability:state==='NOT_APPLICABLE'?'not_applicable':state==='UNKNOWN'?'unknown':'observed',receiptIds:deps.map(r=>r.id),scope:deps.map(r=>`${r.mode}:${r.requestedUrl}->${r.finalUrl||'unknown'}`),value:state==='PASS'?1:state==='FAIL'?0:null});
+    checks.push({checkId:`${rule}:${page.url}`,version:'atomic-bounded-v4',state,applicability:state==='NOT_APPLICABLE'?'not_applicable':state==='UNKNOWN'?'unknown':'observed',receiptIds:deps.map(r=>r.id),scope:deps.map(r=>`${r.mode}:${r.requestedUrl}->${r.finalUrl||'unknown'}`),value:state==='PASS'?1:state==='FAIL'?0:null,...(state==='UNKNOWN'?{reasonCodes:[observedInput&&['json-ld-block-absent','canonical-absent','og-title-absent','og-description-absent','og-image-absent'].includes(rule)?'optional_convention_absent':'required_input_unknown']}: {})});
    }
   }
   // Unsupported emitted observations get individual UNKNOWN dependency rows.
@@ -43,7 +44,7 @@ export function atomicChecks(ctx:CrawlContext,categories:CategoryResult[],receip
    for(const url of sources.length?sources:[ctx.baseUrl]){
     const checkId=`${rule}:${url}`;if(checks.some(c=>c.checkId===checkId))continue;
     const deps=receipts.filter(r=>r.consumer===category.key||r.finalUrl===url||r.requestedUrl===url);
-    checks.push({checkId,ruleId:rule,version:'atomic-bounded-v3',state:'UNKNOWN',applicability:'unknown',receiptIds:deps.map(r=>r.id),scope:deps.map(r=>`${r.mode}:${r.requestedUrl}->${r.finalUrl||'unknown'}`),value:null,reasonCodes:['rule_evaluator_not_implemented','emitted_observation_not_repair_proof']});
+    checks.push({checkId,ruleId:rule,version:'atomic-bounded-v4',state:'UNKNOWN',applicability:'unknown',receiptIds:deps.map(r=>r.id),scope:deps.map(r=>`${r.mode}:${r.requestedUrl}->${r.finalUrl||'unknown'}`),value:null,reasonCodes:['rule_evaluator_not_implemented','emitted_observation_not_repair_proof']});
    }
   }
  }
