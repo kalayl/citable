@@ -6,6 +6,7 @@ export const metadata = pageMetadata("/tools", "More tools", "Free tools for AI 
 const TOOLS: [string, PictureName, string, string][] = [
   ["/watch", "alert", "Watch a site", "Get an email when something breaks"],
   ["/release-check", "halt", "Check before you launch", "Stop a release that hides pages"],
+  ["/questions", "question", "Who answers your customers?", "Your site and a rival's, by question"],
   ["/compare", "versus", "Compare two sites", "The same check, side by side"],
   ["/visits", "real", "Find real AI visits", "See who came, from your server log"],
   ["/connect", "assistant", "Use it from your AI", "Claude, ChatGPT, Cursor and others"],

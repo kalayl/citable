@@ -14,6 +14,7 @@ LLMScore doesn't measure whether AI mentions or links to a site. It asks for the
 - [Compare two websites](https://llmscore.io/compare): The same questions, side by side.
 - [Watch a site](https://llmscore.io/watch): Get an email when AI search is shut out, a page disappears or a fix comes undone.
 - [Check before you launch](https://llmscore.io/release-check): Compare a new version with the live site, and stop a release on GitHub if it would hide pages.
+- [Who answers your customers?](https://llmscore.io/questions): Up to 20 customer questions, put to a site and a rival's.
 - [Real visits](https://llmscore.io/visits): Read a server log and see which AI crawler visits were real.
 - [How it works](https://llmscore.io/onboarding): What is read, which crawlers are checked, what counts as a fault and what can't be told.
 - [LLMScoreBot](https://llmscore.io/bot): What our crawler reads and how to block it.
@@ -21,7 +22,7 @@ LLMScore doesn't measure whether AI mentions or links to a site. It asks for the
 ## Use it from an assistant
 
 - [Connect](https://llmscore.io/connect): How to connect Claude, ChatGPT, Cursor and other assistants.
-- MCP server: https://llmscore.io/mcp (Streamable HTTP, no sign-in). Tools: check_website, compare_websites, test_robots_txt, test_page, read_page, find_answer, check_visits, check_release, watch_site, watch_status, check_details.
+- MCP server: https://llmscore.io/mcp (Streamable HTTP, no sign-in). Tools: check_website, compare_websites, test_robots_txt, test_page, read_page, find_answer, compare_answers, check_visits, check_release, watch_site, watch_status, check_details.
 
 ## Checks
 
