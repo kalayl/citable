@@ -1,9 +1,12 @@
+import { after } from "next/server";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { getCachedAudit, runAudit } from "@/lib/audit";
 import { checkAddresses } from "@/lib/address-lists";
 import { createMcpServer } from "@/lib/mcp";
 import { testServerAccess } from "@/lib/server-access";
 import { openPage, searchPages } from "@/lib/site-reading";
+import { createWatch, openLink, runDue, setEmail, viewWatch, WatchProblem } from "@/lib/watch";
+import { readToken } from "@/lib/watch-token";
 import { checkRateLimit, getClientIp } from "@/lib/ratelimit";
 
 export const runtime = "nodejs";
@@ -11,13 +14,20 @@ export const maxDuration = 60;
 
 /** Hosted assistants share a few addresses between many people, so they get more room than one browser does. */
 const CHECKS_PER_MINUTE = 40;
-// The server is public and holds no sign-in, cookies or private data, so any web client may call it.
+// The server is public and uses no sign-in or cookies, so any web client may call it. Watched sites open only with their private link.
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "content-type, accept, authorization, mcp-protocol-version, mcp-session-id, last-event-id", "Access-Control-Expose-Headers": "mcp-session-id, mcp-protocol-version" };
 const withCors = (res: Response) => { for (const [k, v] of Object.entries(CORS)) res.headers.set(k, v); res.headers.set("Cache-Control", "no-store"); return res; };
 
 export async function POST(req: Request) {
   const server = createMcpServer({ audit: runAudit, cached: getCachedAudit, admit: () => checkRateLimit(getClientIp(req), false, { bucket: "mcp", max: CHECKS_PER_MINUTE }),
-    open: openPage, server: testServerAccess, search: searchPages, addresses: checkAddresses });
+    open: openPage, server: testServerAccess, search: searchPages, addresses: checkAddresses,
+    watch: async (site, frequency, address) => {
+      const { id, domain } = await createWatch(site, frequency);
+      const email = address ? await setEmail(id, address).catch(error => { if (error instanceof WatchProblem) return error.message; throw error; }) : null;
+      after(() => runDue(undefined, id));
+      return { link: openLink(id), domain, email };
+    },
+    watched: async link => { const id = readToken(link.trim().split("#").at(-1), "open"); return id ? viewWatch(id) : null; } });
   // No sessions: every request stands alone, so any instance can answer it.
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true, maxRequestBodySize: 1_000_000 });
   try {

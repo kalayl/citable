@@ -43,7 +43,7 @@ export default function ReportView({ domain }: { domain: string }) {
   if (!report) return <div className="report-message" role="status"><h1>Checking {domain}</h1><AccessMap checking rows={SEARCHERS.map(s => ({ ...s, access: "unknown" }))} /></div>;
   return <>
     <VerdictReport key={report.crawledAt} report={report} />
-    <div className="report-actions"><button type="button" className="button-quiet" onClick={() => { setReport(null); setFresh(true); setAttempt(n => n + 1); }}>Check again</button><Link href="/" className="button-quiet">Check another site</Link></div>
+    <div className="report-actions"><button type="button" className="button-quiet" onClick={() => { setReport(null); setFresh(true); setAttempt(n => n + 1); }}>Check again</button><Link href={`/watch?site=${encodeURIComponent(domain)}`} className="button-quiet">Tell me if this breaks</Link><Link href="/" className="button-quiet">Check another site</Link></div>
     {status === "authenticated" && <OwnedTracking domain={domain} />}
   </>;
 }

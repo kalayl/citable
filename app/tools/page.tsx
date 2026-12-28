@@ -1,0 +1,16 @@
+import Link from "next/link";
+import Picture, { type PictureName } from "@/components/Pictures";
+import { pageMetadata } from "@/lib/page-metadata";
+
+export const metadata = pageMetadata("/tools", "More tools", "Free tools for AI search: compare two sites, prove which AI visits were real and watch a site for changes.");
+const TOOLS: [string, PictureName, string, string][] = [
+  ["/watch", "alert", "Watch a site", "Get an email when something breaks"],
+  ["/compare", "versus", "Compare two sites", "The same check, side by side"],
+  ["/visits", "real", "Find real AI visits", "See who came, from your server log"],
+  ["/connect", "assistant", "Use it from your AI", "Claude, ChatGPT, Cursor and others"],
+];
+export default function ToolsPage() {
+  return <main className="reading"><h1>More tools</h1>
+    <ul className="tiles tool-tiles">{TOOLS.map(([href, picture, name, what]) => <li key={href}><Link href={href}><Picture name={picture} /><span><strong>{name}</strong>{what}</span></Link></li>)}</ul>
+  </main>;
+}

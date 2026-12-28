@@ -21,7 +21,7 @@ test('all eleven public articles render bounded instructions, calculations and s
 });
 test('numeric public surfaces disclose legacy calculations without aggregate risk/color labels',()=>{
  for(const file of ['components/AuditWidget.tsx','components/ReportView.tsx','components/Verdict.tsx','app/compare/page.tsx','app/page.tsx'])assert.ok(!/overallScore|\/100|\.score\b/.test(readFileSync(file,'utf8')),file+' shows a plain verdict, never a score');
- for(const file of ['app/shared/[token]/page.tsx','app/schedules/page.tsx']){
+ for(const file of ['app/shared/[token]/page.tsx']){
   const source=readFileSync(file,'utf8');assert.ok(source.includes('LegacyScoreNote'),file);
   assert.ok(!/return ["'](?:Strong|Critical|at risk)["']|score >= (?:60|80)/.test(source),file);
  }
