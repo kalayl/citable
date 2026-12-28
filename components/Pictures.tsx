@@ -48,6 +48,7 @@ const PICTURES = {
   real: <><circle cx="30" cy="42" r="16" className="p-page" /><circle cx="30" cy="37" r="4.5" className="p-stroke t-ink" /><path d="M21 51c2-5 5-7 9-7s7 2 9 7" className="p-stroke t-ink" /><Line d="M48 42H66" tone="good" /><rect x="68" y="12" width="40" height="60" rx="3" className="p-page" /><path d="M76 24h24M76 34h18M76 54h24M76 64h14" className="p-line" /><path d="M76 44h24" className="p-stroke t-good" /><Badge x={106} y={44} tone="good" /></>,
   change: <><Page x={12} /><Line d="M58 42H66" /><Page x={72} /><rect x="79" y="42" width="28" height="11" rx="2" className="p-stroke t-warn" /></>,
   alert: <><rect x="16" y="18" width="76" height="50" rx="4" className="p-page" /><path d="M17 22l37 27 37-27" className="p-stroke t-ink" /><Badge x={92} y={20} tone="bad" /></>,
+  halt: <><Dot x={12} y={42} /><Line d="M17 42H44" /><circle cx="60" cy="42" r="16" className="p-page" /><Badge x={60} y={42} tone="bad" /><Line d="M76 42H88" tone="soft" dash /><Node x={90} y={32} ghost /></>,
   question: <><path d="M10 10H52a4 4 0 0 1 4 4V38a4 4 0 0 1-4 4H28L16 53V42H10a4 4 0 0 1-4-4V14a4 4 0 0 1 4-4Z" className="p-page" /><path d="M27 21c0-6 9-6 9 0 0 4-5 4-5 7.500M31 33.500v.1" className="p-stroke t-ink" /><Page x={70} /><rect x="77" y="42" width="28" height="11" rx="2" className="p-stroke t-good" /></>,
   sample: <><rect x="66" y="8" width="42" height="58" rx="3" className="p-page p-ghost-box" /><rect x="48" y="11" width="42" height="58" rx="3" className="p-page p-ghost-box p-solid" /><Page x={22} y={14} /><Badge x={64} y={18} tone="good" /></>,
   training: <><Gate x={50} /><Dot x={12} y={26} tone="soft" /><Line d="M17 26H50" tone="soft" /><Dot x={12} y={58} /><Line d="M17 58H76" tone="good" /><Page x={76} /><Badge x={50} y={26} tone="soft" /><Badge x={50} y={58} tone="good" /></>,
@@ -64,7 +65,7 @@ export type PictureName = keyof typeof PICTURES;
 const SPAN: Record<PictureName, [number, number]> = {
   "gate-blocked": [6, 114], "gate-open": [6, 114], "gate-mixed": [6, 114], training: [6, 114], hidden: [37, 46], locked: [37, 46], empty: [37, 56], readable: [37, 56], "no-title": [37, 56],
   copies: [6, 112], "own-address": [47, 44], "same-title": [6, 108], "broken-data": [24, 72], data: [24, 72], "dead-link": [8, 104], sitemap: [8, 104], orphan: [10, 102], links: [10, 102],
-  "no-image": [26, 68], card: [26, 68], list: [32, 56], "long-list": [28, 64], brand: [18, 84], patterns: [28, 64], answers: [14, 92], firewall: [28, 64], "wall-stop": [6, 108], log: [12, 96], real: [12, 106], question: [4, 110], change: [10, 110], alert: [14, 104], sample: [20, 90], assistant: [4, 114], versus: [6, 114], "robots-test": [10, 100], "page-test": [14, 90], explain: [10, 96], fixes: [28, 64],
+  "no-image": [26, 68], card: [26, 68], list: [32, 56], "long-list": [28, 64], brand: [18, 84], patterns: [28, 64], answers: [14, 92], firewall: [28, 64], "wall-stop": [6, 108], log: [12, 96], real: [12, 106], question: [4, 110], change: [10, 110], alert: [14, 104], halt: [6, 108], sample: [20, 90], assistant: [4, 114], versus: [6, 114], "robots-test": [10, 100], "page-test": [14, 90], explain: [10, 96], fixes: [28, 64],
 };
 
 /** Decorative by default: the words beside it always carry the meaning. */
