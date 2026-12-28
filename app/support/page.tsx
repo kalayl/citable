@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Icon } from "@/components/Pictures";
 import { pageMetadata } from "@/lib/page-metadata";
 export const metadata = pageMetadata("/support", "Support", "Help with LLMScore checks and what they can and can't tell you.");
 
@@ -6,15 +7,13 @@ export default function SupportPage() {
   return (
     <main className="reading">
       <h1>Support</h1>
-      <p className="lead">LLMScore is a free preview, and it doesn&apos;t have a support address yet. These answers cover the usual questions.</p>
-      <h2>The check couldn&apos;t read my site</h2>
-      <p>Some sites block automated visits. If yours does, AI search crawlers may be turned away too. Ask whoever runs your hosting or firewall to allow the crawlers listed on <Link href="/onboarding">How it works</Link>.</p>
-      <h2>I fixed something but the result is the same</h2>
-      <p>Results are kept for up to an hour. Choose “Check again” under your report to read the site afresh.</p>
-      <h2>The result says a block I put there on purpose is a problem</h2>
-      <p>Choose “It&apos;s on purpose, hide this” next to it. Only you see that change, and it lasts until you leave the page.</p>
-      <h2>Does a clean result mean AI will mention me?</h2>
-      <p>No. It means AI search can read your site. What it says depends on much more, including what other sites say about you.</p>
+      <div className="more">
+        <details><summary><Icon name="shield" />The check couldn&apos;t read my site</summary><p>Your site may block automated visits, which can turn AI search away too. Ask whoever runs your hosting to allow the crawlers on <Link href="/onboarding">How it works</Link>.</p></details>
+        <details><summary><Icon name="again" />I fixed it, but the result is the same</summary><p>Results are kept for up to an hour. Choose “Check again” under your report.</p></details>
+        <details><summary><Icon name="reach" />I block that crawler on purpose</summary><p>Choose “It&apos;s on purpose” next to it. Only you see that, and only until you leave the page.</p></details>
+        <details><summary><Icon name="mention" />Will AI mention me if the result is clean?</summary><p>Not necessarily. It means AI search can read your site. What it says also depends on what other sites say about you.</p></details>
+      </div>
+      <p>LLMScore is a free preview, and doesn&apos;t have a support address yet.</p>
     </main>
   );
 }

@@ -18,7 +18,8 @@ test.describe("content pages", () => {
       await expect(heading).toContainText(h1);
 
       // Short summary present
-      await expect(page.getByText("In short", { exact: true })).toBeVisible();
+      await expect(page.locator(".check-lead")).toBeVisible();
+      await expect(page.locator(".check-pictures .picture").first()).toBeVisible();
 
       // Canonical tag points at the right URL
       const canonical = page.locator('link[rel="canonical"]');
