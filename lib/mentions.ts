@@ -87,7 +87,7 @@ export async function viewMentions(id: string, domain: string, saved: Saved | nu
   for (const a of last) for (const s of a.sources as string[]) sites.set(s, (sites.get(s) ?? 0) + 1);
   const isOwn = (s: string) => s === own || s.endsWith(`.${own}`);
   return { name: saved.name, rivals: saved.rivals, questions: saved.questions, next, note, asked, answers: last.length, named: last.filter(a => a.named).length,
-    rows: [...new Set(last.map(a => a.question as string))].map(question => ({ question, told: Object.fromEntries(last.filter(a => a.question === question).map(a => [a.engine, { named: a.named, linked: a.linked, extract: a.extract, sources: a.sources }])) })),
+    rows: [...new Set([...saved.questions, ...last.map(a => a.question as string)])].filter(q => last.some(a => a.question === q)).map(question => ({ question, told: Object.fromEntries(last.filter(a => a.question === question).map(a => [a.engine, { named: a.named, linked: a.linked, extract: a.extract, sources: a.sources }])) })),
     rounds: days.slice(-26).map(day => { const of = all.filter(a => a.day === day); return { day, answers: of.length, named: of.filter(a => a.named).length }; }),
     others: saved.rivals.map(name => ({ name, named: last.filter(a => (a.rivals as string[]).includes(name)).length })), sites: [...sites].map(([d, n]) => ({ domain: d, answers: n, own: isOwn(d) })).sort((a, b) => b.answers - a.answers || Number(b.own) - Number(a.own)).slice(0, 8) };
 }
