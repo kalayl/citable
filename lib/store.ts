@@ -8,7 +8,7 @@ export type Row = Record<string, any>;
 export type Runner = (text: string, params?: unknown[]) => Promise<{ rows: Row[] }>;
 export class StoreUnavailable extends Error {}
 
-const VERSION = 1;
+const VERSION = 2;
 const TABLES = `
 CREATE TABLE IF NOT EXISTS watches (
   id text PRIMARY KEY, domain text NOT NULL, frequency text NOT NULL, email text, email_confirmed_at timestamptz,
@@ -26,6 +26,7 @@ CREATE INDEX IF NOT EXISTS watch_events_watch ON watch_events(watch_id, at);
 CREATE INDEX IF NOT EXISTS watch_events_unsent ON watch_events(at) WHERE urgent AND emailed_at IS NULL;
 CREATE TABLE IF NOT EXISTS watch_mail (address_hash text NOT NULL, at timestamptz NOT NULL DEFAULT now());
 CREATE INDEX IF NOT EXISTS watch_mail_at ON watch_mail(at);
+CREATE TABLE IF NOT EXISTS ai_spend (day date NOT NULL, feature text NOT NULL, usd numeric(12,6) NOT NULL DEFAULT 0, calls integer NOT NULL DEFAULT 0, PRIMARY KEY (day, feature));
 `;
 
 let runner: Runner | null = null, ready: Promise<void> | null = null;

@@ -4,6 +4,7 @@ import { getCachedAudit, runAudit } from "@/lib/audit";
 import { checkAddresses } from "@/lib/address-lists";
 import { createMcpServer } from "@/lib/mcp";
 import { testServerAccess } from "@/lib/server-access";
+import { askSites } from "@/lib/questions";
 import { checkRelease } from "@/lib/release-check";
 import { openPage, searchPages } from "@/lib/site-reading";
 import { createWatch, openLink, runDue, setEmail, viewWatch, WatchProblem } from "@/lib/watch";
@@ -21,7 +22,7 @@ const withCors = (res: Response) => { for (const [k, v] of Object.entries(CORS))
 
 export async function POST(req: Request) {
   const server = createMcpServer({ audit: runAudit, cached: getCachedAudit, admit: () => checkRateLimit(getClientIp(req), false, { bucket: "mcp", max: CHECKS_PER_MINUTE }),
-    open: openPage, server: testServerAccess, search: searchPages, addresses: checkAddresses, release: input => checkRelease(input),
+    open: openPage, server: testServerAccess, search: searchPages, addresses: checkAddresses, questions: input => askSites(input), release: input => checkRelease(input),
     watch: async (site, frequency, address) => {
       const { id, domain } = await createWatch(site, frequency);
       const email = address ? await setEmail(id, address).catch(error => { if (error instanceof WatchProblem) return error.message; throw error; }) : null;
