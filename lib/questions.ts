@@ -34,7 +34,7 @@ export const readSite: ReadSite = async (baseUrl, questions, pick) => {
   return { pages, found: site.found.length + (site.home ? 1 : 0) };
 };
 
-const short = (text: string) => text.length > 320 ? `${text.slice(0, 320).replace(/\s+\S*$/, "")}…` : text;
+const short = (text: string) => text.length > 640 ? `${text.slice(0, 640).replace(/\s+\S*$/, "")}…` : text;
 function reply(answer: Answer, judged: Judgement | null): Reply {
   const best = answer.passages[judged?.best ?? 0], level: Level = !best ? "no" : judged ? judged.level : answer.cover < 0.5 ? "no" : answer.cover === 1 ? "yes" : "part";
   const lacks = level === "yes" ? "" : judged ? judged.lacks : best ? `Doesn't mention: ${best.missing.join(", ")}` : "";
