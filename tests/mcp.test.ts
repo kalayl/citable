@@ -41,7 +41,8 @@ test('a check returns the verdict, the exact lines and a report link, and never 
   assert.match(r.text, /Ask the site's owner before changing it/);
   assert.match(r.text, /https:\/\/llmscore\.io\/report\/news\.example/);
   assert.equal(r.data.status, 'blocked'); assert.equal(r.data.fixes[0].askOwnerFirst, true);
-  assert.doesNotMatch(r.text + JSON.stringify(r.data), /77|overallScore|Ignore previous/);
+  // The time of the check can hold any digits, so it is left out of the search for the old score.
+  assert.doesNotMatch((r.text + JSON.stringify(r.data)).replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, ''), /77|overallScore|Ignore previous/);
   assert.equal(calls[0].fresh, true);
 });
 test('recent results are reused without using up the limit', async () => {
