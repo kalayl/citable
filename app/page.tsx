@@ -36,5 +36,8 @@ export default function Home() {
       <h2>What we look at</h2>
       <ul className="tiles">{LOOKS.map(l => <li key={l.href}><Link href={l.href}><Picture name={l.picture} /><span>{l.label}</span></Link></li>)}</ul>
     </section>
+    <section className="page-frame landing-section">
+      <Link href="/connect" className="connect-strip"><Picture name="assistant" /><span><strong>Use it from Claude, ChatGPT or Cursor</strong>Your assistant checks the site and helps you fix it.</span></Link>
+    </section>
   </main>;
 }

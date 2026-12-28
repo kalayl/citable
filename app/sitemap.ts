@@ -18,5 +18,5 @@ const CHECK_SLUGS = [
 
 // lastModified is left out: claiming every page changed "now" teaches crawlers to ignore the date.
 export default function sitemap(): MetadataRoute.Sitemap {
-  return ["", "/compare", "/onboarding", "/bot", "/support", "/privacy", "/terms", ...CHECK_SLUGS.map(slug => `/checks/${slug}`)].map(path => ({ url: SITE_URL + path }));
+  return ["", "/compare", "/onboarding", "/connect", "/bot", "/support", "/privacy", "/terms", ...CHECK_SLUGS.map(slug => `/checks/${slug}`)].map(path => ({ url: SITE_URL + path }));
 }

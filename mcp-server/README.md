@@ -1,5 +1,7 @@
 # LLMScore local stdio MCP
 
+**Most people should use the hosted server instead:** `https://llmscore.io/mcp`. It needs no checkout and gives plain verdicts, exact fixes and tests for unpublished changes. This local one returns the full audit evidence and the old score.
+
 Three API-backed tools, not remote server hosting:
 
 | Tool | Input | Output |

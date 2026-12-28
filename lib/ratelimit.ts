@@ -2,14 +2,14 @@ import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 import { isIP } from "node:net";
 import { appSql as sql, appDatabaseUrl } from "../db/transport";
-let limiter: Ratelimit | null = null;
+const limiters = new Map<number, Ratelimit>();
 const local = new Map<string, { count: number; reset: number }>();
 export interface RateLimitResult { success: boolean; limit?: number; remaining?: number; reset?: number; reason?: "quota" | "unavailable" }
 
 const WINDOW_MS = 60_000;
 const MAX_PER_WINDOW = 5;
 
-async function checkPgRateLimit(ip: string, now: number): Promise<RateLimitResult> {
+async function checkPgRateLimit(ip: string, now: number, max: number): Promise<RateLimitResult> {
   try {
     // Explicit ::bigint cast: @vercel/postgres sends JS numbers as float8, but PG function calls require implicit cast to bigint which doesn't exist for float8->int8.
     await sql`SELECT cleanup_rate_limits(${now}::bigint)`;
@@ -30,37 +30,40 @@ async function checkPgRateLimit(ip: string, now: number): Promise<RateLimitResul
     if (!row) return { success: false, reason: "unavailable" };
     const count = Number(row.count);
     const windowStart = Number(row.window_start);
-    if (count > MAX_PER_WINDOW) {
-      return { success: false, reason: "quota", limit: MAX_PER_WINDOW, remaining: 0, reset: windowStart + WINDOW_MS };
+    if (count > max) {
+      return { success: false, reason: "quota", limit: max, remaining: 0, reset: windowStart + WINDOW_MS };
     }
-    return { success: true, limit: MAX_PER_WINDOW, remaining: Math.max(0, MAX_PER_WINDOW - count), reset: windowStart + WINDOW_MS };
+    return { success: true, limit: max, remaining: Math.max(0, max - count), reset: windowStart + WINDOW_MS };
   } catch {
     if (process.env.NODE_ENV === "production") return { success: false, reason: "unavailable" };
     return { success: false, reason: "unavailable" };
   }
 }
-export async function checkRateLimit(ip: string, _subscribed: boolean): Promise<RateLimitResult> {
-  if (process.env.NODE_ENV === "production" && ip === "unknown") return { success: false, reason: "unavailable" };
+/** `bucket` keeps separate counts for separate doors, so assistants never use up a visitor's checks. */
+export async function checkRateLimit(client: string, _subscribed: boolean, { bucket, max = MAX_PER_WINDOW }: { bucket?: string; max?: number } = {}): Promise<RateLimitResult> {
+  if (process.env.NODE_ENV === "production" && client === "unknown") return { success: false, reason: "unavailable" };
+  const ip = bucket ? `${bucket}:${client}` : client;
   const now = Date.now();
   const upstashConfigured = process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN && !/placeholder/i.test(process.env.UPSTASH_REDIS_REST_URL + process.env.UPSTASH_REDIS_REST_TOKEN);
   const pgConfigured = Boolean(appDatabaseUrl());
   if (upstashConfigured) {
     try {
-      limiter ||= new Ratelimit({ redis: Redis.fromEnv(), limiter: Ratelimit.slidingWindow(MAX_PER_WINDOW, "1 m"), prefix: "llmscore:rl:preview" });
+      let limiter = limiters.get(max);
+      if (!limiter) limiters.set(max, limiter = new Ratelimit({ redis: Redis.fromEnv(), limiter: Ratelimit.slidingWindow(max, "1 m"), prefix: "llmscore:rl:preview" }));
       const result = await limiter.limit(ip);
       if (result.reason === "timeout") return { success: false, reason: "unavailable" };
       return { ...result, reason: result.success ? undefined : "quota" };
     } catch { return { success: false, reason: "unavailable" }; }
   }
   if (pgConfigured) {
-    return checkPgRateLimit(ip, now);
+    return checkPgRateLimit(ip, now, max);
   }
   if (process.env.NODE_ENV === "production") return { success: false, reason: "unavailable" };
   // Local development fallback (in-memory Map)
   for (const [key, value] of local) if (value.reset <= now) local.delete(key);
   if (!local.has(ip) && local.size >= 1000) return { success: false, reason: "unavailable" };
   const entry = local.get(ip) || { count: 0, reset: now + WINDOW_MS }; entry.count++; local.set(ip, entry);
-  return { success: entry.count <= MAX_PER_WINDOW, reason: entry.count <= MAX_PER_WINDOW ? undefined : "quota", limit: MAX_PER_WINDOW, remaining: Math.max(0, MAX_PER_WINDOW - entry.count), reset: entry.reset };
+  return { success: entry.count <= max, reason: entry.count <= max ? undefined : "quota", limit: max, remaining: Math.max(0, max - entry.count), reset: entry.reset };
 }
 /** Vercel overwrites its dedicated header. Other hosts require an ingress that overwrites forwarding headers. */
 export function getClientIp(req: Request): string {

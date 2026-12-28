@@ -75,7 +75,7 @@ export default function VerdictReport({ report }: { report: Report }) {
 
     {verdict.fixes.length > 0 && <section aria-labelledby="fixes-title" className="fixes">
       <div className="fixes-head"><h2 id="fixes-title">What to fix</h2>{fixes.length > 0 && <CopyButton text={fixesAsText({ ...report, verdict: { ...verdict, fixes } })}>{fixes.length === 1 ? "Copy this fix" : "Copy all fixes"}</CopyButton>}</div>
-      {fixes.length > 0 && <p className="fixes-note">Paste into Claude, Cursor or a message to your developer.</p>}
+      {fixes.length > 0 && <p className="fixes-note">Paste into Claude, Cursor or a message to your developer, or <a href="/connect">connect your AI</a>.</p>}
       <ol>{fixes.map(fix => <Fix key={fix.id} fix={fix} onDeliberate={() => setHidden(ids => [...ids, fix.id])} />)}</ol>
       {hidden.length > 0 && <p className="fixes-hidden">{hidden.length === 1 ? "One item" : `${hidden.length} items`} hidden as deliberate. <button type="button" className="button-plain" onClick={() => setHidden([])}>Show again</button></p>}
     </section>}

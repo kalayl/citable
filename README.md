@@ -10,6 +10,8 @@ A plain verdict, not a score: can AI search reach the site, can it read the page
 - `lib/verdict.ts` turns a finished audit into the verdict. A blocked AI search crawler always gives **Blocked**. Only clear faults are fixes; matters of taste are tips.
 - `lib/report.ts` is the small shape the pages use. Ask for it with `POST /api/audit {"url":"...","view":"report"}` or `GET /api/audit/<domain>?view=report`.
 
+Assistants can do all of this through the hosted MCP server at `https://llmscore.io/mcp` (`lib/mcp.ts`, `app/mcp/route.ts`). It is public, read-only and keeps no sessions. Checks share a limit of 40 a minute per address.
+
 The old 0 to 100 score stays in the full API response for existing tools. It isn't shown on the site.
 
 ## Start here
