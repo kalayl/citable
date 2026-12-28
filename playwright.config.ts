@@ -17,7 +17,8 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
+      // PLAYWRIGHT_CHROME points at an installed Chrome when Playwright's own copy can't be downloaded.
+      use: { ...devices["Desktop Chrome"], ...(process.env.PLAYWRIGHT_CHROME ? { launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROME } } : {}) },
     },
   ],
   webServer: {

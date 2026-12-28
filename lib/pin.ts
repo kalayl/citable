@@ -76,9 +76,11 @@ export async function issuePin(email: string): Promise<string | null> {
         .onConflictDoUpdate({ target: pinCodes.email, set: values });
       return pin;
     } catch (err) {
-      console.error("[pin] DB issue failed, using memory:", err);
+      console.error("[pin] DB issue failed", err instanceof Error ? err.name : "unknown");
+      if (process.env.NODE_ENV === "production") return null;
     }
   }
+  if (process.env.NODE_ENV === "production") return null;
 
   // In-memory fallback
   const now = Date.now();
@@ -101,34 +103,17 @@ export async function verifyPin(email: string, pin: string): Promise<VerifyResul
 
   if (db) {
     try {
-      const rows = await db
-        .select()
-        .from(pinCodes)
-        .where(eq(pinCodes.email, key))
-        .limit(1);
-      const entry = rows[0];
-      if (!entry) return "expired";
-      if (entry.expiresAt.getTime() < Date.now()) {
-        await db.delete(pinCodes).where(eq(pinCodes.email, key));
-        return "expired";
-      }
-      if (entry.attempts >= MAX_ATTEMPTS) {
-        await db.delete(pinCodes).where(eq(pinCodes.email, key));
-        return "too_many_attempts";
-      }
-      await db
-        .update(pinCodes)
-        .set({ attempts: dsql`${pinCodes.attempts} + 1` })
-        .where(eq(pinCodes.email, key));
-      if (safeEqual(hashPin(key, pin), entry.codeHash)) {
-        await db.delete(pinCodes).where(eq(pinCodes.email, key));
-        return "ok";
-      }
+      // Atomic consume: a valid PIN can authenticate exactly once under concurrency.
+      const consumed = await db.execute(dsql`DELETE FROM pin_codes WHERE email = ${key} AND code_hash = ${hashPin(key, pin)} AND expires_at > now() AND attempts < ${MAX_ATTEMPTS} RETURNING email`);
+      if (consumed.rows.length) return "ok";
+      await db.execute(dsql`UPDATE pin_codes SET attempts = attempts + 1 WHERE email = ${key} AND expires_at > now() AND attempts < ${MAX_ATTEMPTS}`);
       return "invalid";
     } catch (err) {
-      console.error("[pin] DB verify failed, using memory:", err);
+      console.error("[pin] DB verify failed", err instanceof Error ? err.name : "unknown");
+      if (process.env.NODE_ENV === "production") return "invalid";
     }
   }
+  if (process.env.NODE_ENV === "production") return "invalid";
 
   // In-memory fallback
   const entry = pins.get(key);

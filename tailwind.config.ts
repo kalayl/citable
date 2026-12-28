@@ -18,7 +18,7 @@ const config: Config = {
           100: "#F3F5F2",
           200: "#E2E5E0",
           300: "#C9CDC6",
-          400: "#8A9086",
+          400: "#62695F",
           500: "#5A6058",
           600: "#4A5147",
           700: "#363B34",
@@ -60,8 +60,8 @@ const config: Config = {
       fontFamily: {
         sans: ["var(--font-sans)", "ui-sans-serif", "system-ui", "sans-serif"],
         serif: ["var(--font-sans)", "ui-sans-serif", "system-ui", "sans-serif"],
-        hand: ["var(--font-hand)", "ui-monospace", "monospace"],
-        mono: ["var(--font-hand)", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
+        hand: ["var(--font-sans)", "ui-sans-serif", "sans-serif"],
+        mono: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
       animation: {
         "bar-grow": "barGrow 1.1s cubic-bezier(0.22, 1, 0.36, 1) both",

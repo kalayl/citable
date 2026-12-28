@@ -1,6 +1,7 @@
 import { CategoryResult, CrawlContext, Issue, PageData } from "../types";
 import { matchAll, stripTags } from "../http";
-import { finalize, failCategory } from "./util";
+import { finalize, failCategory, pageEvidence } from "./util";
+import { staticElements } from "./static-elements";
 
 const QUESTION_WORDS = /^(what|why|how|when|where|who|which|can|should|is|are|do|does|will)\b/i;
 
@@ -20,7 +21,7 @@ export async function auditExtractability(ctx: CrawlContext): Promise<CategoryRe
   let totalH2 = 0;
   let questionH2 = 0;
   let tldrPages = 0;
-  let longOpeners = 0;
+  const paragraphs: { page: PageData; words: number | null }[] = [];
   let noH1 = 0;
 
   for (const p of pages) {
@@ -29,34 +30,33 @@ export async function auditExtractability(ctx: CrawlContext): Promise<CategoryRe
     questionH2 += h2s.filter((h) => QUESTION_WORDS.test(h.trim()) || h.includes("?")).length;
 
     const body = stripTags(p.html);
-    if (/\b(tl;?dr|key takeaways|in short|summary:)\b/i.test(p.html) || /\b(tl;?dr|key takeaways)\b/i.test(body)) {
+    if (/\b(tl;?dr|key takeaways|in short)\b|\bsummary\s*:/i.test(body)) {
       tldrPages++;
     }
 
-    const firstP = matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi, p.html)
-      .map((m) => stripTags(m[1]))
-      .find((t) => t.length > 20);
-    if (firstP && firstP.split(/\s+/).length > 80) longOpeners++;
-
-    if (!/<h1[\s>]/i.test(p.html)) noH1++;
+    const firstP = staticElements(p.html, 'p').map(node => node.text.trim()).find(Boolean);
+    paragraphs.push({ page: p, words: firstP ? firstP.split(/\s+/).length : null });
+    if (!staticElements(p.html, 'h1').length) noH1++;
   }
 
   // Question-based H2s
   if (totalH2 === 0) {
-    score -= 25;
+    // Unknown heading applicability is not a confirmed defect deduction.
     issues.push({
       severity: "warning",
-      message: "No H2 headings found on sampled pages",
-      fix: "Structure content with H2 subheadings - AI systems use heading hierarchy to segment and quote content.",
+      optional: true,
+      message: "No H2 headings found on sampled pages; relevance depends on page purpose",
+      fix: "Review whether substantive content needs section headings. Navigation, utility and short pages do not universally need H2 headings; no AI quotation outcome was measured.",
     });
   } else {
     const ratio = questionH2 / totalH2;
     if (ratio < 0.1) {
-      score -= 20;
+      // Question format does not establish quality or citation advantage.
       issues.push({
         severity: "warning",
-        message: `Only ${questionH2}/${totalH2} H2s are question-based`,
-        fix: "Rewrite key H2s as questions ('How does X work?') - question headings map directly to AI search queries.",
+        optional: true,
+        message: `Only ${questionH2}/${totalH2} H2s are question-based; format adequacy is unverified`,
+        fix: "Use question headings only where they reflect relevant user questions. Do not rewrite descriptive headings to satisfy a universal format or infer a measured citation advantage.",
       });
     } else {
       issues.push({ severity: "pass", message: `${questionH2}/${totalH2} H2s are question-based`, fix: "" });
@@ -65,35 +65,29 @@ export async function auditExtractability(ctx: CrawlContext): Promise<CategoryRe
 
   // TL;DR blocks
   if (tldrPages === 0) {
-    score -= 20;
+    // Missing summary is not a universal defect.
     issues.push({
       severity: "warning",
-      message: "No TL;DR / key-takeaways blocks found on sampled pages",
-      fix: "Add a 2-3 sentence TL;DR at the top of long pages - LLMs preferentially quote concise summaries.",
+      optional: true,
+      message: "No TL;DR / key-takeaways blocks found on sampled pages; applicability is unverified",
+      fix: "Consider an accurate summary for genuinely long substantive content where useful to readers. No preferential AI quotation or citation benefit was measured.",
     });
   } else {
-    issues.push({ severity: "pass", message: `TL;DR/summary blocks found on ${tldrPages}/${pages.length} pages`, fix: "" });
+    issues.push({ severity: "pass", optional: true, message: `Summary-like visible text observed on ${tldrPages}/${pages.length} pages; block semantics and quality are unverified`, fix: "" });
   }
 
-  // Opening paragraph length
-  if (longOpeners > pages.length / 2) {
-    score -= 15;
-    issues.push({
-      severity: "warning",
-      message: `${longOpeners}/${pages.length} pages open with paragraphs over 80 words`,
-      fix: "Tighten opening paragraphs to under ~50 words - front-load the answer.",
-    });
-  } else {
-    issues.push({ severity: "pass", message: "Opening paragraphs are concise", fix: "" });
-  }
+  // First parser-observed paragraph is not necessarily an opening paragraph.
+  for (const { page, words } of paragraphs) issues.push({ severity: 'warning', optional: true,
+    message: words === null ? 'No eligible static paragraph observed; opening content and adequacy are unknown' : `First parser-observed paragraph has ${words} words; location as an opener and adequacy are unverified`,
+    evidence: pageEvidence(ctx, 'first-static-paragraph-length', [page]), fix: '' });
 
   // H1 presence
   if (noH1 > 0) {
-    score -= Math.min(20, noH1 * 7);
+    // Heading need is purpose-dependent, not a defect deduction.
     issues.push({
-      severity: noH1 === pages.length ? "critical" : "warning",
+      severity: "warning", optional: true,
       message: `${noH1}/${pages.length} sampled pages have no H1`,
-      fix: "Give every page exactly one descriptive H1 - it is the primary topic signal for extraction.",
+      fix: "Review descriptive main headings where they help readers understand the page purpose. This sampled absence does not establish a universal one-H1 requirement or measured AI extraction outcome.",
     });
   } else {
     issues.push({ severity: "pass", message: "All sampled pages have an H1", fix: "" });
@@ -102,11 +96,12 @@ export async function auditExtractability(ctx: CrawlContext): Promise<CategoryRe
   // Content volume check (JS-only shells)
   const homeText = stripTags(ctx.homepage.html);
   if (homeText.length < 400) {
-    score -= 30;
+    // Text length alone cannot identify a JS shell or content failure.
     issues.push({
-      severity: "critical",
-      message: `Homepage renders only ~${homeText.length} characters of static text - likely a JS-rendered shell`,
-      fix: "Server-render your content. Most AI crawlers do not execute JavaScript, so client-only content is invisible to them.",
+      severity: "warning",
+      optional: true,
+      message: `Homepage has approximately ${homeText.length} characters of sampled static text; rendering completeness and adequacy are unverified`,
+      fix: "Compare static and rendered content only if the page purpose suggests missing content. Short illustrative and utility pages can be complete; length alone does not establish a JS shell or require server-rendering.",
     });
   }
 

@@ -1,44 +1,22 @@
 import { CategoryResult, CrawlContext, Issue, PageData } from "../types";
-import { matchAll } from "../http";
-import { finalize, failCategory } from "./util";
+import { jsonLdBlocks } from "./static-elements";
+import { finalize, failCategory, pageEvidence } from "./util";
+import { ORGANIZATION_TYPES } from "./brand-identity";
 
-const VALUABLE_TYPES = [
-  "Organization",
-  "WebSite",
-  "FAQPage",
-  "BreadcrumbList",
-  "Product",
-  "Article",
-  "BlogPosting",
-  "HowTo",
-  "SoftwareApplication",
-];
-
-function extractTypes(html: string): { types: string[]; invalidBlocks: number } {
-  const blocks = matchAll(
-    /<script[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
-    html
-  );
+function extractTypes(html: string): { types: string[]; invalidBlocks: number; blocks: number } {
+  const blocks = jsonLdBlocks(html);
   const types: string[] = [];
   let invalidBlocks = 0;
   for (const b of blocks) {
     try {
-      const parsed = JSON.parse(b[1].trim());
-      const nodes = Array.isArray(parsed)
-        ? parsed
-        : parsed["@graph"] && Array.isArray(parsed["@graph"])
-          ? parsed["@graph"]
-          : [parsed];
-      for (const n of nodes) {
-        const t = n && n["@type"];
-        if (typeof t === "string") types.push(t);
-        else if (Array.isArray(t)) types.push(...t.filter((x) => typeof x === "string"));
-      }
+      const parsed = JSON.parse(b);
+      function walk(value:unknown){if(Array.isArray(value)){value.forEach(walk);return;}if(!value||typeof value!=="object")return;const node=value as Record<string,unknown>;const t=node["@type"];if(typeof t==="string")types.push(t);else if(Array.isArray(t))types.push(...t.filter((x):x is string=>typeof x==="string"));for(const [field,child]of Object.entries(node))if(field!=="@context"&&child&&typeof child==="object")walk(child);}
+      walk(parsed);
     } catch {
       invalidBlocks++;
     }
   }
-  return { types, invalidBlocks };
+  return { types, invalidBlocks, blocks: blocks.length };
 }
 
 export async function auditJsonLd(ctx: CrawlContext): Promise<CategoryResult> {
@@ -58,75 +36,78 @@ export async function auditJsonLd(ctx: CrawlContext): Promise<CategoryResult> {
   const allTypes = new Set<string>();
   let invalid = 0;
   let pagesWithLd = 0;
+  const invalidPages: PageData[] = [];
   for (const p of pages) {
-    const { types, invalidBlocks } = extractTypes(p.html);
-    if (types.length > 0) pagesWithLd++;
+    const { types, invalidBlocks, blocks } = extractTypes(p.html);
+    if (blocks > 0) pagesWithLd++;
+    if (invalidBlocks) invalidPages.push(p);
     types.forEach((t) => allTypes.add(t));
     invalid += invalidBlocks;
   }
 
-  if (allTypes.size === 0 && invalid === 0) {
-    return finalize("JSON-LD for AI extraction", "json-ld", 0, [
+  if (pagesWithLd === 0) {
+    return finalize("JSON-LD for AI extraction", "json-ld", 100, [
       {
-        severity: "critical",
+        severity: "warning", optional: true,
         message: `No JSON-LD structured data found across ${pages.length} crawled pages`,
-        fix: "Add JSON-LD blocks (Organization, WebSite, FAQPage, Article) - structured data is the highest-leverage signal for AI extraction.",
+        evidence: pageEvidence(ctx, "json-ld-block-absent", pages),
+        fix: "Consider JSON-LD only for real applicable entities and matching visible content. Absence is an optional convention observation, not a universal defect or proof of lost citations.",
       },
     ]);
   }
 
-  // Base points for having any valid JSON-LD
-  score = 30;
+  // Neutral for unresolved type applicability; malformed JSON remains a defect.
+  score = 100;
+  if (!allTypes.size && !invalid) issues.push({ severity: "warning", optional: true, message: "JSON-LD blocks are present and parse as JSON, but no type strings were observed; schema semantics and applicability are unverified", evidence: pageEvidence(ctx, "json-ld-typeless", pages), fix: "" });
 
   // Core types
-  if (allTypes.has("Organization")) {
-    score += 15;
-    issues.push({ severity: "pass", message: "Organization schema present", fix: "" });
-  } else {
-    issues.push({
-      severity: "critical",
-      message: "No Organization schema found",
-      fix: "Add Organization JSON-LD with name, logo, url and sameAs links so AI systems can identify your brand.",
-    });
-  }
-  if (allTypes.has("WebSite")) {
-    score += 10;
-    issues.push({ severity: "pass", message: "WebSite schema present", fix: "" });
+  if ([...allTypes].some(type=>ORGANIZATION_TYPES.has(type))) {
+    issues.push({ severity: "pass", message: "Organization type string observed in parsed JSON-LD; semantics and applicability are unverified", fix: "" });
   } else {
     issues.push({
       severity: "warning",
+      optional: true,
+      message: "No Organization schema found on sampled pages; entity applicability is unverified",
+      fix: "",
+    });
+  }
+  if (allTypes.has("WebSite")) {
+    issues.push({ severity: "pass", message: "WebSite type string observed in parsed JSON-LD; semantics and applicability are unverified", fix: "" });
+  } else {
+    issues.push({
+      severity: "warning",
+      optional: true,
       message: "No WebSite schema found",
-      fix: "Add WebSite JSON-LD on the homepage with your site name and URL.",
+      fix: "",
     });
   }
 
   // Content types
   const contentTypes = ["FAQPage", "Article", "BlogPosting", "HowTo", "Product", "SoftwareApplication"];
   const present = contentTypes.filter((t) => allTypes.has(t));
-  score += Math.min(25, present.length * 10);
   if (present.length === 0) {
     issues.push({
       severity: "warning",
+      optional: true,
       message: "No content schemas (FAQPage, Article, HowTo, Product...) found on sampled pages",
-      fix: "Add FAQPage schema to FAQ sections and Article schema to posts - these are directly quoted by AI search engines.",
+      fix: "",
     });
   } else {
-    issues.push({ severity: "pass", message: `Content schemas present: ${present.join(", ")}`, fix: "" });
+    issues.push({ severity: "pass", message: `Content type strings observed in parsed JSON-LD: ${present.join(", ")}; semantics and applicability are unverified`, fix: "" });
   }
 
   if (allTypes.has("BreadcrumbList")) {
-    score += 5;
-    issues.push({ severity: "pass", message: "BreadcrumbList schema present", fix: "" });
+    issues.push({ severity: "pass", message: "BreadcrumbList type string observed in parsed JSON-LD; semantics and applicability are unverified", fix: "" });
   }
 
   // Coverage across pages
   const coverage = pagesWithLd / pages.length;
-  score += Math.round(coverage * 15);
   if (coverage < 0.5) {
     issues.push({
       severity: "warning",
+      optional: true,
       message: `Only ${pagesWithLd}/${pages.length} sampled pages carry JSON-LD`,
-      fix: "Roll structured data out across all key templates, not just the homepage.",
+      fix: "",
     });
   }
 
@@ -135,7 +116,8 @@ export async function auditJsonLd(ctx: CrawlContext): Promise<CategoryResult> {
     issues.push({
       severity: "critical",
       message: `${invalid} JSON-LD block${invalid > 1 ? "s" : ""} failed to parse (invalid JSON)`,
-      fix: "Fix malformed JSON-LD - invalid blocks are silently ignored by crawlers.",
+      evidence: pageEvidence(ctx, "json-ld-invalid-json", invalidPages),
+      fix: "Fix the malformed JSON in the affected sampled JSON-LD blocks; type presence does not establish semantic validity.",
     });
   }
 

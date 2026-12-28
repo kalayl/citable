@@ -5,7 +5,8 @@ import Resend from "next-auth/providers/resend";
 import Credentials from "next-auth/providers/credentials";
 import { DrizzleAdapter } from "@auth/drizzle-adapter";
 import { authConfig } from "./auth.config";
-import { getDb, dbAvailable } from "./db";
+import { getDb } from "./db";
+import { authEmailApproved } from "./lib/auth-email-policy";
 import {
   users,
   accounts,
@@ -16,11 +17,7 @@ import { verifyPin } from "./lib/pin";
 
 /**
  * NextAuth v5 full configuration (nodejs runtime).
- *
- * With Vercel Postgres configured, the Drizzle adapter enables the Resend
- * email magic-link provider. A "pin" Credentials provider backs the
- * email + 6-digit PIN flow (see app/api/auth/pin). Sessions stay JWT so
- * the edge middleware config (auth.config.ts) keeps working.
+ * GitHub access tokens are kept server-side only and never exposed to the browser session.
  */
 
 const providers = [];
@@ -30,9 +27,7 @@ if (process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET) {
     GitHub({
       clientId: process.env.GITHUB_CLIENT_ID,
       clientSecret: process.env.GITHUB_CLIENT_SECRET,
-      authorization: {
-        params: { scope: "repo user:email" },
-      },
+      authorization: { params: { scope: "read:user user:email" } },
     })
   );
 }
@@ -42,26 +37,21 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
     Google({
       clientId: process.env.GOOGLE_CLIENT_ID,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-      authorization: {
-        params: { scope: "openid email profile" },
-      },
+      authorization: { params: { scope: "openid email profile" } },
     })
   );
 }
 
-// Resend magic-link provider needs a database adapter for verification tokens.
 const resendKey = process.env.AUTH_RESEND_KEY || process.env.RESEND_API_KEY;
-if (dbAvailable() && resendKey) {
+if (authEmailApproved()) {
   providers.push(
     Resend({
       apiKey: resendKey,
-      from: process.env.EMAIL_FROM || "LLMScore <noreply@llmscore.dev>",
+      from: process.env.EMAIL_FROM!,
     })
   );
 }
 
-// Email + PIN provider. The PIN is issued via POST /api/auth/pin (stored
-// hashed in Postgres) and verified here to create the session.
 providers.push(
   Credentials({
     id: "pin",
@@ -78,11 +68,7 @@ providers.push(
       }
       const result = await verifyPin(email, pin);
       if (result !== "ok") return null;
-      return {
-        id: email,
-        email,
-        name: email.split("@")[0],
-      } as any;
+      return { id: email, email, name: email.split("@")[0] } as any;
     },
   })
 );
@@ -106,18 +92,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   callbacks: {
     ...authConfig.callbacks,
     async jwt({ token, account, profile, user }) {
+      // Store GitHub token in JWT for server-side use only; never expose in session callback.
       if (account?.provider === "github" && account.access_token) {
         token.githubAccessToken = account.access_token;
       }
       if (account?.provider) {
         token.provider = account.provider;
       }
-      if (profile?.email) {
-        token.email = profile.email;
-      }
-      if (user?.email) {
-        token.email = user.email;
-      }
+      if (profile?.email) token.email = profile.email;
+      if (user?.email) token.email = user.email;
       return token;
     },
     async session({ session, token }) {
@@ -127,10 +110,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (token.provider) {
         (session as unknown as Record<string, unknown>).provider = token.provider;
       }
-      if (token.githubAccessToken) {
-        (session as unknown as Record<string, unknown>).githubAccessToken =
-          token.githubAccessToken;
-      }
+      // Deliberately do NOT expose githubAccessToken to the client session.
+      // Server-side code accesses it via auth() which returns the JWT.
       return session;
     },
   },

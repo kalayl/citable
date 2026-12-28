@@ -1,26 +1,24 @@
 import { CategoryResult, CrawlContext, Issue } from "../types";
 import { fetchText, matchAll } from "../http";
-import { finalize } from "./util";
+import { finalize, leadingHtmlDocument } from "./util";
 
-export async function auditLlmsFull(ctx: CrawlContext): Promise<CategoryResult> {
+export async function auditLlmsFull(ctx: CrawlContext, read:typeof fetchText=fetchText): Promise<CategoryResult> {
   const issues: Issue[] = [];
   let score = 100;
 
-  const res = await fetchText(`${ctx.baseUrl}/llms-full.txt`, 8000);
-  if (!res || res.status !== 200 || !res.text.trim()) {
-    return finalize("llms-full.txt", "llms-full", 0, [
-      {
-        severity: "critical",
-        message: "No llms-full.txt found at /llms-full.txt",
-        fix: "Generate an llms-full.txt containing full page content so LLMs can ingest your site in one fetch.",
-      },
-    ]);
+  const res = await read(`${ctx.baseUrl}/llms-full.txt`, 8000);
+  if (!res || ![200,404,410].includes(res.status)) {
+    return finalize("llms-full.txt", "llms-full", 0, [{severity:"warning",optional:true,message:"/llms-full.txt could not be evaluated (transport, access or HTTP failure); absence is unverified",fix:"Check the actual HTTP/transport result before concluding the file is absent or proposing creation."}]);
   }
-  if (/<html[\s>]/i.test(res.text.slice(0, 500))) {
+  if (res.status !== 200 || !res.text.trim()) {
+    return finalize("llms-full.txt", "llms-full", 100, [{ severity: "warning", optional: true,
+      message: res.status === 200 ? "/llms-full.txt returned an empty body; voluntary convention applicability and consumer uptake are unverified" : `/llms-full.txt returned ${res.status}; voluntary convention applicability and consumer uptake are unverified`, fix: "" }]);
+  }
+  if (leadingHtmlDocument(res.text)) {
     return finalize("llms-full.txt", "llms-full", 10, [
       {
         severity: "critical",
-        message: "/llms-full.txt returns an HTML page, not plain text",
+        message: "/llms-full.txt begins with HTML document structure, consistent with an HTML fallback rather than markdown content",
         fix: "Serve plain-text/markdown content at /llms-full.txt instead of an HTML fallback.",
       },
     ]);
@@ -32,30 +30,14 @@ export async function auditLlmsFull(ctx: CrawlContext): Promise<CategoryResult> 
   const entryCount = headings.length;
 
   if (ctx.sitemapUrls.length > 0 && entryCount > 0) {
-    const ratio = entryCount / ctx.sitemapUrls.length;
-    if (ratio < 0.5) {
-      score -= 30;
-      issues.push({
-        severity: "critical",
-        message: `llms-full.txt has ~${entryCount} sections but sitemap lists ${ctx.sitemapUrls.length} pages - large coverage gap`,
-        fix: "Regenerate llms-full.txt to cover all indexable pages, or document why pages are excluded.",
-      });
-    } else if (ratio < 0.8) {
-      score -= 15;
-      issues.push({
-        severity: "warning",
-        message: `llms-full.txt covers ~${entryCount}/${ctx.sitemapUrls.length} sitemap pages`,
-        fix: "Close the coverage gap between llms-full.txt and your sitemap.",
-      });
-    } else {
-      issues.push({ severity: "pass", message: `Coverage roughly matches sitemap (${entryCount} sections / ${ctx.sitemapUrls.length} pages)`, fix: "" });
-    }
+    issues.push({severity:"warning",optional:true,message:`${entryCount} headings observed; page-content coverage is unknown without URL/content mapping`,fix:"Review explicit source URL and content mappings before alleging a coverage gap."});
   } else if (entryCount === 0) {
-    score -= 25;
+    // Heading format is optional; consumer requirements unverified.
     issues.push({
       severity: "warning",
-      message: "llms-full.txt has no markdown section headings - structure unclear",
-      fix: "Structure llms-full.txt with # / ## headings per page so LLMs can segment content.",
+      optional: true,
+      message: "llms-full.txt has no markdown section headings; consumer requirements and content mapping are unverified",
+      fix: "",
     });
   }
 
@@ -65,25 +47,27 @@ export async function auditLlmsFull(ctx: CrawlContext): Promise<CategoryResult> 
     return m && m[1].trim().toLowerCase() === m[2].trim().toLowerCase();
   });
   if (dupNames.length > 0) {
-    score -= Math.min(20, dupNames.length * 4);
+    // Textual repetition is not confirmed export corruption.
     issues.push({
       severity: "warning",
-      message: `${dupNames.length} section titles have duplicated names (e.g. "${dupNames[0]}")`,
-      fix: "Clean up generated titles - 'NAME: NAME' duplicates suggest a broken export template.",
+      optional: true,
+      message: `${dupNames.length} section titles have repeated name patterns (e.g. "${dupNames[0]}"); source/export correctness is unverified`,
+      fix: "",
     });
   }
 
   // Currency / encoding issues (mojibake)
-  const mojibake = matchAll(/Â£|â‚¬|â€™|â€œ|Ã©|&#x?[0-9a-f]+;/gi, res.text);
+  const mojibake = matchAll(/Â£|â‚¬|â€™|â€œ|Ã©/g, res.text);
   if (mojibake.length > 3) {
-    score -= 15;
+    // Pattern only, not source-confirmed encoding corruption.
     issues.push({
       severity: "warning",
-      message: `Encoding artifacts detected (${mojibake.length} occurrences, e.g. "${mojibake[0][0]}")`,
-      fix: "Fix character encoding in your llms-full.txt generator - serve clean UTF-8 (£, €, ', \u201C).",
+      optional: true,
+      message: `Possible encoding-like text patterns observed (${mojibake.length} occurrences, e.g. "${mojibake[0][0]}"); intentional examples and corruption are unverified`,
+      fix: "",
     });
   } else {
-    issues.push({ severity: "pass", message: "No encoding artifacts detected", fix: "" });
+    issues.push({ severity: "pass", optional: true, message: "No configured encoding-like text patterns observed; encoding correctness is unverified", fix: "" });
   }
 
   return finalize("llms-full.txt", "llms-full", score, issues);

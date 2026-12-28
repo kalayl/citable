@@ -1,78 +1,19 @@
 import { PostHog } from "posthog-node";
-
-/**
- * Server-side PostHog analytics.
- * Gracefully no-ops when NEXT_PUBLIC_POSTHOG_KEY is not configured (early access).
- */
-
+import { createHash } from "node:crypto";
 let client: PostHog | null = null;
-
-function getClient(): PostHog | null {
-  const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
-  if (!key || key.includes("PLACEHOLDER")) return null;
-  if (!client) {
-    client = new PostHog(key, {
-      host: process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com",
-      flushAt: 1,
-      flushInterval: 0,
-    });
-  }
-  return client;
+/** Legacy server tracking is disabled without request-level opt-in. Never forward emails,
+ * audited domains, prompts, citations or repository URLs to an analytics vendor. */
+export async function captureConsented(event: string, properties: Record<string, unknown>, consent: boolean, anonymousId: string) {
+  if (!consent || !/^[a-z_]{1,40}$/.test(event)) return;
+  const key = process.env.NEXT_PUBLIC_POSTHOG_KEY; if (!key || /placeholder/i.test(key)) return;
+  client ||= new PostHog(key, { host: process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com", flushAt: 1, flushInterval: 0 });
+  const safe: Record<string, unknown> = {};
+  for (const k of ["source", "campaign", "score", "status", "mode", "count"]) if (typeof properties[k] === "number" || (typeof properties[k] === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(properties[k] as string))) safe[k] = properties[k];
+  try { client.capture({ distinctId: createHash("sha256").update(anonymousId).digest("hex"), event, properties: safe }); await client.flush(); } catch { /* analytics never breaks product */ }
 }
-
-async function capture(
-  event: string,
-  properties: Record<string, unknown>,
-  distinctId?: string,
-) {
-  try {
-    const ph = getClient();
-    if (!ph) return;
-    ph.capture({
-      distinctId: distinctId || "server",
-      event,
-      properties,
-    });
-    await ph.flush();
-  } catch (e) {
-    // Analytics must never break the app.
-    console.warn("[analytics]", e instanceof Error ? e.message : e);
-  }
-}
-
-export async function trackAuditStarted(
-  domain: string,
-  source: string,
-  distinctId?: string,
-) {
-  await capture("audit_started", { domain, source }, distinctId);
-}
-
-export async function trackAuditCompleted(
-  domain: string,
-  score: number,
-  distinctId?: string,
-) {
-  await capture("audit_completed", { domain, score }, distinctId);
-}
-
-export async function trackSignIn(provider: string, distinctId?: string) {
-  await capture("sign_in", { provider }, distinctId);
-}
-
-export async function trackGitHubConnect(repo: string, distinctId?: string) {
-  await capture("github_connect", { repo }, distinctId);
-}
-
-export async function trackFixPR(
-  domain: string,
-  category: string,
-  prUrl: string,
-  distinctId?: string,
-) {
-  await capture("fix_pr_opened", { domain, category, prUrl }, distinctId);
-}
-
-export async function trackCheckout(product: string, distinctId?: string) {
-  await capture("checkout_started", { product }, distinctId);
-}
+export async function trackAuditStarted(_domain: string, _source: string, _distinctId?: string) {}
+export async function trackAuditCompleted(_domain: string, _score: number, _distinctId?: string) {}
+export async function trackSignIn(_provider: string, _distinctId?: string) {}
+export async function trackGitHubConnect(_repo: string, _distinctId?: string) {}
+export async function trackFixPR(_domain: string, _category: string, _prUrl: string, _distinctId?: string) {}
+export async function trackCheckout(_product: string, _distinctId?: string) {}

@@ -8,6 +8,69 @@
       "when": 1791169013116,
       "tag": "0000_absent_northstar",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1792004400000,
+      "tag": "0001_launch",
+      "breakpoints": false
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792516800000,
+      "tag": "0002_monitoring",
+      "breakpoints": false
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1792516860000,
+      "tag": "0003_monitoring_feedback",
+      "breakpoints": false
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1792516920000,
+      "tag": "0004_monitoring_input_immutability",
+      "breakpoints": false
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1792516980000,
+      "tag": "0005_monitoring_review_safety",
+      "breakpoints": false
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1792517360000,
+      "tag": "0006_monitoring_operations",
+      "breakpoints": false
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1792517420000,
+      "tag": "0007_monitoring_finalization",
+      "breakpoints": false
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1792518000000,
+      "tag": "0008_monitoring_delivery_safety",
+      "breakpoints": false
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1792530600000,
+      "tag": "0009_rate_limits",
+      "breakpoints": false
     }
   ]
 }

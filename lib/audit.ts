@@ -2,7 +2,9 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { auditCache } from "@/db/schema";
 import { AuditResult, CategoryResult, CrawlContext, PageData } from "./types";
-import { fetchText, matchAll } from "./http";
+import { fetchText, fetchTextObservation, matchAll, withFetchSignal, type TextObservation } from "./http";
+import { AuditFailure, type FetchFailure } from './audit-failure';
+import { safeUrl } from "./safety";
 import { auditLlmsTxt } from "./auditors/llms-txt";
 import { auditLlmsFull } from "./auditors/llms-full";
 import { auditJsonLd } from "./auditors/json-ld";
@@ -12,17 +14,34 @@ import { auditSitemap } from "./auditors/sitemap";
 import { auditCanonicals } from "./auditors/canonicals";
 import { auditOgCards } from "./auditors/og-cards";
 import { auditInternalLinks } from "./auditors/internal-links";
+import { auditAiVisibility } from "./auditors/ai-visibility";
+import { auditContentGaps } from "./auditors/content-gaps";
+import { inferBrandIdentity } from "./auditors/brand-identity";
+import {digest,PANEL_VERSION,panelIdentity,validateFrozenPanel,type PageReceipt} from "./audit-panel";
+
+import { priorityFixes } from './auditors/util';
+import { withAuditInputs, withInputConsumer, recordInput, type InputReceipt } from './audit-inputs';
+import { buildMeasurement, issueOutcome, LEGACY_NOTICE, LEGACY_WEIGHTS } from "./audit-measurement";
+import { atomicChecks } from './audit-checks';
+import { buildVerdict } from './verdict';
+
+export const AUDIT_METHOD_VERSION = "heuristic-readiness-v9-blockquote-entries-fetch-receipts";
+export function isCurrentAudit(result: AuditResult): boolean {
+  return result.methodology?.version === AUDIT_METHOD_VERSION;
+}
 
 const WEIGHTS: Record<string, number> = {
-  "llms-txt": 0.15,
-  "json-ld": 0.15,
-  robots: 0.1,
-  extractability: 0.15,
-  sitemap: 0.1,
-  canonicals: 0.1,
-  "og-cards": 0.1,
-  "llms-full": 0.05,
-  "internal-links": 0.1,
+  "llms-txt": 0.12,
+  "json-ld": 0.12,
+  robots: 0.08,
+  extractability: 0.12,
+  sitemap: 0.08,
+  canonicals: 0.08,
+  "og-cards": 0.08,
+  "llms-full": 0.04,
+  "internal-links": 0.08,
+  "ai-visibility": 0.12,
+  "content-gaps": 0.08,
 };
 
 const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
@@ -40,7 +59,7 @@ function getMemCachedAudit(domain: string): AuditResult | null {
     cache.delete(domain.toLowerCase());
     return null;
   }
-  return entry.result;
+  return isCurrentAudit(entry.result) ? entry.result : null;
 }
 
 /** Check in-memory then DB cache for a fresh audit result (1h TTL). */
@@ -63,6 +82,7 @@ export async function getCachedAudit(domain: string): Promise<AuditResult | null
       return null;
     }
     const result = row.result as AuditResult;
+    if (!isCurrentAudit(result)) return null;
     cache.set(key, { result, at: row.createdAt.getTime() });
     return result;
   } catch (err) {
@@ -91,31 +111,27 @@ async function setDbCachedAudit(domain: string, result: AuditResult): Promise<vo
 }
 
 export function normalizeUrl(input: string): { baseUrl: string; domain: string } | null {
-  let raw = input.trim();
-  if (!raw) return null;
-  if (!/^https?:\/\//i.test(raw)) raw = "https://" + raw;
   try {
-    const u = new URL(raw);
-    if (!u.hostname.includes(".")) return null;
+    const u = safeUrl(input);
     return { baseUrl: `${u.protocol}//${u.host}`, domain: u.host.toLowerCase() };
   } catch {
     return null;
   }
 }
 
-async function fetchSitemapUrls(baseUrl: string): Promise<string[]> {
+type ContextReader=(url:string,timeoutMs?:number)=>Promise<TextObservation>;
+async function fetchSitemapUrls(baseUrl: string, read:ContextReader): Promise<string[]> {
   const candidates = [`${baseUrl}/sitemap.xml`, `${baseUrl}/sitemap_index.xml`];
   for (const c of candidates) {
-    const res = await fetchText(c, 8000);
-    if (!res || res.status !== 200 || !res.text.includes("<")) continue;
+    const res = await read(c, 8000);
+    if (!res || 'failure' in res || res.status !== 200 || !res.text.includes("<")) continue;
     let xml = res.text;
-    // Sitemap index? Fetch first few child sitemaps.
     if (/<sitemapindex/i.test(xml)) {
       const children = matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi, xml)
         .map((m) => m[1])
         .slice(0, 3);
-      const parts = await Promise.all(children.map((u) => fetchText(u, 8000)));
-      xml = parts.map((p) => p?.text || "").join("\n");
+      const parts = await Promise.all(children.map((u) => read(u, 8000)));
+      xml = parts.map((p) => p && !('failure' in p) ? p.text : "").join("\n");
     }
     const urls = matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi, xml)
       .map((m) => m[1])
@@ -125,39 +141,48 @@ async function fetchSitemapUrls(baseUrl: string): Promise<string[]> {
   return [];
 }
 
-async function fetchPage(url: string): Promise<PageData | null> {
-  const res = await fetchText(url, 5000);
-  if (!res) return null;
-  return { url: res.finalUrl, status: res.status, html: res.text };
+async function fetchPage(url: string, read:ContextReader): Promise<{page:PageData|null;failure?:FetchFailure}> {
+  const res = await read(url, 5000);
+  if (!res) return {page:null,failure:{kind:'unknown',upstreamStatus:null,stage:null}};
+  if ('failure' in res)return {page:null,failure:res.failure};
+  const page={ url: res.finalUrl, status: res.status, html: res.text };
+  if(res.status<100||res.status>599)return {page,failure:{kind:'unknown',upstreamStatus:null,stage:null}};
+  return {page,...(res.status!==200?{failure:{kind:'upstream_http' as const,upstreamStatus:res.status,stage:null}}:!res.text.length?{failure:{kind:'empty_body' as const,upstreamStatus:200,stage:null}}:{})};
 }
 
-async function buildContext(baseUrl: string, domain: string): Promise<CrawlContext> {
-  const [homepage, sitemapUrls] = await Promise.all([
-    fetchPage(baseUrl + "/"),
-    fetchSitemapUrls(baseUrl),
+export async function buildContext(baseUrl: string, domain: string, frozen?:string[], read:ContextReader=fetchTextObservation): Promise<CrawlContext> {
+  const startedAt=new Date().toISOString();
+  const [home, sitemapUrls] = await Promise.all([
+    fetchPage(baseUrl + "/",read),
+    fetchSitemapUrls(baseUrl,read),
   ]);
+  const homepage=home.page;
 
-  // Pick up to MAX_PAGES-1 sample pages: prefer sitemap, else internal links
   let candidates: string[] = [];
   if (sitemapUrls.length > 0) {
-    candidates = sitemapUrls.filter((u) => u.replace(/\/$/, "") !== baseUrl);
+    candidates = sitemapUrls.filter((u) => { try { return safeUrl(u).origin === baseUrl && u.replace(/\/$/, "") !== baseUrl; } catch { return false; } });
   } else if (homepage) {
     candidates = matchAll(/<a[^>]+href\s*=\s*["']([^"'#]+)["']/gi, homepage.html)
       .map((m) => m[1])
       .filter((h) => h.startsWith("/") && h.length > 1)
       .map((h) => baseUrl + h.split("?")[0]);
   }
-  // Spread sample across the list rather than taking the first N
-  const uniq = [...new Set(candidates)].filter(
-    (u) => !/\.(css|js|png|jpg|jpeg|svg|ico|pdf|xml|zip)$/i.test(u)
-  );
+  const uniq = [...new Set(candidates)].filter(u=>{try{const parsed=safeUrl(u);return parsed.origin===baseUrl&&parsed.href!==baseUrl+"/"&&!parsed.hash&&parsed.href===u&&!/\.(css|js|png|jpg|jpeg|svg|ico|pdf|xml|zip)$/i.test(parsed.pathname);}catch{return false;}});
   const n = Math.min(MAX_PAGES - 1, uniq.length, 9);
   const picked: string[] = [];
   for (let i = 0; i < n; i++) {
     picked.push(uniq[Math.floor((i * uniq.length) / n)]);
   }
 
-  const fetched = await Promise.all(picked.map((u) => fetchPage(u)));
+  const selected=frozen?validateFrozenPanel(baseUrl,frozen):[baseUrl+'/',...picked];
+  const requested=selected.slice(1);
+  // Bound simultaneous page reads. Keep the same selected panel and never replace
+  // failed pages with easier successes or retry through an unpinned transport.
+  const results: Awaited<ReturnType<typeof fetchPage>>[] = [];
+  for (let start = 0; start < requested.length; start += 3) {
+    results.push(...await Promise.all(requested.slice(start,start+3).map(u=>fetchPage(u,read))));
+  }
+  const fetched = results.map(p=>p.page);
   const samplePages = fetched.filter(
     (p): p is PageData => !!p && p.status === 200 && p.html.length > 0
   );
@@ -165,59 +190,68 @@ async function buildContext(baseUrl: string, domain: string): Promise<CrawlConte
   return {
     baseUrl,
     domain,
-    homepage: homepage && homepage.status === 200 ? homepage : null,
+    homepage: homepage && homepage.status === 200 && homepage.html.length > 0 ? homepage : null,
+    ...(home.failure?{homepageFailure:home.failure}:{}),
     samplePages,
     sitemapUrls,
+    panel:{version:PANEL_VERSION,selection:frozen?'frozen-rerun':sitemapUrls.length?'sitemap-spread':'homepage-links',selected,excluded:frozen?[]:[...new Set(sitemapUrls.length?sitemapUrls:candidates)].filter(u=>!selected.includes(u)).map(url=>({url,reason:(()=>{try{return safeUrl(url).origin!==baseUrl?'off_origin':!uniq.includes(url)?'non_page_or_homepage':'sample_limit';}catch{return 'unsafe_url';}})()})),receipts:[home,...results].map(({page:p,failure},i):PageReceipt=>({requestedUrl:selected[i],finalUrl:p?.url||null,status:p?.status??failure?.upstreamStatus??null,outcome:p&&p.status===200&&p.html.length?'ok':'failed',evaluatedTextSha256:p&&p.status===200&&p.html.length?digest(p.html):null,...(failure?{failure}:{})})),startedAt,finishedAt:new Date().toISOString(),panelSha256:panelIdentity(selected),limitations:["Excluded list contains discovered candidates only, not all site pages.","Sitemap indexes read at most three child files; discovery may be incomplete.","HTML hashes describe decoded evaluated text, not raw response bytes. Failed reads retain safe failure kind/stage when available; historical missing reasons remain unknown.","Auxiliary files and sitemap status-check URL scopes are live, not frozen. Aggregate comparability is unverified."]},
   };
 }
 
-export async function runAudit(inputUrl: string): Promise<AuditResult> {
+export async function runAudit(
+  inputUrl: string,
+  options: { fresh?: boolean; panelUrls?:string[]; ownedHosts?:string[]; noCache?:boolean } = {},
+  // Internal dependency seam, never accepted from the API request body.
+  read:ContextReader=fetchTextObservation
+): Promise<AuditResult> {
   const norm = normalizeUrl(inputUrl);
   if (!norm) throw new Error("Invalid URL");
 
-  const cached = await getCachedAudit(norm.domain);
+  if(options.panelUrls)validateFrozenPanel(norm.baseUrl,options.panelUrls);
+  const cached = options.fresh||options.panelUrls ? null : await getCachedAudit(norm.domain);
   if (cached) return cached;
 
-  const work = (async (): Promise<AuditResult> => {
-    const ctx = await buildContext(norm.baseUrl, norm.domain);
+  const controller = new AbortController();
+  const receipts:InputReceipt[]=[];
+  const work = withAuditInputs(receipts,options.ownedHosts,()=>withFetchSignal(controller.signal, async (): Promise<AuditResult> => {
+    const scopedRead:ContextReader=read===fetchTextObservation?read:(url,timeout)=>recordInput(url,'GET',()=>read(url,timeout));
+    const ctx = await buildContext(norm.baseUrl, norm.domain,options.panelUrls,scopedRead);
+    if (!ctx.homepage) throw new AuditFailure(ctx.homepageFailure??{kind:'unknown',upstreamStatus:null,stage:null});
 
+    // Kept from the crawler check so the verdict never reads robots.txt a second time.
+    let robots: Awaited<ReturnType<typeof fetchText>> = null;
     const categories: CategoryResult[] = await Promise.all([
-      auditLlmsTxt(ctx),
-      auditLlmsFull(ctx),
-      auditJsonLd(ctx),
-      auditRobots(ctx),
-      auditExtractability(ctx),
-      auditSitemap(ctx),
-      auditCanonicals(ctx),
-      auditOgCards(ctx),
-      auditInternalLinks(ctx),
+      withInputConsumer('llms-txt',()=>auditLlmsTxt(ctx)),
+      withInputConsumer('llms-full',()=>auditLlmsFull(ctx)),
+      withInputConsumer('json-ld',()=>auditJsonLd(ctx)),
+      withInputConsumer('robots',()=>auditRobots(ctx,async(url,timeout)=>robots=await fetchText(url,timeout))),
+      withInputConsumer('extractability',()=>auditExtractability(ctx)),
+      withInputConsumer('sitemap',()=>auditSitemap(ctx)),
+      withInputConsumer('canonicals',()=>auditCanonicals(ctx)),
+      withInputConsumer('og-cards',()=>auditOgCards(ctx)),
+      withInputConsumer('internal-links',()=>auditInternalLinks(ctx)),
+      withInputConsumer('ai-visibility',()=>auditAiVisibility(ctx)),
+      withInputConsumer('content-gaps',()=>auditContentGaps(ctx)),
     ]);
 
     const overallScore = Math.round(
       categories.reduce((sum, c) => sum + c.score * (WEIGHTS[c.key] ?? 0), 0)
     );
 
-    // Global top fixes: critical first, weighted by category weight, then warnings
-    const allIssues = categories.flatMap((c) =>
-      c.issues
-        .filter((i) => i.severity !== "pass" && i.fix)
-        .map((i) => ({
-          category: c.name,
-          severity: i.severity,
-          message: i.message,
-          fix: i.fix,
-          weight: (WEIGHTS[c.key] ?? 0) * (i.severity === "critical" ? 2 : 1) * (100 - c.score),
-        }))
-    );
-    allIssues.sort((a, b) => b.weight - a.weight);
-    const topFixes = allIssues.slice(0, 5).map(({ category, severity, message, fix }) => ({
-      category,
-      severity,
-      message,
-      fix,
-    }));
+    const checks = atomicChecks(ctx,categories,receipts);
+    const measurement = buildMeasurement(categories, checks, ctx.panel);
+    for (const category of categories) {
+      category.measurement = { observations: measurement.observations.filter(o => o.category === category.key) };
+      for (const issue of category.issues) issue.outcome = issueOutcome(issue, checks);
+      category.topFixes = category.issues.filter(i=>i.outcome === "Confirmed issue" && i.fix && !i.optional).slice(0,3).map(i=>i.fix);
+    }
+    const topFixes = priorityFixes(categories);
 
     const result: AuditResult = {
+      verdict: buildVerdict({ ctx, categories, robots }),
+      measurement,
+      legacyScore: {experimental:true,certification:false,riskIndicator:false,calculation:LEGACY_NOTICE,weights:LEGACY_WEIGHTS,limitations:['Fixed-weight legacy heuristics retain unknown-input and optional-convention behavior; not a measurement of adequacy.','Brand and entity metadata attainable ceiling is 75/100; external identity and unused allowance are not evaluated.']},
+      trackingEvidence:{version:'native-inputs-v1',receipts,checks,limitations:['Only bounded confirmed rules have atomic identities; unrepresented rules remain not measured.','All actual auxiliary calls retained by consumer; discovery scopes may differ.','No aggregate comparability or accuracy claim.']},
       domain: norm.domain,
       url: norm.baseUrl,
       overallScore,
@@ -225,14 +259,32 @@ export async function runAudit(inputUrl: string): Promise<AuditResult> {
       topFixes,
       crawledAt: new Date().toISOString(),
       pagesCrawled: (ctx.homepage ? 1 : 0) + ctx.samplePages.length,
+      methodology: {
+        version: AUDIT_METHOD_VERSION,
+        sourceVersion: process.env.VERCEL_GIT_COMMIT_SHA || null,
+        kind: "heuristic-readiness",
+        pageUrls: [ctx.homepage, ...ctx.samplePages].filter((p): p is PageData => !!p).map(p => p.url),
+        panel:ctx.panel,
+        brandIdentity: inferBrandIdentity(ctx),
+        limitations: ["Priority is issue severity, explicitly evidenced affected sampled scope, then stable input order; goal fit, effort and usefulness are unverified. Optional conventions are not priority fixes. Scores are not calibrated outcomes.", "Static parser observations exclude common inert/raw-text ancestors, not browser-rendered completeness or semantic validity.", "Self-declared site metadata, not verified ownership.", "Successful sampled pages only; not a full-site audit.", "No real AI answers, citations, rankings or conversion outcomes measured.", "Method changes are new measurements, not retroactive equivalence.", "Content word counts and page-type patterns are heuristic observations; relevance and site-wide absence are unverified. Auxiliary transport failures must not be read as absence.", "Brand and entity metadata is a legacy heuristic category with a 75/100 attainable ceiling; 15 external-identity points and 10 unused allowance points are not evaluated, not evidence of absence."],
+      },
     };
+    controller.signal.throwIfAborted();
+    if(!options.panelUrls&&!options.noCache){if (cache.size >= 1000) cache.delete(cache.keys().next().value!);
     cache.set(norm.domain, { result, at: Date.now() });
-    await setDbCachedAudit(norm.domain, result);
-    return result;
-  })();
+    await setDbCachedAudit(norm.domain, result);}
 
-  const timeout = new Promise<never>((_, reject) =>
-    setTimeout(() => reject(new Error("Audit timed out after 30s")), AUDIT_TIMEOUT_MS)
-  );
-  return Promise.race([work, timeout]);
+    return result;
+  }));
+
+  let timer: ReturnType<typeof setTimeout>;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new AuditFailure({kind:'timeout',upstreamStatus:null,stage:'audit'})), AUDIT_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([work, timeout]);
+  } finally {
+    clearTimeout(timer!);
+    controller.abort();
+  }
 }

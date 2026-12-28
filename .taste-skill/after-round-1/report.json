@@ -1,0 +1,2110 @@
+{
+ "url": "http://localhost:3100",
+ "at": "2026-10-20T17:13:12.982Z",
+ "allow": [],
+ "viewports": [
+  {
+   "width": 1440,
+   "height": 900,
+   "load": "load",
+   "screens": 5,
+   "filled": [
+    0.49,
+    0.73,
+    0.69,
+    0.75,
+    0.44
+   ],
+   "motion": {
+    "elements": 1,
+    "css": 0,
+    "transitions": 0,
+    "scripted": 1,
+    "videos": 0,
+    "playingVideos": 0
+   },
+   "metrics": {
+    "viewport": {
+     "w": 1440,
+     "h": 900
+    },
+    "page": {
+     "height": 4187,
+     "screens": 4.7,
+     "words": 519,
+     "img": 0,
+     "video": 0,
+     "canvas": 0,
+     "svg": 1,
+     "sections": 6,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 1,
+     "uiAbuse": false,
+     "realPictures": 0,
+     "videoCount": 0,
+     "uiPictures": 1,
+     "pictureSamples": [],
+     "blendText": 0,
+     "sideScrollers": 0,
+     "brokenImages": [],
+     "emoji": [],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "Check your AI-search readiness",
+     "words": 4,
+     "chars": 30,
+     "lines": 3,
+     "size": 66,
+     "vw": 4.6,
+     "font": "Inter",
+     "weight": 600,
+     "tracking": -0.035,
+     "leading": 1.03,
+     "upper": false,
+     "italic": false,
+     "mono": false,
+     "align": "left",
+     "position": "left",
+     "widthRatio": 0.4,
+     "top": 160,
+     "tag": "h1",
+     "kind": "heading"
+    },
+    "h1": {
+     "text": "Check your AI-search readiness",
+     "words": 4,
+     "lines": 3,
+     "size": 66,
+     "font": "Inter"
+    },
+    "headings": [
+     {
+      "text": "Check your AI-search readiness",
+      "words": 4,
+      "chars": 30,
+      "lines": 3,
+      "size": 66,
+      "vw": 4.6,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.035,
+      "leading": 1.03,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.4,
+      "top": 160,
+      "tag": "h1",
+      "kind": "heading"
+     },
+     {
+      "text": "From URL to next fix",
+      "words": 5,
+      "chars": 20,
+      "lines": 2,
+      "size": 46,
+      "vw": 3.2,
+      "font": "Inter",
+      "weight": 500,
+      "tracking": -0.035,
+      "leading": 1.08,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.32,
+      "top": 761,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Eleven checks. One report.",
+      "words": 4,
+      "chars": 26,
+      "lines": 2,
+      "size": 46,
+      "vw": 3.2,
+      "font": "Inter",
+      "weight": 500,
+      "tracking": -0.035,
+      "leading": 1.08,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.32,
+      "top": 1427,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Measure answers separately",
+      "words": 3,
+      "chars": 26,
+      "lines": 2,
+      "size": 46,
+      "vw": 3.2,
+      "font": "Inter",
+      "weight": 500,
+      "tracking": -0.035,
+      "leading": 1.08,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.32,
+      "top": 2479,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Free readiness preview",
+      "words": 3,
+      "chars": 22,
+      "lines": 2,
+      "size": 46,
+      "vw": 3.2,
+      "font": "Inter",
+      "weight": 500,
+      "tracking": -0.035,
+      "leading": 1.08,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.32,
+      "top": 3045,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "$0 / audit preview",
+      "words": 4,
+      "chars": 18,
+      "lines": 1,
+      "size": 72,
+      "vw": 5,
+      "font": "Inter",
+      "weight": 400,
+      "tracking": -0.04,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.32,
+      "top": 3177,
+      "tag": "p",
+      "kind": "statement"
+     },
+     {
+      "text": "Before you audit",
+      "words": 3,
+      "chars": 16,
+      "lines": 1,
+      "size": 46,
+      "vw": 3.2,
+      "font": "Inter",
+      "weight": 500,
+      "tracking": -0.035,
+      "leading": 1.08,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.32,
+      "top": 3579,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "LLMScore",
+      "words": 1,
+      "chars": 8,
+      "lines": 1,
+      "size": 84,
+      "vw": 5.8,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.06,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.26,
+      "top": 4003,
+      "tag": "p",
+      "kind": "statement"
+     }
+    ],
+    "headingSummary": {
+     "count": 8,
+     "maxLines": 3,
+     "over2Lines": 1,
+     "statements": 2,
+     "centered": 0,
+     "medianWords": 3,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "Inter",
+       "share": 1,
+       "mono": false
+      }
+     ],
+     "familyCount": 1,
+     "sizes": [
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      46,
+      66,
+      72,
+      84
+     ],
+     "sizeCount": 12,
+     "notLoaded": [],
+     "body": {
+      "font": "Inter",
+      "size": 16,
+      "leading": 1.65,
+      "weight": 400,
+      "tracking": 0,
+      "contrast": 16
+     },
+     "measureChars": 76,
+     "max": {
+      "size": 84,
+      "vw": 5.8,
+      "font": "Inter",
+      "text": "LLMScore"
+     },
+     "monoShare": 0,
+     "monoProseShare": 0,
+     "monoFamilies": [],
+     "monoSamples": [],
+     "microLabels": 0,
+     "microLabelShare": 0,
+     "microSamples": [],
+     "upperShare": 0,
+     "centerShare": 0.01,
+     "smallText": 0
+    },
+    "eyebrows": [],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#fafbfa",
+     "bodyBgHsl": {
+      "h": 120,
+      "s": 0.11,
+      "l": 0.98
+     },
+     "dark": false,
+     "sectionBgs": [
+      {
+       "color": "#f1f3f0",
+       "top": 681,
+       "hsl": {
+        "h": 100,
+        "s": 0.11,
+        "l": 0.95
+       }
+      },
+      {
+       "color": "#15181a",
+       "top": 2965,
+       "hsl": {
+        "h": 204,
+        "s": 0.11,
+        "l": 0.09
+       }
+      }
+     ],
+     "textColors": [
+      {
+       "color": "#15181a",
+       "share": 0.81
+      },
+      {
+       "color": "#fafbfa",
+       "share": 0.16
+      },
+      {
+       "color": "#535c51",
+       "share": 0.01
+      },
+      {
+       "color": "#4a5147",
+       "share": 0.01
+      },
+      {
+       "color": "#ffffff",
+       "share": 0.01
+      }
+     ],
+     "button": {
+      "bg": "#15181a",
+      "hsl": {
+       "h": 204,
+       "s": 0.11,
+       "l": 0.09
+      },
+      "fg": "#ffffff"
+     },
+     "lowContrast": []
+    },
+    "buttons": {
+     "count": 3,
+     "inHero": 3,
+     "radius": 4,
+     "height": 48,
+     "withShadow": 0,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "Skip to content",
+      "Sign in",
+      "Audit website"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 0,
+     "shadowOverlay": 1,
+     "shadowSamples": [],
+     "gradients": 0,
+     "scrims": 0,
+     "gradientSamples": [],
+     "gradientText": 0,
+     "hairlines": 0,
+     "hairlineSamples": [],
+     "outlinedBoxes": 1,
+     "dashed": 0,
+     "blurred": 0,
+     "roundedBoxes": 0,
+     "boxRadius": 0,
+     "squareMedia": 0,
+     "roundedMedia": 0,
+     "mediaRadius": 0,
+     "textShadow": 0,
+     "cardRows": []
+    },
+    "heroMedia": [],
+    "nav": {
+     "links": 7,
+     "fixed": false,
+     "height": 88,
+     "floatingPill": false,
+     "blur": false
+    },
+    "fontsLoaded": [
+     "inter"
+    ]
+   },
+   "layout": {
+    "viewport": {
+     "w": 1440,
+     "h": 900
+    },
+    "pageH": 4187,
+    "margins": {
+     "left": 121,
+     "right": 145
+    },
+    "sections": [
+     {
+      "sel": "section#top.landing-hero.page-frame",
+      "tag": "section",
+      "top": 88,
+      "height": 593,
+      "words": 82,
+      "media": 0,
+      "middle": 79,
+      "heading": {
+       "text": "Check your",
+       "size": 66,
+       "tag": "h1"
+      },
+      "left": 121,
+      "right": 168,
+      "textLeft": 121,
+      "textRight": 186,
+      "fullBleed": false,
+      "footer": false,
+      "hero": true,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#how.method-section",
+      "tag": "section",
+      "top": 681,
+      "height": 634,
+      "words": 97,
+      "media": 0,
+      "middle": 330,
+      "heading": {
+       "text": "From URL",
+       "size": 46,
+       "tag": "h2"
+      },
+      "left": 121,
+      "right": 137,
+      "textLeft": 121,
+      "textRight": 137,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#checks.page-frame.checks-section",
+      "tag": "section",
+      "top": 1315,
+      "height": 1093,
+      "words": 114,
+      "media": 0,
+      "middle": 166,
+      "heading": {
+       "text": "Eleven checks.",
+       "size": 46,
+       "tag": "h2"
+      },
+      "left": 121,
+      "right": 293,
+      "textLeft": 121,
+      "textRight": 293,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.provider-section.page-frame",
+      "tag": "section",
+      "top": 2407,
+      "height": 558,
+      "words": 79,
+      "media": 0,
+      "middle": 119,
+      "heading": {
+       "text": "Measure answers",
+       "size": 46,
+       "tag": "h2"
+      },
+      "left": 121,
+      "right": 306,
+      "textLeft": 121,
+      "textRight": 306,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#pricing.pricing-section",
+      "tag": "section",
+      "top": 2965,
+      "height": 502,
+      "words": 101,
+      "media": 0,
+      "middle": 118,
+      "heading": {
+       "text": "$0",
+       "size": 72,
+       "tag": "p"
+      },
+      "left": 121,
+      "right": 159,
+      "textLeft": 121,
+      "textRight": 159,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.page-frame.faq-section",
+      "tag": "section",
+      "top": 3467,
+      "height": 504,
+      "words": 128,
+      "media": 0,
+      "middle": 220,
+      "heading": {
+       "text": "Before you audit",
+       "size": 46,
+       "tag": "h2"
+      },
+      "left": 121,
+      "right": 168,
+      "textLeft": 121,
+      "textRight": 168,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "footer.landing-footer.page-frame",
+      "tag": "footer",
+      "top": 3971,
+      "height": 216,
+      "words": 9,
+      "media": 0,
+      "middle": 526,
+      "heading": {
+       "text": "LLMScore",
+       "size": 84,
+       "tag": "p"
+      },
+      "left": 121,
+      "right": 136,
+      "textLeft": 121,
+      "textRight": 136,
+      "fullBleed": false,
+      "footer": true,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     }
+    ],
+    "gaps": [],
+    "h1s": [
+     {
+      "text": "Check your AI-search readiness",
+      "size": 66,
+      "top": 160,
+      "firstScreen": true
+     }
+    ],
+    "edgeText": [],
+    "edges": [
+     {
+      "x": 121,
+      "n": 14
+     },
+     {
+      "x": 145,
+      "n": 11
+     },
+     {
+      "x": 675,
+      "n": 10
+     },
+     {
+      "x": 651,
+      "n": 7
+     },
+     {
+      "x": 594,
+      "n": 1
+     },
+     {
+      "x": 750,
+      "n": 1
+     }
+    ],
+    "leftBlocks": 44,
+    "bodySize": 16,
+    "stage": false,
+    "explains": true,
+    "slivers": [],
+    "voidShare": 0.07,
+    "voidBox": {
+     "x": 0,
+     "y": 120,
+     "w": 120,
+     "h": 780
+    }
+   },
+   "app": null,
+   "consoleErrors": []
+  },
+  {
+   "width": 768,
+   "height": 1024,
+   "load": "load",
+   "screens": 5,
+   "filled": [
+    0.6,
+    0.81,
+    0.67,
+    0.72,
+    0.62
+   ],
+   "motion": {
+    "elements": 1,
+    "css": 0,
+    "transitions": 0,
+    "scripted": 1,
+    "videos": 0,
+    "playingVideos": 0
+   },
+   "metrics": {
+    "viewport": {
+     "w": 768,
+     "h": 1024
+    },
+    "page": {
+     "height": 4666,
+     "screens": 4.6,
+     "words": 519,
+     "img": 0,
+     "video": 0,
+     "canvas": 0,
+     "svg": 1,
+     "sections": 6,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 1,
+     "uiAbuse": false,
+     "realPictures": 0,
+     "videoCount": 0,
+     "uiPictures": 1,
+     "pictureSamples": [],
+     "blendText": 0,
+     "sideScrollers": 0,
+     "brokenImages": [],
+     "emoji": [],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "Check your AI-search readiness",
+     "words": 4,
+     "chars": 30,
+     "lines": 3,
+     "size": 44,
+     "vw": 5.7,
+     "font": "Inter",
+     "weight": 600,
+     "tracking": -0.035,
+     "leading": 1.03,
+     "upper": false,
+     "italic": false,
+     "mono": false,
+     "align": "left",
+     "position": "left",
+     "widthRatio": 0.43,
+     "top": 136,
+     "tag": "h1",
+     "kind": "heading"
+    },
+    "h1": {
+     "text": "Check your AI-search readiness",
+     "words": 4,
+     "lines": 3,
+     "size": 44,
+     "font": "Inter"
+    },
+    "headings": [
+     {
+      "text": "Check your AI-search readiness",
+      "words": 4,
+      "chars": 30,
+      "lines": 3,
+      "size": 44,
+      "vw": 5.7,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.035,
+      "leading": 1.03,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.43,
+      "top": 136,
+      "tag": "h1",
+      "kind": "heading"
+     },
+     {
+      "text": "Audit your website",
+      "words": 3,
+      "chars": 18,
+      "lines": 1,
+      "size": 26,
+      "vw": 3.4,
+      "font": "Inter",
+      "weight": 500,
+      "tracking": -0.035,
+      "leading": 1.08,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.81,
+      "top": 390,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "From URL to next fix",
+      "words": 5,
+      "chars": 20,
+      "lines": 2,
+      "size": 32,
+      "vw": 4.2,
+      "font": "Inter",
+      "weight": 500,
+      "tracking": -0.035,
+      "leading": 1.08,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.39,
+      "top": 936,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Eleven checks. One report.",
+      "words": 4,
+      "chars": 26,
+      "lines": 2,
+      "size": 32,
+      "vw": 4.2,
+      "font": "Inter",
+      "weight": 500,
+      "tracking": -0.035,
+      "leading": 1.08,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.39,
+      "top": 1691,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Measure answers separately",
+      "words": 3,
+      "chars": 26,
+      "lines": 2,
+      "size": 32,
+      "vw": 4.2,
+      "font": "Inter",
+      "weight": 500,
+      "tracking": -0.035,
+      "leading": 1.08,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.39,
+      "top": 2812,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Free readiness preview",
+      "words": 3,
+      "chars": 22,
+      "lines": 2,
+      "size": 32,
+      "vw": 4.2,
+      "font": "Inter",
+      "weight": 500,
+      "tracking": -0.035,
+      "leading": 1.08,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.39,
+      "top": 3431,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "$0 / audit preview",
+      "words": 4,
+      "chars": 18,
+      "lines": 1,
+      "size": 72,
+      "vw": 9.4,
+      "font": "Inter",
+      "weight": 400,
+      "tracking": -0.04,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.39,
+      "top": 3532,
+      "tag": "p",
+      "kind": "statement"
+     },
+     {
+      "text": "Before you audit",
+      "words": 3,
+      "chars": 16,
+      "lines": 1,
+      "size": 32,
+      "vw": 4.2,
+      "font": "Inter",
+      "weight": 500,
+      "tracking": -0.035,
+      "leading": 1.08,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.39,
+      "top": 4071,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "LLMScore",
+      "words": 1,
+      "chars": 8,
+      "lines": 1,
+      "size": 46.1,
+      "vw": 6,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.06,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.26,
+      "top": 4520,
+      "tag": "p",
+      "kind": "statement"
+     }
+    ],
+    "headingSummary": {
+     "count": 9,
+     "maxLines": 3,
+     "over2Lines": 1,
+     "statements": 2,
+     "centered": 0,
+     "medianWords": 3,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "Inter",
+       "share": 1,
+       "mono": false
+      }
+     ],
+     "familyCount": 1,
+     "sizes": [
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      32,
+      44,
+      46,
+      72
+     ],
+     "sizeCount": 11,
+     "notLoaded": [],
+     "body": {
+      "font": "Inter",
+      "size": 16,
+      "leading": 1.65,
+      "weight": 400,
+      "tracking": 0,
+      "contrast": 16
+     },
+     "measureChars": 39,
+     "max": {
+      "size": 72,
+      "vw": 9.4,
+      "font": "Inter",
+      "text": "$0"
+     },
+     "monoShare": 0,
+     "monoProseShare": 0,
+     "monoFamilies": [],
+     "monoSamples": [],
+     "microLabels": 0,
+     "microLabelShare": 0,
+     "microSamples": [],
+     "upperShare": 0,
+     "centerShare": 0.01,
+     "smallText": 0
+    },
+    "eyebrows": [],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#fafbfa",
+     "bodyBgHsl": {
+      "h": 120,
+      "s": 0.11,
+      "l": 0.98
+     },
+     "dark": false,
+     "sectionBgs": [
+      {
+       "color": "#f1f3f0",
+       "top": 856,
+       "hsl": {
+        "h": 100,
+        "s": 0.11,
+        "l": 0.95
+       }
+      },
+      {
+       "color": "#15181a",
+       "top": 3351,
+       "hsl": {
+        "h": 204,
+        "s": 0.11,
+        "l": 0.09
+       }
+      }
+     ],
+     "textColors": [
+      {
+       "color": "#15181a",
+       "share": 0.81
+      },
+      {
+       "color": "#fafbfa",
+       "share": 0.16
+      },
+      {
+       "color": "#535c51",
+       "share": 0.01
+      },
+      {
+       "color": "#4a5147",
+       "share": 0.01
+      },
+      {
+       "color": "#ffffff",
+       "share": 0.01
+      }
+     ],
+     "button": {
+      "bg": "#f1f3f0",
+      "hsl": {
+       "h": 100,
+       "s": 0.11,
+       "l": 0.95
+      },
+      "fg": "#15181a"
+     },
+     "lowContrast": []
+    },
+    "buttons": {
+     "count": 10,
+     "inHero": 3,
+     "radius": 0,
+     "height": 68,
+     "withShadow": 0,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "Skip to content",
+      "Sign in",
+      "Audit website"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 0,
+     "shadowOverlay": 1,
+     "shadowSamples": [],
+     "gradients": 0,
+     "scrims": 0,
+     "gradientSamples": [],
+     "gradientText": 0,
+     "hairlines": 0,
+     "hairlineSamples": [],
+     "outlinedBoxes": 1,
+     "dashed": 0,
+     "blurred": 0,
+     "roundedBoxes": 0,
+     "boxRadius": 0,
+     "squareMedia": 0,
+     "roundedMedia": 0,
+     "mediaRadius": 0,
+     "textShadow": 0,
+     "cardRows": [
+      {
+       "count": 4,
+       "iconTopped": false,
+       "rounded": false,
+       "top": 1943
+      }
+     ]
+    },
+    "heroMedia": [],
+    "nav": {
+     "links": 7,
+     "fixed": false,
+     "height": 88,
+     "floatingPill": false,
+     "blur": false
+    },
+    "fontsLoaded": [
+     "inter"
+    ]
+   },
+   "layout": {
+    "viewport": {
+     "w": 768,
+     "h": 1024
+    },
+    "pageH": 4666,
+    "margins": {
+     "left": 32,
+     "right": 51
+    },
+    "sections": [
+     {
+      "sel": "section#top.landing-hero.page-frame",
+      "tag": "section",
+      "top": 88,
+      "height": 768,
+      "words": 82,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Check your",
+       "size": 44,
+       "tag": "h1"
+      },
+      "left": 32,
+      "right": 54,
+      "textLeft": 32,
+      "textRight": 54,
+      "fullBleed": false,
+      "footer": false,
+      "hero": true,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#how.method-section",
+      "tag": "section",
+      "top": 856,
+      "height": 713,
+      "words": 97,
+      "media": 0,
+      "middle": 191,
+      "heading": {
+       "text": "From URL",
+       "size": 32,
+       "tag": "h2"
+      },
+      "left": 32,
+      "right": 51,
+      "textLeft": 32,
+      "textRight": 51,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#checks.page-frame.checks-section",
+      "tag": "section",
+      "top": 1569,
+      "height": 1171,
+      "words": 114,
+      "media": 0,
+      "middle": 62,
+      "heading": {
+       "text": "Eleven checks.",
+       "size": 32,
+       "tag": "h2"
+      },
+      "left": 32,
+      "right": 62,
+      "textLeft": 32,
+      "textRight": 62,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.provider-section.page-frame",
+      "tag": "section",
+      "top": 2740,
+      "height": 611,
+      "words": 79,
+      "media": 0,
+      "middle": 76,
+      "heading": {
+       "text": "Measure answers",
+       "size": 32,
+       "tag": "h2"
+      },
+      "left": 32,
+      "right": 94,
+      "textLeft": 32,
+      "textRight": 94,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#pricing.pricing-section",
+      "tag": "section",
+      "top": 3351,
+      "height": 608,
+      "words": 101,
+      "media": 0,
+      "middle": 64,
+      "heading": {
+       "text": "$0",
+       "size": 72,
+       "tag": "p"
+      },
+      "left": 32,
+      "right": 49,
+      "textLeft": 32,
+      "textRight": 49,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.page-frame.faq-section",
+      "tag": "section",
+      "top": 3959,
+      "height": 530,
+      "words": 128,
+      "media": 0,
+      "middle": 122,
+      "heading": {
+       "text": "Before you audit",
+       "size": 32,
+       "tag": "h2"
+      },
+      "left": 32,
+      "right": 71,
+      "textLeft": 32,
+      "textRight": 71,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "footer.landing-footer.page-frame",
+      "tag": "footer",
+      "top": 4488,
+      "height": 178,
+      "words": 9,
+      "media": 0,
+      "middle": 189,
+      "heading": {
+       "text": "LLMScore",
+       "size": 46,
+       "tag": "p"
+      },
+      "left": 32,
+      "right": 47,
+      "textLeft": 32,
+      "textRight": 47,
+      "fullBleed": false,
+      "footer": true,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     }
+    ],
+    "gaps": [],
+    "h1s": [
+     {
+      "text": "Check your AI-search readiness",
+      "size": 44,
+      "top": 136,
+      "firstScreen": true
+     }
+    ],
+    "edgeText": [],
+    "edges": [
+     {
+      "x": 32,
+      "n": 13
+     },
+     {
+      "x": 56,
+      "n": 11
+     },
+     {
+      "x": 387,
+      "n": 11
+     },
+     {
+      "x": 363,
+      "n": 7
+     },
+     {
+      "x": 308,
+      "n": 1
+     },
+     {
+      "x": 408,
+      "n": 1
+     }
+    ],
+    "leftBlocks": 44,
+    "bodySize": 16,
+    "stage": false,
+    "explains": true,
+    "slivers": [],
+    "voidShare": 0,
+    "voidBox": null
+   },
+   "app": null,
+   "consoleErrors": []
+  },
+  {
+   "width": 390,
+   "height": 844,
+   "load": "load",
+   "screens": 7,
+   "filled": [
+    0.71,
+    0.93,
+    0.79,
+    0.92,
+    0.69,
+    1,
+    0.76
+   ],
+   "motion": {
+    "elements": 1,
+    "css": 0,
+    "transitions": 0,
+    "scripted": 1,
+    "videos": 0,
+    "playingVideos": 0
+   },
+   "metrics": {
+    "viewport": {
+     "w": 390,
+     "h": 844
+    },
+    "page": {
+     "height": 5734,
+     "screens": 6.8,
+     "words": 514,
+     "img": 0,
+     "video": 0,
+     "canvas": 0,
+     "svg": 1,
+     "sections": 6,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 1,
+     "uiAbuse": false,
+     "realPictures": 0,
+     "videoCount": 0,
+     "uiPictures": 1,
+     "pictureSamples": [],
+     "blendText": 0,
+     "sideScrollers": 0,
+     "brokenImages": [],
+     "emoji": [],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "Check your AI-search readiness",
+     "words": 4,
+     "chars": 30,
+     "lines": 2,
+     "size": 38.2,
+     "vw": 9.8,
+     "font": "Inter",
+     "weight": 600,
+     "tracking": -0.035,
+     "leading": 1.03,
+     "upper": false,
+     "italic": false,
+     "mono": false,
+     "align": "left",
+     "position": "center",
+     "widthRatio": 0.9,
+     "top": 112,
+     "tag": "h1",
+     "kind": "heading"
+    },
+    "h1": {
+     "text": "Check your AI-search readiness",
+     "words": 4,
+     "lines": 2,
+     "size": 38.2,
+     "font": "Inter"
+    },
+    "headings": [
+     {
+      "text": "Check your AI-search readiness",
+      "words": 4,
+      "chars": 30,
+      "lines": 2,
+      "size": 38.2,
+      "vw": 9.8,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.035,
+      "leading": 1.03,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.9,
+      "top": 112,
+      "tag": "h1",
+      "kind": "heading"
+     },
+     {
+      "text": "Audit your website",
+      "words": 3,
+      "chars": 18,
+      "lines": 1,
+      "size": 24,
+      "vw": 6.2,
+      "font": "Inter",
+      "weight": 500,
+      "tracking": -0.035,
+      "leading": 1.08,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.79,
+      "top": 406,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "From URL to next fix",
+      "words": 5,
+      "chars": 20,
+      "lines": 2,
+      "size": 34,
+      "vw": 8.7,
+      "font": "Inter",
+      "weight": 500,
+      "tracking": -0.035,
+      "leading": 1.08,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.9,
+      "top": 1000,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Eleven checks. One report.",
+      "words": 4,
+      "chars": 26,
+      "lines": 2,
+      "size": 34,
+      "vw": 8.7,
+      "font": "Inter",
+      "weight": 500,
+      "tracking": -0.035,
+      "leading": 1.08,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.9,
+      "top": 1767,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Measure answers separately",
+      "words": 3,
+      "chars": 26,
+      "lines": 2,
+      "size": 34,
+      "vw": 8.7,
+      "font": "Inter",
+      "weight": 500,
+      "tracking": -0.035,
+      "leading": 1.08,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.9,
+      "top": 3359,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Free readiness preview",
+      "words": 3,
+      "chars": 22,
+      "lines": 2,
+      "size": 34,
+      "vw": 8.7,
+      "font": "Inter",
+      "weight": 500,
+      "tracking": -0.035,
+      "leading": 1.08,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.9,
+      "top": 4167,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "$0 / audit preview",
+      "words": 4,
+      "chars": 18,
+      "lines": 1,
+      "size": 72,
+      "vw": 18.5,
+      "font": "Inter",
+      "weight": 400,
+      "tracking": -0.04,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.9,
+      "top": 4272,
+      "tag": "p",
+      "kind": "statement"
+     },
+     {
+      "text": "Before you audit",
+      "words": 3,
+      "chars": 16,
+      "lines": 1,
+      "size": 34,
+      "vw": 8.7,
+      "font": "Inter",
+      "weight": 500,
+      "tracking": -0.035,
+      "leading": 1.08,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.9,
+      "top": 5073,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "LLMScore",
+      "words": 1,
+      "chars": 8,
+      "lines": 1,
+      "size": 42,
+      "vw": 10.8,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.06,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.47,
+      "top": 5539,
+      "tag": "p",
+      "kind": "statement"
+     }
+    ],
+    "headingSummary": {
+     "count": 9,
+     "maxLines": 2,
+     "over2Lines": 0,
+     "statements": 2,
+     "centered": 0,
+     "medianWords": 3,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "Inter",
+       "share": 1,
+       "mono": false
+      }
+     ],
+     "familyCount": 1,
+     "sizes": [
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      34,
+      38,
+      42,
+      72
+     ],
+     "sizeCount": 11,
+     "notLoaded": [],
+     "body": {
+      "font": "Inter",
+      "size": 16,
+      "leading": 1.65,
+      "weight": 400,
+      "tracking": 0,
+      "contrast": 16
+     },
+     "measureChars": 38,
+     "max": {
+      "size": 72,
+      "vw": 18.5,
+      "font": "Inter",
+      "text": "$0"
+     },
+     "monoShare": 0,
+     "monoProseShare": 0,
+     "monoFamilies": [],
+     "monoSamples": [],
+     "microLabels": 0,
+     "microLabelShare": 0,
+     "microSamples": [],
+     "upperShare": 0,
+     "centerShare": 0.01,
+     "smallText": 0
+    },
+    "eyebrows": [],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#fafbfa",
+     "bodyBgHsl": {
+      "h": 120,
+      "s": 0.11,
+      "l": 0.98
+     },
+     "dark": false,
+     "sectionBgs": [
+      {
+       "color": "#f1f3f0",
+       "top": 382,
+       "hsl": {
+        "h": 100,
+        "s": 0.11,
+        "l": 0.95
+       }
+      },
+      {
+       "color": "#15181a",
+       "top": 4119,
+       "hsl": {
+        "h": 204,
+        "s": 0.11,
+        "l": 0.09
+       }
+      }
+     ],
+     "textColors": [
+      {
+       "color": "#15181a",
+       "share": 0.82
+      },
+      {
+       "color": "#fafbfa",
+       "share": 0.16
+      },
+      {
+       "color": "#4a5147",
+       "share": 0.01
+      },
+      {
+       "color": "#ffffff",
+       "share": 0.01
+      },
+      {
+       "color": "#363b34",
+       "share": 0
+      }
+     ],
+     "button": {
+      "bg": "#15181a",
+      "hsl": {
+       "h": 204,
+       "s": 0.11,
+       "l": 0.09
+      },
+      "fg": "#ffffff"
+     },
+     "lowContrast": []
+    },
+    "buttons": {
+     "count": 3,
+     "inHero": 3,
+     "radius": 4,
+     "height": 48,
+     "withShadow": 0,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "Skip to content",
+      "Sign in",
+      "Audit website"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 0,
+     "shadowOverlay": 1,
+     "shadowSamples": [],
+     "gradients": 0,
+     "scrims": 0,
+     "gradientSamples": [],
+     "gradientText": 0,
+     "hairlines": 0,
+     "hairlineSamples": [],
+     "outlinedBoxes": 2,
+     "dashed": 0,
+     "blurred": 0,
+     "roundedBoxes": 0,
+     "boxRadius": 0,
+     "squareMedia": 0,
+     "roundedMedia": 0,
+     "mediaRadius": 0,
+     "textShadow": 0,
+     "cardRows": [
+      {
+       "count": 11,
+       "iconTopped": false,
+       "rounded": false,
+       "top": 1987
+      }
+     ]
+    },
+    "heroMedia": [],
+    "nav": {
+     "links": 3,
+     "fixed": false,
+     "height": 72,
+     "floatingPill": false,
+     "blur": false
+    },
+    "fontsLoaded": [
+     "inter"
+    ]
+   },
+   "layout": {
+    "viewport": {
+     "w": 390,
+     "h": 844
+    },
+    "pageH": 5734,
+    "margins": {
+     "left": 20,
+     "right": 20
+    },
+    "sections": [
+     {
+      "sel": "section#top.landing-hero.page-frame",
+      "tag": "section",
+      "top": 72,
+      "height": 880,
+      "words": 82,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Check your",
+       "size": 38,
+       "tag": "h1"
+      },
+      "left": 20,
+      "right": 20,
+      "textLeft": 20,
+      "textRight": 20,
+      "fullBleed": false,
+      "footer": false,
+      "hero": true,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#how.method-section",
+      "tag": "section",
+      "top": 952,
+      "height": 750,
+      "words": 97,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "From URL",
+       "size": 34,
+       "tag": "h2"
+      },
+      "left": 20,
+      "right": 24,
+      "textLeft": 20,
+      "textRight": 24,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "div.section-heading",
+      "tag": "div",
+      "top": 1767,
+      "height": 181,
+      "words": 23,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "One report.",
+       "size": 34,
+       "tag": "h2"
+      },
+      "left": 20,
+      "right": 27,
+      "textLeft": 20,
+      "textRight": 27,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "div.checks-directory",
+      "tag": "div",
+      "top": 1987,
+      "height": 1300,
+      "words": 89,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "llms.txt",
+       "size": 18,
+       "tag": "h3"
+      },
+      "left": 40,
+      "right": 81,
+      "textLeft": 40,
+      "textRight": 81,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.provider-section.page-frame",
+      "tag": "section",
+      "top": 3319,
+      "height": 800,
+      "words": 79,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Measure answers",
+       "size": 34,
+       "tag": "h2"
+      },
+      "left": 20,
+      "right": 48,
+      "textLeft": 20,
+      "textRight": 48,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#pricing.pricing-section",
+      "tag": "section",
+      "top": 4119,
+      "height": 890,
+      "words": 101,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "$0",
+       "size": 72,
+       "tag": "p"
+      },
+      "left": 20,
+      "right": 20,
+      "textLeft": 20,
+      "textRight": 20,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.page-frame.faq-section",
+      "tag": "section",
+      "top": 5009,
+      "height": 498,
+      "words": 104,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Before you audit",
+       "size": 34,
+       "tag": "h2"
+      },
+      "left": 20,
+      "right": 45,
+      "textLeft": 20,
+      "textRight": 45,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "footer.landing-footer.page-frame",
+      "tag": "footer",
+      "top": 5507,
+      "height": 227,
+      "words": 9,
+      "media": 0,
+      "middle": 16,
+      "heading": {
+       "text": "LLMScore",
+       "size": 42,
+       "tag": "p"
+      },
+      "left": 20,
+      "right": 92,
+      "textLeft": 20,
+      "textRight": 92,
+      "fullBleed": false,
+      "footer": true,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     }
+    ],
+    "gaps": [],
+    "h1s": [
+     {
+      "text": "Check your AI-search readiness",
+      "size": 38,
+      "top": 112,
+      "firstScreen": true
+     }
+    ],
+    "edgeText": [
+     {
+      "text": "Optional anonymous product analytics. No prompts, ",
+      "side": "left",
+      "px": 13
+     },
+     {
+      "text": "Allow",
+      "side": "left",
+      "px": 13
+     }
+    ],
+    "edges": [
+     {
+      "x": 20,
+      "n": 22
+     },
+     {
+      "x": 40,
+      "n": 22
+     }
+    ],
+    "leftBlocks": 44,
+    "bodySize": 16,
+    "stage": false,
+    "explains": true,
+    "slivers": [],
+    "voidShare": 0,
+    "voidBox": null
+   },
+   "app": null,
+   "consoleErrors": []
+  }
+ ],
+ "findings": [
+  {
+   "level": "FAIL",
+   "id": "headline-lines",
+   "width": 1440,
+   "message": "1 headline(s) wrap past two lines at 1440px: \"Check your AI-search readiness\" → 3 lines (4 words, 66px)",
+   "fix": "Cut words first (a headline is a title, not a sentence). Then give it a wider measure. Lower the size only as a last resort and never below the scale you chose. A real statement paragraph belongs in a <p> or <blockquote> at 36px or less."
+  },
+  {
+   "level": "WARN",
+   "id": "outlined-box",
+   "width": 1440,
+   "message": "1 box(es) drawn with a 1px outline.",
+   "fix": "Prefer a filled surface or no box.",
+   "alsoAt": [
+    768,
+    390
+   ]
+  },
+  {
+   "level": "WARN",
+   "id": "size-count",
+   "width": 1440,
+   "message": "12 different font sizes (13, 14, 15, 16, 17, 18, 19, 20, 46, 66, 72, 84).",
+   "fix": "A page needs about five: display, heading, lead, body, small.",
+   "alsoAt": [
+    768,
+    390
+   ]
+  },
+  {
+   "level": "FAIL",
+   "id": "few-pictures",
+   "width": 1440,
+   "message": "Only 1 picture(s) on the page (0 photographs, footage or raster images, 1 interface fragments). Drawings in SVG do not count.",
+   "fix": "Find real pictures of the subject's world with scripts/assets.mjs (photographs, archival images, maps, engravings, footage), download them to assets/ and give them room: a hero picture, one per section that has a subject, a full-width band. At least four, usually six to twelve."
+  },
+  {
+   "level": "WARN",
+   "id": "no-footage",
+   "width": 1440,
+   "message": "No video anywhere on the page.",
+   "fix": "Look for one honest clip with scripts/assets.mjs --video (the place, the material, the process) and use it as a muted loop with a poster frame. Defend its absence only if no clip fits the subject."
+  },
+  {
+   "level": "WARN",
+   "id": "off-centre",
+   "width": 1440,
+   "message": "The margins differ: 121px on the left, 145px on the right, at 1440px.",
+   "fix": "Put the navigation and the content on one pair of margins; check for padding on one side only, a scrollbar gutter, or a header on another inset than the page.",
+   "alsoAt": [
+    768
+   ]
+  },
+  {
+   "level": "FAIL",
+   "id": "still-page",
+   "width": 1440,
+   "message": "Only 1 element(s) moved while the page loaded and scrolled.",
+   "fix": "Build the motion layer (SKILL.md step 9, references/motion.md): the signature move, an entrance for the parts of every section, feedback on every control, and one moving picture. Transform and opacity only, with a reduced-motion fallback."
+  },
+  {
+   "level": "FAIL",
+   "id": "headline-lines",
+   "width": 768,
+   "message": "1 headline(s) wrap past two lines at 768px: \"Check your AI-search readiness\" → 3 lines (4 words, 44px)",
+   "fix": "Cut words first (a headline is a title, not a sentence). Then give it a wider measure. Lower the size only as a last resort and never below the scale you chose. A real statement paragraph belongs in a <p> or <blockquote> at 32px or less."
+  },
+  {
+   "level": "WARN",
+   "id": "edge-text",
+   "width": 390,
+   "message": "2 text block(s) sit 12–15px from the phone's edge: \"Optional anonymous product ana\" (13px); \"Allow\" (13px)",
+   "fix": "The page margin is 16–20px on a phone; the header and the corner labels sit on it too."
+  },
+  {
+   "level": "FAIL",
+   "id": "covered-text",
+   "width": 390,
+   "message": "Large text lies under another element at some scroll position: \"Free readiness preview\" (screen 5, 50% hidden)",
+   "fix": "Nothing may sit on top of a headline or statement. Move the picture, shorten the pinned run, or raise the text above it (z-index) and give it a ground."
+  }
+ ],
+ "images": [
+  {
+   "viewport": "desktop",
+   "width": 1440,
+   "fold": "/root/dev/citable/.taste-skill/after-round-1/desktop-fold.jpg",
+   "pages": [
+    "/root/dev/citable/.taste-skill/after-round-1/desktop-page-01.jpg",
+    "/root/dev/citable/.taste-skill/after-round-1/desktop-page-02.jpg"
+   ],
+   "film": []
+  },
+  {
+   "viewport": "tablet",
+   "width": 768,
+   "fold": "/root/dev/citable/.taste-skill/after-round-1/tablet-fold.jpg",
+   "pages": [
+    "/root/dev/citable/.taste-skill/after-round-1/tablet-page-01.jpg"
+   ],
+   "film": []
+  },
+  {
+   "viewport": "mobile",
+   "width": 390,
+   "fold": "/root/dev/citable/.taste-skill/after-round-1/mobile-fold.jpg",
+   "pages": [
+    "/root/dev/citable/.taste-skill/after-round-1/mobile-page-01.jpg"
+   ],
+   "film": []
+  }
+ ]
+}

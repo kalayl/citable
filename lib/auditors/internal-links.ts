@@ -1,14 +1,26 @@
 import { CategoryResult, CrawlContext, Issue } from "../types";
-import { matchAll } from "../http";
+import { staticElements } from './static-elements';
 import { finalize, failCategory } from "./util";
 
+/** Parser-observed static anchors, excluding common inert/raw-text ancestors.
+ * Same-origin HTTP(S) targets have query/fragment/trailing slash normalized;
+ * fragment-only navigation and existing asset classes are excluded.
+ * This is not browser-conformant HTML, rendered navigation or a reachability crawl.
+ */
 function internalHrefs(html: string, baseUrl: string): string[] {
-  return matchAll(/<a[^>]+href\s*=\s*["']([^"'#]+)["']/gi, html)
-    .map((m) => m[1])
-    .filter((h) => h.startsWith("/") || h.startsWith(baseUrl))
-    .map((h) => (h.startsWith("/") ? baseUrl + h : h))
-    .map((h) => h.split("?")[0].replace(/\/$/, ""))
-    .filter((h) => !/\.(css|js|png|jpg|jpeg|gif|svg|ico|pdf|xml|zip)$/i.test(h));
+  const origin = new URL(baseUrl).origin;
+  return staticElements(html, 'a').flatMap(node => {
+    const href = node.getAttribute('href')?.trim();
+    if (!href || href.startsWith('#')) return [];
+    try {
+      const url = new URL(href, baseUrl);
+      if (!['http:', 'https:'].includes(url.protocol) || url.origin !== origin) return [];
+      url.search = '';
+      url.hash = '';
+      const normalized = url.href.replace(/\/$/, '');
+      return /\.(css|js|png|jpg|jpeg|gif|svg|ico|pdf|xml|zip)$/i.test(normalized) ? [] : [normalized];
+    } catch { return []; }
+  });
 }
 
 export async function auditInternalLinks(ctx: CrawlContext): Promise<CategoryResult> {
@@ -19,60 +31,42 @@ export async function auditInternalLinks(ctx: CrawlContext): Promise<CategoryRes
   const issues: Issue[] = [];
   let score = 100;
 
-  // 1-click set: homepage links. 2-click set: links on crawled sample pages.
-  const oneClick = new Set(internalHrefs(ctx.homepage.html, ctx.baseUrl));
+  // Observed link sets only; sampled pages need not be reachable from homepage.
+  const oneClick = new Set(internalHrefs(ctx.homepage.html, ctx.homepage.url));
   const twoClick = new Set(oneClick);
   for (const p of ctx.samplePages) {
-    internalHrefs(p.html, ctx.baseUrl).forEach((h) => twoClick.add(h));
+    internalHrefs(p.html, p.url).forEach((h) => twoClick.add(h));
   }
   twoClick.add(ctx.baseUrl);
 
   if (oneClick.size === 0) {
-    return finalize("Internal linking", "internal-links", 10, [
+    return finalize("Internal linking", "internal-links", 100, [
       {
-        severity: "critical",
-        message: "No internal links found on the homepage",
-        fix: "Add internal navigation and contextual links - crawlers discover and weight pages via links.",
+        severity: "warning", optional: true,
+        message: "No internal links observed on the sampled static homepage; navigation need and rendered links are unverified",
+        fix: "",
       },
     ]);
   }
   issues.push({ severity: "pass", message: `${oneClick.size} internal links on homepage`, fix: "" });
 
-  // Orphans: in sitemap but not reachable within 2 clicks of homepage
+  // Sampled link union is not BFS and cannot establish click depth or orphanhood.
   if (ctx.sitemapUrls.length > 0) {
     const norm = (u: string) => u.split("?")[0].replace(/\/$/, "");
     const reach = new Set([...twoClick].map(norm));
     const orphans = ctx.sitemapUrls.map(norm).filter((u) => !reach.has(u));
-    const ratio = orphans.length / ctx.sitemapUrls.length;
-    // Only penalise meaningfully if we crawled enough sample pages to judge
-    if (orphans.length > 0 && ctx.samplePages.length >= 3) {
-      if (ratio > 0.5) {
-        score -= 35;
-        issues.push({
-          severity: "critical",
-          message: `${orphans.length}/${ctx.sitemapUrls.length} sitemap pages appear unreachable within 2 clicks of the homepage`,
-          fix: "Link orphaned pages from hub/category pages - pages only reachable via sitemap get far less crawl attention and authority.",
-        });
-      } else if (ratio > 0.2) {
-        score -= 20;
-        issues.push({
-          severity: "warning",
-          message: `${orphans.length} sitemap pages not found within 2 clicks of the homepage (sampled crawl)`,
-          fix: "Strengthen internal links to deep pages via hub pages, related-content blocks or footer links.",
-        });
-      } else {
-        issues.push({ severity: "pass", message: "Most sitemap pages reachable within 2 clicks (sampled)", fix: "" });
-      }
+    // Disclosure only: an incomplete union cannot establish reachability.
+    if (orphans.length > 0) {
+      issues.push({severity:"warning",optional:true,message:`${orphans.length}/${ctx.sitemapUrls.length} sitemap URLs were not observed in links from sampled pages; reachability and click depth are unknown`,fix:"Review a bounded breadth-first crawl before proposing link changes."});
     }
   }
-
   // Nav depth signal: nav present?
-  if (!/<nav[\s>]/i.test(ctx.homepage.html)) {
-    score -= 10;
+  if (!staticElements(ctx.homepage.html, "nav").length) {
     issues.push({
       severity: "warning",
-      message: "No <nav> element on the homepage",
-      fix: "Use a semantic <nav> for primary navigation - it helps crawlers identify your key pages.",
+      optional: true,
+      message: "No parser-observed <nav> element on the sampled homepage; navigation applicability is unverified",
+      fix: "",
     });
   }
 

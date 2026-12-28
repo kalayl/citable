@@ -54,6 +54,9 @@ export default function AccountMenu() {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-controls="account-options"
+        onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}
         className="flex items-center gap-2 rounded-full border border-gray-300 bg-white px-4 py-1.5 text-sm text-gray-700 shadow-sm transition hover:border-gray-400"
       >
         <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
@@ -64,7 +67,7 @@ export default function AccountMenu() {
       </button>
 
       {open && (
-        <div className="sketch-card absolute right-0 top-full z-50 mt-2 w-60 bg-white p-2 text-sm shadow-lg">
+        <div id="account-options" className="sketch-card absolute right-0 top-full z-50 mt-2 w-60 bg-white p-2 text-sm shadow-lg">
           <div className="border-b border-gray-100 px-3 py-2">
             <p className="truncate font-medium text-gray-900">{email}</p>
             {balance && (
@@ -77,20 +80,7 @@ export default function AccountMenu() {
               </p>
             )}
           </div>
-          <a
-            href="/#pricing"
-            className="block rounded px-3 py-2 text-gray-700 hover:bg-gray-50"
-            onClick={() => setOpen(false)}
-          >
-            Credits &amp; pricing
-          </a>
-          <a
-            href="/#pricing"
-            className="block rounded px-3 py-2 text-gray-700 hover:bg-gray-50"
-            onClick={() => setOpen(false)}
-          >
-            Subscription
-          </a>
+          {[["/monitoring", "Monitoring"], ["/visibility", "API panels"], ["/schedules", "History"], ["/sharing", "Sharing"]].map(([href, label]) => <a key={href} href={href} className="block rounded px-3 py-2 text-gray-700 hover:bg-gray-50" onClick={() => setOpen(false)}>{label}</a>)}
           <button
             type="button"
             onClick={() => signOut({ callbackUrl: "/" })}

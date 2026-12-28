@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "review": "Frozen 0000..0009 bytes inspected 2026-10-20; 0001 mutates/deletes schedules, empty installs only; 0009 rate_limits reviewed for atomic concurrency, durable quota, UTC window, bounded cleanup, fail-closed; parent independent review required",
+  "migrations": [
+    {
+      "file": "0000_absent_northstar.sql",
+      "sha256": "258f0c0f39e6c35fa5a627b33f80c5e6e956489ab9f7d7efe46a7ebf4fb84c4b"
+    },
+    {
+      "file": "0001_launch.sql",
+      "sha256": "344ac6d3c38366f2c639609a5879ab918cddd327a6efcad43c5ec3598a41f262"
+    },
+    {
+      "file": "0002_monitoring.sql",
+      "sha256": "4eb8f54910ef778cd22b00db4d7e135bc0af14e20f32665208bda8f58b3be0ca"
+    },
+    {
+      "file": "0003_monitoring_feedback.sql",
+      "sha256": "b9a119f086111f71229b3179575c84756345631ceb6fd23d11b2906be47cab8d"
+    },
+    {
+      "file": "0004_monitoring_input_immutability.sql",
+      "sha256": "33ba250e4e154ffa740e7ec6b991d4846140c69a1772eded00f7865b1c794957"
+    },
+    {
+      "file": "0005_monitoring_review_safety.sql",
+      "sha256": "6321731f1c2022b03dc6458d8f8f8f3a4833a743d02a40362288fc88464bafd0"
+    },
+    {
+      "file": "0006_monitoring_operations.sql",
+      "sha256": "8b14abecd5f09e34f7f44aa1b90278b1d24e5d18f8c6057954984e315bb508b8"
+    },
+    {
+      "file": "0007_monitoring_finalization.sql",
+      "sha256": "a3061c43df8291bfc9b5835963ba46fab2565dcd561c9de8862b171814d9aed4"
+    },
+    {
+      "file": "0008_monitoring_delivery_safety.sql",
+      "sha256": "35876b024fd05ea314b4d5a9c6b1d4dce0634e835b9450dda7e748ddd9ed6c87"
+    },
+    {
+      "file": "0009_rate_limits.sql",
+      "sha256": "8c1e021e084aaae2806da07b406406f6eaaa0db4e1a9e13bf46de991ef60f814"
+    }
+  ]
+}
