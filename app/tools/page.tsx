@@ -5,6 +5,7 @@ import { pageMetadata } from "@/lib/page-metadata";
 export const metadata = pageMetadata("/tools", "More tools", "Free tools for AI search: compare two sites, prove which AI visits were real watch a site for changes and check a release.");
 const TOOLS: [string, PictureName, string, string][] = [
   ["/watch", "alert", "Watch a site", "Get an email when something breaks"],
+  ["/fix", "fixes", "Get the fix ready", "A corrected file, or a GitHub change"],
   ["/release-check", "halt", "Check before you launch", "Stop a release that hides pages"],
   ["/questions", "question", "Who answers your customers?", "Your site and a rival's, by question"],
   ["/compare", "versus", "Compare two sites", "The same check, side by side"],

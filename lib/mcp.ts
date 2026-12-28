@@ -21,6 +21,7 @@ import { safeUrl } from "./safety";
 import { StayOut, type Robots } from "./site-reading";
 import type { AuditResult, CrawlContext, PageData } from "./types";
 import { buildVerdict, robotsTextOf, toReport } from "./verdict";
+import { openRobots } from "./repair";
 import { QuestionsProblem } from "./questions";
 import { MAX_QUESTIONS, type QuestionsResult, type Reply as SiteReply } from "./questions-report";
 import { ReleaseAddress, releaseText, type ReleaseResult } from "./release-check";
@@ -154,17 +155,17 @@ export function createMcpServer(backend: McpBackend): McpServer {
     }));
 
   server.registerTool("test_robots_txt", { title: "Test a robots.txt file", annotations: local,
-    description: "Test robots.txt text before publishing it. Says which AI search, user and training crawlers it lets in, and gives lines that let blocked AI search crawlers in while keeping narrower rules such as /admin.",
+    description: "Test robots.txt text before publishing it. Says which AI search, user and training crawlers it lets in, and gives back the whole file corrected, so blocked AI search crawlers get in while every other rule stays.",
     inputSchema: { robots_txt: z.string().max(100_000).describe("The full text of the robots.txt file"), pages: z.array(z.string().max(500)).min(1).max(20).optional().describe("Pages to test, as paths such as /blog or full addresses. Defaults to the homepage.") } },
     safely(async ({ robots_txt, pages }: { robots_txt: string; pages?: string[] }) => {
       await admit();
       const urls = (pages ?? ["/"]).map(page => { try { const u = new URL(page, "https://example.com"); if (/^https?:$/.test(u.protocol)) return u.href; } catch { /* handled below */ } throw new ToolProblem(`"${page.slice(0, 80)}" isn't a page address. Use a path such as /blog.`); });
       const crawlers = crawlerAccess(robots_txt, urls);
       const shut = crawlers.filter(c => c.purpose === "search" && c.access !== "allowed");
-      const lines = shut.length ? allowLines(robots_txt, shut.map(c => c.token), urls) : null;
+      const lines = shut.length ? allowLines(robots_txt, shut.map(c => c.token), urls) : null, whole = openRobots(robots_txt, urls);
       return reply([shut.length ? `This file keeps ${within(count(shut.length, "AI search crawler"))} out of ${shut.every(c => c.access === "blocked") ? "every page tested" : "some of the pages tested"}: ${shut.map(c => c.token).join(", ")}.` : "This file lets every AI search crawler reach every page tested.", "", crawlerText(crawlers),
-        ...(lines ? ["", "To let them in, replace any rules for these crawlers with:", "", ...lines.split("\n").map(l => l && `    ${l}`)] : [])].join("\n"),
-        { crawlers: crawlers.map(c => ({ name: c.token, purpose: c.purpose, access: c.access, blockedPages: c.blockedUrls.map(u => new URL(u).pathname + new URL(u).search) })), linesToUse: lines });
+        ...(whole ? ["", "The whole file, corrected and tested. It changes nothing for other crawlers:", "", ...whole.trimEnd().split("\n").map(l => l && `    ${l.replace(/\r$/, "")}`)] : lines ? ["", "To let them in, replace any rules for these crawlers with:", "", ...lines.split("\n").map(l => l && `    ${l}`)] : [])].join("\n"),
+        { crawlers: crawlers.map(c => ({ name: c.token, purpose: c.purpose, access: c.access, blockedPages: c.blockedUrls.map(u => new URL(u).pathname + new URL(u).search) })), linesToUse: lines, correctedFile: whole });
     }));
 
   server.registerTool("test_page", { title: "Test a page", annotations: local,

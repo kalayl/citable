@@ -61,6 +61,8 @@ const PURPOSES: { id: CrawlerPurpose; icon: IconName; title: string; note: strin
   { id: "user", icon: "user", title: "Opening a page for someone", note: "Some of these may ignore robots.txt." },
   { id: "training", icon: "training", title: "AI training", note: "Blocking these doesn't remove you from AI search." },
 ];
+/** Findings we can turn into a corrected file. */
+const READY = new Set(["search-crawlers-blocked", "sitemap-dead-links", "noindex", "canonical-home"]);
 const SERVER = { served: "was answered", refused: "was refused", challenged: "was asked to prove it's a person", unclear: "got no clear answer" };
 const ACCESS = { allowed: ["good", "Allowed"], partial: ["fix", "Some pages"], blocked: ["blocked", "Blocked"], unknown: ["unknown", "Couldn't check"] } as const;
 
@@ -76,7 +78,7 @@ export default function VerdictReport({ report }: { report: Report }) {
 
     {verdict.fixes.length > 0 && <section aria-labelledby="fixes-title" className="fixes">
       <div className="fixes-head"><h2 id="fixes-title">What to fix</h2>{fixes.length > 0 && <CopyButton text={fixesAsText({ ...report, verdict: { ...verdict, fixes } })}>{fixes.length === 1 ? "Copy this fix" : "Copy all fixes"}</CopyButton>}</div>
-      {fixes.length > 0 && <p className="fixes-note">Paste into Claude, Cursor or a message to your developer, or <a href="/connect">connect your AI</a>.</p>}
+      {fixes.length > 0 && <p className="fixes-note">Paste into Claude, Cursor or a message to your developer, or <a href="/connect">connect your AI</a>.{fixes.some(f => READY.has(f.id)) && <> We can also <a href={`/fix?site=${encodeURIComponent(report.domain)}`}>get the change ready for you</a>.</>}</p>}
       <ol>{fixes.map(fix => <Fix key={fix.id} fix={fix} onDeliberate={() => setHidden(ids => [...ids, fix.id])} />)}</ol>
       {hidden.length > 0 && <p className="fixes-hidden">{hidden.length === 1 ? "One item" : `${hidden.length} items`} hidden as deliberate. <button type="button" className="button-plain" onClick={() => setHidden([])}>Show again</button></p>}
     </section>}

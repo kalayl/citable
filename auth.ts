@@ -13,6 +13,7 @@ import {
   authSessions,
   verificationTokens,
 } from "./db/schema";
+import { canWrite, PASS_MS } from "./lib/github-pass";
 import { verifyPin } from "./lib/pin";
 
 /**
@@ -74,17 +75,21 @@ providers.push(
 );
 
 const db = getDb();
+/** Saved accounts say who someone is. The keys that came with the sign-in are left out, so none is ever kept in the database. */
+function withoutKeys(adapter: ReturnType<typeof DrizzleAdapter>): ReturnType<typeof DrizzleAdapter> {
+  return { ...adapter, linkAccount: account => adapter.linkAccount!({ userId: account.userId, type: account.type, provider: account.provider, providerAccountId: account.providerAccountId }) };
+}
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
   ...(db
     ? {
-        adapter: DrizzleAdapter(db, {
+        adapter: withoutKeys(DrizzleAdapter(db, {
           usersTable: users,
           accountsTable: accounts,
           sessionsTable: authSessions,
           verificationTokensTable: verificationTokens,
-        }),
+        })),
       }
     : {}),
   session: { strategy: "jwt" },
@@ -92,10 +97,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   callbacks: {
     ...authConfig.callbacks,
     async jwt({ token, account, profile, user }) {
-      // Store GitHub token in JWT for server-side use only; never expose in session callback.
-      if (account?.provider === "github" && account.access_token) {
-        token.githubAccessToken = account.access_token;
-      }
+      // Kept in the encrypted cookie only when the person chose to connect GitHub for a fix, and for an hour at most.
+      if (account?.provider === "github") {
+        const write = !!account.access_token && canWrite(account.scope ?? "");
+        token.githubAccessToken = write ? account.access_token : undefined; token.githubScope = write ? account.scope : undefined; token.githubAt = write ? Date.now() : undefined;
+      } else if (token.githubAccessToken && Date.now() - Number(token.githubAt ?? 0) > PASS_MS) { delete token.githubAccessToken; delete token.githubScope; delete token.githubAt; }
       if (account?.provider) {
         token.provider = account.provider;
       }
@@ -110,8 +116,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (token.provider) {
         (session as unknown as Record<string, unknown>).provider = token.provider;
       }
-      // Deliberately do NOT expose githubAccessToken to the client session.
-      // Server-side code accesses it via auth() which returns the JWT.
+      // The GitHub key is deliberately left out: only lib/github-pass.ts reads it.
       return session;
     },
   },
