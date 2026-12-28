@@ -6,6 +6,7 @@ import { pinnedFetch } from "./http";
 import { letter, sendMail, type Send } from "./email";
 import { OPERATOR, SITE_URL } from "./page-metadata";
 import type { Report } from "./report";
+import { trackedVisits, type Tracked } from "./visit-tracking";
 import { query, type Row } from "./store";
 import { addressHash, makeToken, newId } from "./watch-token";
 import { changes, snapshot, type Change, type Snapshot } from "./watch-changes";
@@ -37,17 +38,18 @@ export async function createWatch(site: string, frequency: Frequency): Promise<{
 export interface WatchView {
   domain: string; frequency: Frequency; email: string | null; emailConfirmed: boolean; status: string | null; headline: string | null; fixes: number;
   lastRun: string | null; nextRun: string; problem: string | null; since: string;
+  /** Where a host can send visits. It can add to this page but not open it. */ visitsAddress: string; visits: Tracked;
   checks: { at: string; status: string; headline: string }[]; events: { at: string; changes: Change[]; urgent: boolean; emailed: boolean }[];
 }
 const iso = (value: unknown) => value ? new Date(value as string).toISOString() : null;
 export async function viewWatch(id: string): Promise<WatchView | null> {
   const [row] = await query("UPDATE watches SET seen_at = now() WHERE id = $1 RETURNING *", [id]);
   if (!row) return null;
-  const [checks, events] = await Promise.all([query("SELECT at, status, headline FROM watch_checks WHERE watch_id = $1 ORDER BY at DESC LIMIT 30", [id]),
+  const [visits, checks, events] = await Promise.all([trackedVisits(id, iso(row.visits_at)), query("SELECT at, status, headline FROM watch_checks WHERE watch_id = $1 ORDER BY at DESC LIMIT 30", [id]),
     query("SELECT at, changes, urgent, emailed_at FROM watch_events WHERE watch_id = $1 ORDER BY at DESC LIMIT 20", [id])]);
   const state = row.state as Snapshot | null;
   return { domain: row.domain, frequency: row.frequency, email: row.email, emailConfirmed: !!row.email_confirmed_at, status: state?.status ?? null, headline: state?.headline ?? null, fixes: state?.fixes.length ?? 0,
-    lastRun: iso(row.last_run_at), nextRun: iso(row.next_run_at)!, problem: row.last_error, since: iso(row.created_at)!,
+    lastRun: iso(row.last_run_at), nextRun: iso(row.next_run_at)!, problem: row.last_error, since: iso(row.created_at)!, visits, visitsAddress: `${SITE_URL}/api/visits/in?key=${makeToken(id, "visits")}`,
     checks: checks.map(c => ({ at: iso(c.at)!, status: c.status, headline: c.headline })), events: events.map(e => ({ at: iso(e.at)!, changes: e.changes, urgent: e.urgent, emailed: !!e.emailed_at })) };
 }
 export async function setFrequency(id: string, frequency: Frequency) {
@@ -136,7 +138,7 @@ export async function sendAlerts(send: Send): Promise<number> {
     const all = row.changes as Change[], worse = all.filter(c => c.kind === "worse"), stopUrl = `${SITE_URL}/api/watch/stop?t=${makeToken(row.watch_id, "stop")}`;
     const first = worse.find(c => c.urgent)!;
     const outcome = await send({ to: row.email, id: `alert-${row.id}`, stopUrl, subject: `${row.domain}: ${first.text}`,
-      ...letter({ heading: `Something changed on ${row.domain}`, lines: [worse.length === 1 ? "We checked twice, and this is new since last time:" : "We checked twice, and these are new since last time:"],
+      ...letter({ heading: `Something changed on ${row.domain}`, lines: [worse.every(c => c.id.startsWith("real-refused-")) ? "Your own visits show this:" : worse.length === 1 ? "We checked twice, and this is new since last time:" : "We checked twice, and these are new since last time:"],
         items: worse.map(c => c.text + (c.pages.length ? `: ${c.pages.join(", ")}` : "")), button: { label: "See what changed and how to fix it", url: openLink(row.watch_id) }, foot: [`To stop these emails: ${stopUrl}`, ...FOOT] }) });
     if (outcome === "sent") { sent++; await query("UPDATE watch_events SET emailed_at = now() WHERE id = $1", [row.id]); }
   }
@@ -146,7 +148,7 @@ export async function sendAlerts(send: Send): Promise<number> {
 /** Checks up to five sites that are due. Safe to call at any time and by anyone: only due work is done, and never twice. */
 export async function runDue(tools: Tools = realTools, only?: string): Promise<{ checked: number; sent: number }> {
   // A site nobody has looked at or confirmed an email for in 60 days is dropped.
-  if (!only) await query("DELETE FROM watches WHERE email_confirmed_at IS NULL AND seen_at < now() - interval '60 days'");
+  if (!only) await query("DELETE FROM watches WHERE email_confirmed_at IS NULL AND seen_at < now() - interval '60 days' AND coalesce(visits_at, 'epoch') < now() - interval '60 days'");
   const due = await query(`UPDATE watches SET lease_until = now() + interval '5 minutes' WHERE id IN (
       SELECT id FROM watches WHERE next_run_at <= now() AND (lease_until IS NULL OR lease_until < now()) ${only ? "AND id = $1" : ""} ORDER BY next_run_at LIMIT 5 FOR UPDATE SKIP LOCKED) RETURNING *`, only ? [only] : []);
   await Promise.all(due.map(row => checkOne(row, tools).catch(error => console.error("[watch] check failed:", error instanceof Error ? error.name : "unknown"))));

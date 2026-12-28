@@ -97,7 +97,7 @@ Blocking AI training crawlers is a separate choice and never a fault. Optional i
 LLMScore reads the site, not AI answers, so never present a clean result as proof that AI mentions or recommends the site. There is no score.`;
 
 export function createMcpServer(backend: McpBackend): McpServer {
-  const server = new McpServer({ name: "llmscore", title: "LLMScore", version: "1.4.0", websiteUrl: SITE_URL }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: "llmscore", title: "LLMScore", version: "1.5.0", websiteUrl: SITE_URL }, { instructions: INSTRUCTIONS });
   const address = z.string().min(1).max(2048);
   const looks = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true };
   const local = { ...looks, openWorldHint: false };
@@ -269,7 +269,7 @@ export function createMcpServer(backend: McpBackend): McpServer {
     }));
 
   server.registerTool("watch_status", { title: "See what changed on a watched site", annotations: looks,
-    description: "Read a site watched with LLMScore: the latest result, what broke or got better since, and when the next check is. Needs the private link from watch_site or from the person.",
+    description: "Read a site watched with LLMScore: the latest result, what broke or got better since, the real AI visits if they are connected, and when the next check is. Needs the private link from watch_site or from the person.",
     inputSchema: { link: z.string().min(1).max(500).describe("The private link, such as https://llmscore.io/watch#...") } },
     safely(async ({ link }: { link: string }) => {
       await admit();
@@ -277,8 +277,9 @@ export function createMcpServer(backend: McpBackend): McpServer {
       if (!view) throw new ToolProblem("That private link doesn't open a watched site. Check it was copied in full.");
       return reply([`# ${view.domain}: ${view.problem ?? view.headline ?? "the first check is still running"}`, "", view.lastRun ? `Checked ${view.lastRun}, ${view.frequency}. Next check ${view.nextRun}.` : "No result yet. Try again in a minute.", "", "## What changed", "",
         ...(view.events.length ? view.events.flatMap(e => e.changes.map(c => `- ${e.at.slice(0, 10)}, ${c.kind}: ${c.text}${c.pages.length ? ` (${c.pages.join(", ")})` : ""}`)) : ["Nothing since watching started."]), "",
+        ...(view.visits.lastHeard ? ["## Real AI visits, last 30 days", "", ...(view.visits.visitors.length ? view.visits.visitors.map(v => `- ${v.label}: ${v.real} real${v.refused ? `, ${v.refused} refused` : ""}${v.failed ? `, ${v.failed} server errors` : ""}${v.otherName ? `. ${v.otherName} more used its name from an address its company doesn't list` : ""}. Last seen ${v.last}.${v.refusedPages.length ? ` Refused at: ${v.refusedPages.join(", ")}` : ""}`) : ["Connected, but no AI crawler has visited yet."]), ""] : [`Real AI visits aren't connected. To count them, the site's host or server can send its log lines to ${view.visitsAddress} (only the owner should set this up).`, ""]),
         `Alerts by email: ${view.emailConfirmed ? "on" : view.email ? "waiting for the person to confirm" : "off"}.`].join("\n"),
-        { domain: view.domain, status: view.status, headline: view.headline, frequency: view.frequency, lastRun: view.lastRun, nextRun: view.nextRun, problem: view.problem, thingsToFix: view.fixes, events: view.events, emailAlerts: view.emailConfirmed });
+        { domain: view.domain, status: view.status, headline: view.headline, frequency: view.frequency, lastRun: view.lastRun, nextRun: view.nextRun, problem: view.problem, thingsToFix: view.fixes, events: view.events, visits: view.visits, visitsAddress: view.visitsAddress, emailAlerts: view.emailConfirmed });
     }));
 
   server.registerTool("check_details", { title: "Explain one check", annotations: looks,

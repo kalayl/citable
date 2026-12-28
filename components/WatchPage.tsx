@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Picture, { type PictureName } from "./Pictures";
+import WatchVisits from "./WatchVisits";
 import { CopyButton, StatusMark } from "./Verdict";
 import type { VerdictStatus } from "@/lib/report";
 import type { WatchView } from "@/lib/watch";
@@ -109,6 +110,9 @@ function Watched({ token, back }: { token: string; back: () => void }) {
     {view.checks.length > 1 && <ol className="watch-strip" aria-label="Recent checks, oldest first">{[...view.checks].reverse().map(c => <li key={c.at} className={`strip-${c.status}`} title={`${time(c.at)}: ${c.headline}`}><span className="sr-only">{day(c.at)}: {c.headline}</span></li>)}</ol>}
     {view.events.length ? <ul className="watch-events">{view.events.map(e => <li key={e.at}><p className="soft">{day(e.at)}{e.emailed ? ", emailed to you" : ""}</p><ul>{e.changes.map(c => <li key={c.id} className={`change-${c.kind}`}><StatusMark status={c.kind === "better" ? "good" : c.urgent ? "blocked" : "fix"} label={c.kind === "better" ? "Better" : c.urgent ? "Broke" : "New"} /><div><p>{c.text}</p>{c.pages.length > 0 && <ul className="fix-pages">{c.pages.map(p => <li key={p}><a href={p} rel="nofollow noreferrer">{p}</a></li>)}</ul>}</div></li>)}</ul></li>)}</ul>
       : <p>{view.checks.length > 1 ? "Nothing has changed since you started." : "Nothing to compare yet. Changes will show here after the next check."}</p>}
+
+    <h2>Real AI visits</h2>
+    <WatchVisits visits={view.visits} address={view.visitsAddress} />
 
     <h2>Alerts</h2>
     {view.email ? <p>{view.emailConfirmed ? <>Emails go to <strong>{view.email}</strong>.</> : <>Waiting for you to confirm <strong>{view.email}</strong>. Check your inbox.</>} <button type="button" className="link-button" disabled={busy} onClick={() => act(() => call("/api/watch", token, "PATCH", { email: null }))}>{view.emailConfirmed ? "Stop emails" : "Use a different address"}</button></p>
