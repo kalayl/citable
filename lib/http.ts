@@ -10,6 +10,8 @@ const signals = new AsyncLocalStorage<AbortSignal>();
 export function withFetchSignal<T>(signal: AbortSignal, work: () => Promise<T>): Promise<T> { return signals.run(signal, work); }
 
 const UA = "Mozilla/5.0 (compatible; LLMScoreBot/1.0; +https://llmscore.io/bot)";
+/** Carries a crawler's name so rules written for that name apply, and says plainly that the visitor is us. */
+export const accessTestAgent = (token: string) => `Mozilla/5.0 (compatible; LLMScoreBot/1.0; access test for ${token}; +https://llmscore.io/bot)`;
 
 function fault(kind:FetchFailure['kind'],stage:FetchFailure['stage'],message:string):FetchFault {
   return new FetchFault({kind,stage,upstreamStatus:null},message);
@@ -29,18 +31,21 @@ function transportFault(error:unknown,stage:'dns'|'request'):never {
   throw error;
 }
 
-/** DNS-pinned fetch: resolves A/AAAA, rejects private/loopback/link-local, pins IP to prevent rebinding, follows redirects up to 3 hops. */
-export async function pinnedFetch(
-  input: string,
-  timeoutMs = 5000,
-  method = "GET",
-  lookupFn: typeof lookup = lookup,
-  requestFn?: typeof httpRequest
-): Promise<{ status: number; text: string; finalUrl: string }> {
-  const fixture=integrationContext()?.auditTransport;
-  if(fixture){assertInputHost(input);signals.getStore()?.throwIfAborted();const result=await fixture(input,method);assertInputHost(result.finalUrl);return result;}
+export interface PinnedResponse {
+  status: number; text: string; finalUrl: string; headers: Record<string, string>;
+  /** Kept apart because one X-Robots-Tag header can apply to a single crawler and the next to all of them. */
+  robotsTags: string[];
+  /** Time from sending the last request until its headers arrived. */
+  waitedMs: number; bytes: number; truncated: boolean; hops: string[];
+}
+export interface PinnedOptions { timeoutMs?: number; method?: string; lookupFn?: typeof lookup; requestFn?: typeof httpRequest; userAgent?: string; accept?: string; maxBytes?: number; /** Keep the first maxBytes instead of refusing a larger page. */ truncate?: boolean }
+
+/** DNS-pinned request: resolves A/AAAA, rejects private/loopback/link-local, pins IP to prevent rebinding, follows redirects up to 3 hops. */
+export async function pinnedRequest(input: string, options: PinnedOptions = {}): Promise<PinnedResponse> {
+  const { timeoutMs = 5000, method = "GET", lookupFn = lookup, requestFn, userAgent = UA, accept = "text/html,application/xml,text/plain", maxBytes = 2_000_000, truncate = false } = options;
   const deadline = Date.now() + Math.min(timeoutMs, 10_000);
   let target = checkedUrl(input,'url');
+  const hops: string[] = [];
   const signal = signals.getStore();
   for (let hop = 0; hop <= 3; hop++) {
     checkSignal(signal);
@@ -62,14 +67,15 @@ export async function pinnedFetch(
     if (!addresses.length) throw fault('unknown','dns','Empty DNS answer');
     if (addresses.some((a) => !publicAddress(a.address))) throw fault('unsafe','dns','Private network refused');
     const selected = addresses[0];
-    const response = await new Promise<{ status: number; text: string; location?: string }>((resolve, reject) => {
+    const response = await new Promise<Omit<PinnedResponse, "finalUrl" | "hops">>((resolve, reject) => {
       const remaining = deadline - Date.now();
       if (remaining <= 0) { reject(fault('timeout','request','Fetch timeout')); return; }
+      const sentAt = Date.now();
       const req = (requestFn || (target.protocol === "https:" ? httpsRequest : httpRequest))(
         target,
         {
           method,
-          headers: { "user-agent": UA, accept: "text/html,application/xml,text/plain", "accept-encoding": "identity" },
+          headers: { "user-agent": userAgent, accept, "accept-encoding": "identity" },
           // Node 20+ autoSelectFamily requests all:true. Returning the legacy
           // scalar callback shape then produces ERR_INVALID_IP_ADDRESS.
           // Both callback contracts return ONLY the already-validated pinned IP.
@@ -80,17 +86,24 @@ export async function pinnedFetch(
           ...(target.protocol === "https:" ? { servername: target.hostname } : {}),
         },
         (res) => {
+          const waitedMs = Date.now() - sentAt;
           const chunks: Buffer[] = [];
           let bytes = 0;
+          const headers = Object.fromEntries(Object.entries(res.headers).map(([k, v]) => [k, Array.isArray(v) ? v.join(", ") : v ?? ""]));
+          const robotsTags = (res.rawHeaders ?? []).flatMap((name, i, all) => i % 2 === 0 && name.toLowerCase() === "x-robots-tag" ? [all[i + 1]] : []);
+          const finish = (truncated: boolean) => resolve({ status: res.statusCode || 0, text: Buffer.concat(chunks).toString("utf8"), headers, robotsTags, waitedMs, bytes: Math.min(bytes, maxBytes), truncated });
           res.on("data", (chunk: Buffer) => {
+            const room = maxBytes - bytes;
             bytes += chunk.length;
-            if (bytes > 2_000_000) { res.destroy(fault('response_too_large','request','Response too large')); return; }
+            if (bytes > maxBytes) {
+              if (!truncate) { res.destroy(fault('response_too_large','request','Response too large')); return; }
+              if (room > 0) chunks.push(chunk.subarray(0, room));
+              finish(true); res.destroy(); return;
+            }
             chunks.push(chunk);
           });
           res.on("error", reject);
-          res.on("end", () =>
-            resolve({ status: res.statusCode || 0, text: Buffer.concat(chunks).toString("utf8"), location: res.headers.location })
-          );
+          res.on("end", () => finish(false));
         }
       );
       const timer = setTimeout(() => req.destroy(fault('timeout','request','Fetch timeout')), remaining);
@@ -101,18 +114,33 @@ export async function pinnedFetch(
       req.on("error", reject);
       req.end();
     }).catch(error=>transportFault(error,'request'));
-    if (response.status >= 300 && response.status < 400 && response.location) {
+    if (response.status >= 300 && response.status < 400 && response.headers.location) {
       let redirect:string;
-      try { redirect=new URL(response.location, target).href; } catch { throw fault('unknown','redirect','Invalid redirect'); }
+      try { redirect=new URL(response.headers.location, target).href; } catch { throw fault('unknown','redirect','Invalid redirect'); }
+      hops.push(target.href);
       target = checkedUrl(redirect,'redirect');
       continue;
     }
-    return { status: response.status, text: response.status >= 200 && response.status < 300 ? response.text : "", finalUrl: target.href };
+    return { ...response, finalUrl: target.href, hops };
   }
   throw fault('redirect_limit','redirect','Too many redirects');
 }
 
-export type TextObservation = {status:number;text:string;finalUrl:string} | {failure:FetchFailure} | null;
+/** The reader every check uses: the text of a successful answer, or an empty string. */
+export async function pinnedFetch(
+  input: string,
+  timeoutMs = 5000,
+  method = "GET",
+  lookupFn: typeof lookup = lookup,
+  requestFn?: typeof httpRequest
+): Promise<{ status: number; text: string; finalUrl: string; robotsTags?: string[] }> {
+  const fixture=integrationContext()?.auditTransport;
+  if(fixture){assertInputHost(input);signals.getStore()?.throwIfAborted();const result=await fixture(input,method);assertInputHost(result.finalUrl);return result;}
+  const { status, text, finalUrl, robotsTags } = await pinnedRequest(input, { timeoutMs, method, lookupFn, requestFn });
+  return { status, text: status >= 200 && status < 300 ? text : "", finalUrl, ...(robotsTags.length ? { robotsTags } : {}) };
+}
+
+export type TextObservation = {status:number;text:string;finalUrl:string;robotsTags?:string[]} | {failure:FetchFailure} | null;
 /** Detailed core reader; legacy auxiliary fetchText retains its nullable contract. */
 export async function fetchTextObservation(url:string,timeoutMs=5000,fetcher:typeof pinnedFetch=pinnedFetch):Promise<TextObservation> {
   try { return await recordInput(url,'GET',()=>fetcher(url,timeoutMs)); }
@@ -154,12 +182,27 @@ export function matchAll(re: RegExp, text: string): RegExpExecArray[] {
   return out;
 }
 
+/** One pass from left to right, so its time grows with the page and not with how the page is written. */
 export function stripTags(html: string): string {
-  return html
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  const lower = html.replace(/[A-Z]+/g, s => s.toLowerCase());
+  const out: string[] = [];
+  const unclosed = new Set<string>();
+  let at = 0;
+  scan: while (true) {
+    const lt = html.indexOf("<", at);
+    if (lt < 0) break;
+    out.push(html.slice(at, lt));
+    for (const name of ["script", "style"]) {
+      if (unclosed.has(name) || !lower.startsWith(`<${name}`, lt)) continue;
+      const end = lower.indexOf(`</${name}>`, lt);
+      if (end < 0) { unclosed.add(name); continue; }
+      out.push(" "); at = end + name.length + 3; continue scan;
+    }
+    const gt = html.indexOf(">", lt + 1);
+    if (gt < 0) { at = lt; break; }
+    if (gt === lt + 1) { out.push("<"); at = gt; continue; }
+    out.push(" "); at = gt + 1;
+  }
+  out.push(html.slice(at));
+  return out.join("").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
 }

@@ -7,7 +7,8 @@ import { stripTags } from "./http";
 import { staticElements, jsonLdBlocks } from "./auditors/static-elements";
 import { metadataValues, titleValues } from "./auditors/brand-identity";
 import { allowLines, crawlerAccess } from "./crawlers";
-import { count, VERDICT_VERSION, type Report, type Verdict, type VerdictFix, type VerdictQuestion, type VerdictStatus, type VerdictTip } from "./report";
+import { headerNoindex } from "./page-reading";
+import { count, refusedByServer, VERDICT_VERSION, type Report, type ServerAccess, type Verdict, type VerdictFix, type VerdictQuestion, type VerdictStatus, type VerdictTip } from "./report";
 export type { Report, Verdict } from "./report";
 
 const list = (items: string[]) => items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
@@ -44,17 +45,21 @@ const PRIVATE = /(^|\/)(log-?in|log-?out|sign-?in|sign-?up|sign-?out|register|ss
 const pathOf = (url: string) => new URL(url).pathname;
 const asksToSignIn = (url: string) => SIGN_IN.test(pathOf(url)) || /^(login|signin|auth|accounts|sso)\./i.test(new URL(url).hostname);
 
-export interface VerdictInput { ctx: CrawlContext; categories: CategoryResult[]; robots: { status: number; text: string } | null }
+export interface VerdictInput { ctx: CrawlContext; categories: CategoryResult[]; robots: { status: number; text: string } | null; server?: ServerAccess | null }
 
-export function buildVerdict({ ctx, categories, robots }: VerdictInput): Verdict {
+/** null when robots.txt couldn't be read. A missing file is "", which allows everything. */
+export function robotsTextOf(robots: VerdictInput["robots"]): string | null {
+  if (!robots || (robots.status !== 404 && robots.status !== 410 && (robots.status !== 200 || /<html[\s>]/i.test(robots.text.slice(0, 500))))) return null;
+  return robots.status === 200 ? robots.text : "";
+}
+export function buildVerdict({ ctx, categories, robots, server }: VerdictInput): Verdict {
   const receipts = ctx.panel?.receipts ?? [];
   const walled = receipts.filter(r => r.outcome === "ok" && r.finalUrl && asksToSignIn(r.finalUrl) && !PRIVATE.test(pathOf(r.requestedUrl))).map(r => r.requestedUrl);
   const read = [ctx.homepage, ...ctx.samplePages].filter((p): p is PageData => !!p);
   const open = read.filter(p => !(PRIVATE.test(pathOf(p.url)) || asksToSignIn(p.url)));
   const pages = open.length ? open : read.slice(0, 1);
   const pageUrls = [...new Set(urls(pages))];
-  const readable = robots && (robots.status === 404 || robots.status === 410 || (robots.status === 200 && !/<html[\s>]/i.test(robots.text.slice(0, 500))));
-  const robotsText = !readable ? null : robots.status === 200 ? robots.text : "";
+  const robotsText = robotsTextOf(robots);
   const crawlers = crawlerAccess(robotsText, pageUrls);
   const search = crawlers.filter(c => c.purpose === "search");
   const blocked = search.filter(c => c.access === "blocked");
@@ -81,6 +86,16 @@ export function buildVerdict({ ctx, categories, robots }: VerdictInput): Verdict
   if (hidden.length) fixes.reach.push({ id: "noindex", askIfDeliberate: true,
     title: hidden.some(p => isHome(p.url)) ? "The homepage tells search engines not to list it" : `${count(hidden.length, "page")} ${hidden.length === 1 ? "tells" : "tell"} search engines not to list ${hidden.length === 1 ? "it" : "them"}`,
     detail: "Remove the noindex setting from any page you want found.", pages: urls(hidden), change: '<meta name="robots" content="index, follow">' });
+
+  const headerHidden = pages.filter(p => !hidden.includes(p) && headerNoindex(p.robotsTags));
+  if (headerHidden.length) fixes.reach.push({ id: "noindex-header", askIfDeliberate: true,
+    title: `The server tells search engines not to list ${headerHidden.some(p => isHome(p.url)) ? "the homepage" : count(headerHidden.length, "page").toLowerCase()}`,
+    detail: "It does this in a response header called X-Robots-Tag, which doesn't show in the page itself. Remove noindex from that header in your hosting, server or CDN settings.", pages: urls(headerHidden) });
+  const turnedAway = refusedByServer(server);
+  if (turnedAway.length) fixes.reach.push({ id: "server-refuses", askIfDeliberate: true,
+    title: `The server turns away visitors named ${list(turnedAway.map(n => n.token))}`,
+    detail: `We asked for ${isHome(server!.url) ? "the homepage" : "this page"} with and without ${turnedAway.length === 1 ? "this name" : "each name"}, saying it was us. The server only refused when the name was there, so a firewall, CDN or bot setting is probably blocking it. It may still let the real crawler in by its address, and your server log will show that. Look for a setting that blocks AI bots, and allow the ones that feed AI search.`, pages: [] });
+  else if (server?.names.length && server.names.every(n => n.answer === "served")) working.push("The server answers visitors that use AI crawlers' names");
 
   // 2. Read
   if (walled.length) fixes.read.push({ id: "sign-in-wall", askIfDeliberate: true,
@@ -144,22 +159,25 @@ export function buildVerdict({ ctx, categories, robots }: VerdictInput): Verdict
   const reach: VerdictQuestion = { id: "reach", question: "Can AI search reach it?",
     status: robotsText === null ? "unknown" : blocked.length ? "blocked" : fixes.reach.length ? "fix" : "good",
     label: robotsText === null ? "Couldn't check" : blocked.length ? "Blocked" : fixes.reach.length ? toFix(fixes.reach.length) : "Yes",
-    answer: (robotsText === null ? "We couldn't read robots.txt, so we can't say which crawlers are allowed." : fixes.reach.length ? fixes.reach.map(f => f.title).join(". ") + "." : "robots.txt lets every AI search crawler in.") + trainingNote };
+    answer: (robotsText === null ? "We couldn't read robots.txt, so we can't say which crawlers are allowed." : fixes.reach.length ? fixes.reach.map(f => f.title).join(". ") + "." : `robots.txt lets every AI search crawler in${server?.names.length && server.names.every(n => n.answer === "served") ? ", and the server answers visitors using their names" : ""}.`) + trainingNote };
 
   const all = [...fixes.reach, ...fixes.read, ...fixes.clear];
+  const onlyServer = turnedAway.length > 0 && fixes.reach.length === 1;
   const status: VerdictStatus = blocked.length ? "blocked" : all.length ? "fix" : robotsText === null ? "unknown" : "good";
   const things = count(all.length, "thing").toLowerCase();
   const headline = status === "blocked"
     ? blocked.length === search.length ? "AI search is blocked from this site" : `${list(blocked.map(c => c.label))} ${blocked.length === 1 ? "is" : "are"} blocked from this site`
     : status === "unknown" ? "We couldn't check which AI crawlers are allowed"
     : status === "good" ? "AI search can reach and read this site"
+    : onlyServer ? "The server may be turning AI search away"
     : fixes.reach.length ? `Part of this site is hidden from AI search` : `AI search can reach this site, with ${things} to fix`;
   const summary = status === "blocked" ? "The site's robots.txt file turns away crawlers that feed AI search answers. Sort this out first."
     : status === "unknown" ? "robots.txt didn't load properly. The rest of the check is below."
     : status === "good" ? `We found nothing to fix on the ${pages.length === 1 ? "page" : `${pages.length} pages`} we read.`
+    : onlyServer ? "robots.txt lets AI search in, but the server refused a visitor using a crawler's name. Check your firewall first."
     : fixes.reach.length ? "Check whether these settings are deliberate, then work down the list." : "Start at the top. Each fix says which pages it affects.";
 
-  return { version: VERDICT_VERSION, status, headline, summary, crawlers, fixes: all, tips, working, pagesRead: pageUrls, pagesFailed,
+  return { version: VERDICT_VERSION, ...(server ? { server } : {}), status, headline, summary, crawlers, fixes: all, tips, working, pagesRead: pageUrls, pagesFailed,
     questions: [reach, question("read", "Can it read the pages?", "The text is there without running scripts."), question("clear", "Are the pages clear?", "Titles, page addresses and structured data have no errors."),
       { id: "mention", question: "Does AI mention it?", status: "unknown", label: "Not checked", answer: "This check reads your site, not AI answers. Finding out needs real questions put to ChatGPT, Perplexity and Google." }] };
 }

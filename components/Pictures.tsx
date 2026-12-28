@@ -43,6 +43,10 @@ const PICTURES = {
   patterns: <><rect x="30" y="8" width="60" height="68" rx="3" className="p-page" /><path d="M39 20h30" className="p-title t-ink" /><path d="M39 31h42M39 39h34" className="p-stroke t-good" /><rect x="39" y="49" width="18" height="18" rx="2" className="f-tint" /><rect x="63" y="49" width="18" height="18" rx="2" className="f-tint" /></>,
   answers: <><path d="M20 14H100a4 4 0 0 1 4 4V52a4 4 0 0 1-4 4H52L36 70V56H20a4 4 0 0 1-4-4V18a4 4 0 0 1 4-4Z" className="p-page p-ghost-box" /><path d="M54 29c0-9 13-9 13 0 0 5-7 5-7 11M60 47v.1" className="p-stroke p-bold t-soft" /></>,
   firewall: <><path d="M30 14H90V70H30ZM30 32.700H90M30 51.300H90M60 14V32.700M45 32.700V51.300M75 32.700V51.300M60 51.300V70" className="p-stroke t-ink p-wall" /></>,
+  "wall-stop": <><Dot x={12} y={42} /><Line d="M17 42H38" tone="warn" /><path d="M48 14H76V70H48ZM48 32.700H76M48 51.300H76M62 14V32.700M55 32.700V51.300M69 32.700V51.300M62 51.300V70" className="p-stroke t-ink p-wall" /><Badge x={42} y={42} tone="warn" /><Node x={90} y={32} ghost /></>,
+  log: <><rect x="14" y="10" width="92" height="64" rx="4" className="p-page" /><path d="M24 24h30M24 36h42M24 48h24M24 60h38" className="p-line" /><path d="M76 36h18M62 48h26" className="p-stroke t-good" /></>,
+  real: <><circle cx="30" cy="42" r="16" className="p-page" /><circle cx="30" cy="37" r="4.5" className="p-stroke t-ink" /><path d="M21 51c2-5 5-7 9-7s7 2 9 7" className="p-stroke t-ink" /><Line d="M48 42H66" tone="good" /><rect x="68" y="12" width="40" height="60" rx="3" className="p-page" /><path d="M76 24h24M76 34h18M76 54h24M76 64h14" className="p-line" /><path d="M76 44h24" className="p-stroke t-good" /><Badge x={106} y={44} tone="good" /></>,
+  question: <><path d="M10 10H52a4 4 0 0 1 4 4V38a4 4 0 0 1-4 4H28L16 53V42H10a4 4 0 0 1-4-4V14a4 4 0 0 1 4-4Z" className="p-page" /><path d="M27 21c0-6 9-6 9 0 0 4-5 4-5 7.500M31 33.500v.1" className="p-stroke t-ink" /><Page x={70} /><rect x="77" y="42" width="28" height="11" rx="2" className="p-stroke t-good" /></>,
   sample: <><rect x="66" y="8" width="42" height="58" rx="3" className="p-page p-ghost-box" /><rect x="48" y="11" width="42" height="58" rx="3" className="p-page p-ghost-box p-solid" /><Page x={22} y={14} /><Badge x={64} y={18} tone="good" /></>,
   training: <><Gate x={50} /><Dot x={12} y={26} tone="soft" /><Line d="M17 26H50" tone="soft" /><Dot x={12} y={58} /><Line d="M17 58H76" tone="good" /><Page x={76} /><Badge x={50} y={26} tone="soft" /><Badge x={50} y={58} tone="good" /></>,
   assistant: <><path d="M10 14H50a4 4 0 0 1 4 4V44a4 4 0 0 1-4 4H30L18 60V48H10a4 4 0 0 1-4-4V18a4 4 0 0 1 4-4Z" className="p-page" /><path d="M16 26H44M16 36H34" className="p-line" /><Line d="M54 31H74" tone="good" /><Page x={74} /></>,
@@ -58,7 +62,7 @@ export type PictureName = keyof typeof PICTURES;
 const SPAN: Record<PictureName, [number, number]> = {
   "gate-blocked": [6, 114], "gate-open": [6, 114], "gate-mixed": [6, 114], training: [6, 114], hidden: [37, 46], locked: [37, 46], empty: [37, 56], readable: [37, 56], "no-title": [37, 56],
   copies: [6, 112], "own-address": [47, 44], "same-title": [6, 108], "broken-data": [24, 72], data: [24, 72], "dead-link": [8, 104], sitemap: [8, 104], orphan: [10, 102], links: [10, 102],
-  "no-image": [26, 68], card: [26, 68], list: [32, 56], "long-list": [28, 64], brand: [18, 84], patterns: [28, 64], answers: [14, 92], firewall: [28, 64], sample: [20, 90], assistant: [4, 114], versus: [6, 114], "robots-test": [10, 100], "page-test": [14, 90], explain: [10, 96], fixes: [28, 64],
+  "no-image": [26, 68], card: [26, 68], list: [32, 56], "long-list": [28, 64], brand: [18, 84], patterns: [28, 64], answers: [14, 92], firewall: [28, 64], "wall-stop": [6, 108], log: [12, 96], real: [12, 106], question: [4, 110], sample: [20, 90], assistant: [4, 114], versus: [6, 114], "robots-test": [10, 100], "page-test": [14, 90], explain: [10, 96], fixes: [28, 64],
 };
 
 /** Decorative by default: the words beside it always carry the meaning. */
@@ -68,7 +72,7 @@ export default function Picture({ name }: { name: PictureName }) {
 }
 
 export const FIX_PICTURES: Record<string, PictureName> = {
-  "search-crawlers-blocked": "gate-blocked", "search-crawlers-partly-blocked": "gate-mixed", noindex: "hidden", "needs-javascript": "empty", "sign-in-wall": "locked",
+  "search-crawlers-blocked": "gate-blocked", "search-crawlers-partly-blocked": "gate-mixed", noindex: "hidden", "noindex-header": "hidden", "server-refuses": "wall-stop", "needs-javascript": "empty", "sign-in-wall": "locked",
   "canonical-home": "copies", "title-missing": "no-title", "title-repeated": "same-title", "structured-data-broken": "broken-data",
   "sitemap-dead-links": "dead-link", "share-image-missing": "no-image",
 };

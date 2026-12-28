@@ -1,6 +1,9 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { getCachedAudit, runAudit } from "@/lib/audit";
+import { checkAddresses } from "@/lib/address-lists";
 import { createMcpServer } from "@/lib/mcp";
+import { testServerAccess } from "@/lib/server-access";
+import { openPage, searchPages } from "@/lib/site-reading";
 import { checkRateLimit, getClientIp } from "@/lib/ratelimit";
 
 export const runtime = "nodejs";
@@ -13,7 +16,8 @@ const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods
 const withCors = (res: Response) => { for (const [k, v] of Object.entries(CORS)) res.headers.set(k, v); res.headers.set("Cache-Control", "no-store"); return res; };
 
 export async function POST(req: Request) {
-  const server = createMcpServer({ audit: runAudit, cached: getCachedAudit, admit: () => checkRateLimit(getClientIp(req), false, { bucket: "mcp", max: CHECKS_PER_MINUTE }) });
+  const server = createMcpServer({ audit: runAudit, cached: getCachedAudit, admit: () => checkRateLimit(getClientIp(req), false, { bucket: "mcp", max: CHECKS_PER_MINUTE }),
+    open: openPage, server: testServerAccess, search: searchPages, addresses: checkAddresses });
   // No sessions: every request stands alone, so any instance can answer it.
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true, maxRequestBodySize: 1_000_000 });
   try {
