@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Icon } from "@/components/Pictures";
-import { pageMetadata } from "@/lib/page-metadata";
+import { CopyButton } from "@/components/Verdict";
+import { pageMetadata, SUPPORT_EMAIL } from "@/lib/page-metadata";
 export const metadata = pageMetadata("/support", "Support", "Help with LLMScore checks and what they can and can't tell you.");
 
 export default function SupportPage() {
@@ -13,7 +14,8 @@ export default function SupportPage() {
         <details><summary><Icon name="reach" />I block that crawler on purpose</summary><p>Choose “It&apos;s on purpose” next to it. Only you see that, and only until you leave the page.</p></details>
         <details><summary><Icon name="mention" />Will AI mention me if the result is clean?</summary><p>Not necessarily. It means AI search can read your site. What it says also depends on what other sites say about you.</p></details>
       </div>
-      <p>LLMScore is a free preview, and doesn&apos;t have a support address yet.</p>
+      <div className="address"><a href={`mailto:${SUPPORT_EMAIL}`}><code>{SUPPORT_EMAIL}</code></a><CopyButton text={SUPPORT_EMAIL}>Copy the address</CopyButton></div>
+      <p>Tell us the website you checked and what you expected to see.</p>
     </main>
   );
 }

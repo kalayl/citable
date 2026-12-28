@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql as dsql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { auditCache } from "@/db/schema";
 import { AuditResult, CategoryResult, CrawlContext, PageData } from "./types";
@@ -105,6 +105,8 @@ async function setDbCachedAudit(domain: string, result: AuditResult): Promise<vo
       .insert(auditCache)
       .values(values)
       .onConflictDoUpdate({ target: auditCache.domain, set: values });
+    // The privacy page promises this. Bounded, so one check never pays for a long clean-up.
+    await db.execute(dsql`DELETE FROM audit_cache WHERE domain IN (SELECT domain FROM audit_cache WHERE expires_at < now() ORDER BY expires_at LIMIT 200)`);
   } catch (err) {
     console.error("[audit] DB cache write failed:", err);
   }

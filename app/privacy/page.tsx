@@ -1,12 +1,34 @@
-import { pageMetadata } from "@/lib/page-metadata";
+import { Icon } from "@/components/Pictures";
+import { pageMetadata, SUPPORT_EMAIL } from "@/lib/page-metadata";
 
-export const metadata = pageMetadata("/privacy", "Privacy notice (draft)", "What LLMScore stores and why.");
+export const metadata = pageMetadata("/privacy", "Privacy", "What LLMScore keeps when you check a website or sign in, for how long, and how to have it deleted.");
+
+const mail = <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>;
+
 export default function PrivacyPage() {
-  return <main className="max-w-2xl mx-auto px-4 py-12"><h1 className="text-3xl font-bold">Privacy notice: operator approval required</h1>
-    <p className="mt-4">This is a technical disclosure draft, not an approved legal policy. Legal operator identity, contact address, jurisdiction, retention schedule and subprocessors must be approved before public launch.</p>
-    <h2 className="text-xl mt-6">Data used</h2><p>Authentication uses your email and encrypted session cookie. Database projects contain prompts, domain/brand configuration, provider answer evidence and optional feedback. Prompts are sent to OpenAI only on an explicitly activated run; response storage at OpenAI is requested disabled, subject to its own account policy.</p>
-    <h2 className="text-xl mt-6">Retention and deletion</h2><p>Readiness cache expires after one hour but database cleanup is operator-managed. Shared reports expire after 30 days and can be revoked. Project deletion cascades runs and learning records. Account deletion, backups retention and data export remain operator-assisted prerequisites, not implemented account-settings features.</p>
-    <h2 className="text-xl mt-6">Optional analytics</h2><p>Analytics are off by default and may be opted in or withdrawn using the consent control. Autocapture, session replay and automatic page URLs are disabled. Private prompts, audited domains, emails and repository URLs are excluded from product event payloads.</p>
-    <h2 className="text-xl mt-6">No marketing outreach</h2><p>No automated outreach. Email alerts are not available in this preview. No private prompt panels or evidence are automatically published. Sharing requires explicit consent and discloses only readiness category scores.</p>
-    <p className="mt-6">Contact: operator identity and support address pending approval. Do not submit confidential content during preview.</p></main>;
+  return <main className="reading">
+    <h1>Privacy</h1>
+    <p className="lead">You can check a website without an account. We don&apos;t sell data, show adverts or send marketing.</p>
+    <ul className="facts">
+      <li><Icon name="search" size={28} /><div><h2>When you check a website</h2>
+        <p>We keep the website address and its result so it can be reused for an hour. Older results are deleted as new checks come in.</p>
+        <p>We count checks from your internet address (IP), to stop overuse. The count is cleared after about a minute, when the next check comes in. Two security cookies protect the sign-in system. They&apos;re set on every visit and go when you close your browser.</p>
+        <p>The same applies when an AI assistant runs the check. Robots.txt files and pages sent to be tested aren&apos;t stored.</p></div></li>
+      <li><Icon name="user" size={28} /><div><h2>If you sign in</h2>
+        <p>We get your name, email address and picture from GitHub or Google, along with the sign-in keys they issue. A cookie keeps you signed in.</p>
+        <p>We keep what you save, such as past results, schedules and question lists, until you delete it or ask us to. Shared reports stop working after 30 days, or sooner if you withdraw them.</p></div></li>
+      <li><Icon name="tick" size={28} /><div><h2>Only if you allow it</h2>
+        <p>We count visits and actions, such as starting a check, under a random number kept in your browser. The websites you check are left out, and we keep the counts for up to a year. You can turn this off at the bottom of any page.</p></div></li>
+      <li><Icon name="shield" size={28} /><div><h2>Who else handles it</h2>
+        <p>Vercel hosts the site in the United States and keeps short-term technical logs. A database company stores what&apos;s described above. GitHub or Google handles sign-in if you choose it. Resend handles email to our support address.</p>
+        <p>Questions to AI services are switched off. We&apos;ll update this page before that changes.</p></div></li>
+      <li><Icon name="mention" size={28} /><div><h2>Your choices</h2>
+        <p>Write to {mail} to get a copy of your data, correct it, or have it or your account deleted. If you&apos;re in the UK and unhappy with our answer, you can complain to the <a href="https://ico.org.uk/make-a-complaint/">Information Commissioner&apos;s Office</a>.</p></div></li>
+    </ul>
+    <h2>Why we&apos;re allowed to use it</h2>
+    <p>We use data to run the checks you ask for and protect the service (our legitimate interests), to provide your account (our agreement with you), and to count visits (your consent).</p>
+    <h2>Who runs LLMScore</h2>
+    <p>LLMScore is an independent product in free preview. For the legal name and postal address of who runs it, write to {mail}.</p>
+    <p className="updated">Last updated 28 December 2026.</p>
+  </main>;
 }

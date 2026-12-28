@@ -333,3 +333,4 @@ button.map-mark { cursor: pointer; } button.map-mark svg { inline-size: 28px; bl
 .connect-strip span { font-size: 17px; line-height: 1.5; color: var(--muted); } .connect-strip strong { color: var(--ink); }
 @media (max-width: 760px) { .connect-strip { flex-direction: column; align-items: flex-start; gap: 16px; padding: 22px 20px; } .address .button-main { inline-size: 100%; } .address code { font-size: 17px; } }
 .reading > .tiles + p { margin-block-start: 28px; }
+.facts p + p { margin-block-start: 10px; } .updated { font-size: 15px; color: var(--muted); } .address a { text-decoration: none !important; }

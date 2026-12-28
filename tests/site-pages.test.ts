@@ -6,6 +6,8 @@ import { failureCopy } from '../lib/failure-copy';
 import { auditFailureResponse, AuditFailure } from '../lib/audit-failure';
 import { pageMetadata } from '../lib/page-metadata';
 import { toReport } from '../lib/verdict';
+import { NextResponse } from 'next/server';
+import { attachSessionCookie } from '../lib/session-anon';
 
 test('no site-wide canonical can turn every page into a copy of the homepage', () => {
   assert.doesNotMatch(readFileSync('app/layout.tsx', 'utf8'), /canonical/);
@@ -30,4 +32,17 @@ test('the page response leaves out the bulky evidence', () => {
   const verdict = { version: 'v' } as never;
   const small = toReport({ domain: 'a.example', url: 'https://a.example', crawledAt: 'now', pagesCrawled: 1, verdict, categories: [], topFixes: [], overallScore: 1, trackingEvidence: {} } as never);
   assert.deepEqual(Object.keys(small).sort(), ['crawledAt', 'domain', 'pagesCrawled', 'url', 'verdict']);
+});
+test('the legal pages are finished pages, and every contact goes to one address', () => {
+  for (const file of ['privacy', 'terms', 'support', 'bot']) {
+    const text = readFileSync(`app/${file}/page.tsx`, 'utf8');
+    assert.ok(text.includes('SUPPORT_EMAIL'), file);
+    assert.doesNotMatch(text, /approval|pending|draft|doesn&apos;t have a support address/i, file);
+  }
+});
+test('a free check sets no visitor cookie', () => {
+  const key = process.env.STRIPE_SECRET_KEY; delete process.env.STRIPE_SECRET_KEY;
+  const res = NextResponse.json({}); attachSessionCookie(res, 'abcdefghijkl'); assert.equal(res.headers.get('set-cookie'), null);
+  process.env.STRIPE_SECRET_KEY = 'test-only'; attachSessionCookie(res, 'abcdefghijkl'); assert.match(res.headers.get('set-cookie')!, /abcdefghijkl/);
+  if (key) process.env.STRIPE_SECRET_KEY = key; else delete process.env.STRIPE_SECRET_KEY;
 });
