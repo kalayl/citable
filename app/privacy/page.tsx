@@ -1,5 +1,5 @@
 import { Icon } from "@/components/Pictures";
-import { pageMetadata, SUPPORT_EMAIL } from "@/lib/page-metadata";
+import { OPERATOR, pageMetadata, SUPPORT_EMAIL } from "@/lib/page-metadata";
 
 export const metadata = pageMetadata("/privacy", "Privacy", "What LLMScore keeps when you check a website or sign in, for how long, and how to have it deleted.");
 
@@ -28,7 +28,7 @@ export default function PrivacyPage() {
     <h2>Why we&apos;re allowed to use it</h2>
     <p>We use data to run the checks you ask for and protect the service (our legitimate interests), to provide your account (our agreement with you), and to count visits (your consent).</p>
     <h2>Who runs LLMScore</h2>
-    <p>LLMScore is an independent product in free preview. For the legal name and postal address of who runs it, write to {mail}.</p>
+    <p>{OPERATOR.name} runs LLMScore and is responsible for the data described here. It is registered in {OPERATOR.place}, company number {OPERATOR.number}, at {OPERATOR.address}. Write to {mail}.</p>
     <p className="updated">Last updated 28 December 2026.</p>
   </main>;
 }

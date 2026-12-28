@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { Icon } from "@/components/Pictures";
-import { pageMetadata, SUPPORT_EMAIL } from "@/lib/page-metadata";
+import { OPERATOR, pageMetadata, SUPPORT_EMAIL } from "@/lib/page-metadata";
 
 export const metadata = pageMetadata("/terms", "Terms", "The terms for using LLMScore's free preview, on the website or through an AI assistant.");
 
 export default function TermsPage() {
   return <main className="reading">
     <h1>Terms</h1>
-    <p className="lead">LLMScore is a free preview. By using it, on this website or through an AI assistant, you agree to these terms.</p>
+    <p className="lead">LLMScore is a free preview run by {OPERATOR.name}. By using it, on this website or through an AI assistant, you agree to these terms with us.</p>
     <ul className="facts">
       <li><Icon name="read" size={28} /><div><h2>What a result means</h2><p>We read up to 10 public pages and say what may stop AI search reading them. A result can be incomplete or wrong. It doesn&apos;t promise that AI will find, mention or recommend a website.</p></div></li>
       <li><Icon name="tick" size={28} /><div><h2>Check changes before you make them</h2><p>You decide what to change on your website. Test the lines we suggest first, and keep a copy of what was there.</p></div></li>

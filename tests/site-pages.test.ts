@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import sitemap from '../app/sitemap';
 import { failureCopy } from '../lib/failure-copy';
 import { auditFailureResponse, AuditFailure } from '../lib/audit-failure';
-import { pageMetadata } from '../lib/page-metadata';
+import { OPERATOR, pageMetadata } from '../lib/page-metadata';
 import { toReport } from '../lib/verdict';
 import { NextResponse } from 'next/server';
 import { attachSessionCookie } from '../lib/session-anon';
@@ -45,4 +45,9 @@ test('a free check sets no visitor cookie', () => {
   const res = NextResponse.json({}); attachSessionCookie(res, 'abcdefghijkl'); assert.equal(res.headers.get('set-cookie'), null);
   process.env.STRIPE_SECRET_KEY = 'test-only'; attachSessionCookie(res, 'abcdefghijkl'); assert.match(res.headers.get('set-cookie')!, /abcdefghijkl/);
   if (key) process.env.STRIPE_SECRET_KEY = key; else delete process.env.STRIPE_SECRET_KEY;
+});
+test('the site says which registered company runs it', () => {
+  assert.match(OPERATOR.number, /^\d{8}$/);
+  for (const file of ['app/privacy/page.tsx', 'app/terms/page.tsx', 'components/SiteFooter.tsx']) assert.ok(readFileSync(file, 'utf8').includes('OPERATOR.name'), file);
+  assert.doesNotMatch(readFileSync('app/privacy/page.tsx', 'utf8'), /For the legal name/);
 });
