@@ -122,6 +122,7 @@ test('the summary leads with real crawlers being refused, and an address from a 
   const r = summariseVisits(visits, { [addressKey('OAI-SearchBot', '20.42.10.176')]: 'listed', [addressKey('OAI-SearchBot', '9.9.9.9')]: 'unlisted', [addressKey('PerplexityBot', '3.3.3.3')]: 'listed' }, 4);
   assert.equal(r.headline, 'Your server is turning away ChatGPT search'); assert.equal(r.findings[0].status, 'blocked');
   const by = Object.fromEntries(r.visitors.map(v => [v.token, v])); assert.deepEqual([by['OAI-SearchBot'].real, by['OAI-SearchBot'].notListed, by.PerplexityBot.real, by.PerplexityBot.viaProxy, by.GPTBot.unproven], [1, 1, 0, 1, 1]);
+  assert.deepEqual(r.absent, ['Claude', 'Google', 'Bing'], 'only AI search crawlers are listed as missing');
   assert.equal(summariseVisits([], {}, 9).headline, 'No AI crawler names in this log');
 });
 test('every list address belongs to the company that runs the crawler', () => { for (const v of VISITORS) if (v.list) assert.match(new URL(v.list).hostname, /(^|\.)(openai|claude|perplexity|google|bing|apple|mistral|duckduckgo|commoncrawl)\.(com|ai|org)$/); });

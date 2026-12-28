@@ -105,7 +105,7 @@ export function summariseVisits(visits: Visit[], answers: Record<string, Address
   const wanted = visitors.filter(v => v.purpose !== "training" && proven(v));
   const refused = wanted.filter(v => v.got.refused), failed = wanted.filter(v => v.got.failed);
   const pretending = visitors.reduce((n, v) => n + v.notListed, 0);
-  const absent = VISITORS.filter(v => v.token !== "Applebot" && !groups.has(v.token)).map(v => v.name.replace(" search", ""));
+  const absent = VISITORS.filter(v => v.purpose === "search" && v.token !== "Applebot" && !groups.has(v.token)).map(v => v.name.replace(" search", ""));
   const findings: VisitReport["findings"] = [
     ...refused.map(v => ({ status: "blocked" as const, text: `${v.name} really came, and your server refused ${v.got.refused} of ${proven(v)} ${proven(v) === 1 ? "request" : "requests"}. Look for a firewall or hosting rule that blocks bots.` })),
     ...failed.map(v => ({ status: "fix" as const, text: `${v.name} got a server error on ${v.got.failed} of ${proven(v)} ${proven(v) === 1 ? "request" : "requests"}.` })),
