@@ -20,7 +20,8 @@ export default function PrivacyPage() {
         <p>If you connect your visits, your host sends us its log. We look only at visits that use an AI crawler&apos;s name and check their addresses. We keep daily counts and refused page addresses for 90 days, never visitors&apos; addresses.</p>
         <p>Anyone with your private link can open that page. Your browser remembers it on this device. Deleting the watched site removes all of it. We delete it ourselves after 60 days if there&apos;s no confirmed email and nobody opens the page.</p></div></li>
       <li><Icon name="user" size={28} /><div><h2>If you sign in</h2>
-        <p>We get your name, email address and picture from GitHub or Google, along with the sign-in keys they issue. A cookie keeps you signed in.</p>
+        <p>We get your name, email address and picture from GitHub or Google. A cookie keeps you signed in. We no longer save the sign-in keys they issue.</p>
+        <p>If you connect GitHub so we can prepare a fix, its key stays in that encrypted cookie for an hour. We use it to list your repositories, read the files we need and open the pull request you ask for.</p>
         <p>We keep what you save, such as past results, schedules and question lists, until you delete it or ask us to. Shared reports stop working after 30 days, or sooner if you withdraw them.</p></div></li>
       <li><Icon name="tick" size={28} /><div><h2>Only if you allow it</h2>
         <p>We count visits and actions, such as starting a check, under a random number kept in your browser. The websites you check are left out, and we keep the counts for up to a year. You can turn this off at the bottom of any page.</p></div></li>

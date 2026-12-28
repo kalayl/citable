@@ -13,6 +13,7 @@ LLMScore doesn't measure whether AI mentions or links to a site. It asks for the
 - [Check a site](https://llmscore.io/): Find out whether AI search can reach and read a website.
 - [Compare two websites](https://llmscore.io/compare): The same questions, side by side.
 - [Watch a site](https://llmscore.io/watch): Get an email when AI search is shut out, a page disappears or a fix comes undone.
+- [Get the fix ready](https://llmscore.io/fix): A corrected file, or a pull request on GitHub to approve.
 - [Check before you launch](https://llmscore.io/release-check): Compare a new version with the live site, and stop a release on GitHub if it would hide pages.
 - [Who answers your customers?](https://llmscore.io/questions): Up to 20 customer questions, put to a site and a rival's.
 - [Real visits](https://llmscore.io/visits): Read a server log and see which AI crawler visits were real.

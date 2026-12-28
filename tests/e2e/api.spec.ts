@@ -54,9 +54,10 @@ test.describe("API endpoints", () => {
     expect([200, 401]).toContain(res.status());
   });
 
-  test("POST /api/fix without auth is rejected", async ({ request }) => {
-    const res = await request.post("/api/fix", { data: {} });
-    expect(res.status()).toBe(503);
-    expect((await res.json()).code).toBe('pr_fix_disabled');
+  test("a pull request needs GitHub connected and our own page", async ({ request }) => {
+    const res = await request.post("/api/repair/open", { data: { site: "example.com", repo: "a/b", paths: ["x"] } });
+    expect(res.status()).toBe(403);
+    const ours = await request.post("/api/repair/open", { headers: { origin: new URL(res.url()).origin }, data: { site: "example.com", repo: "a/b", paths: ["x"] } });
+    expect(ours.status()).toBe(401); expect((await ours.json()).error).toBe("Connect GitHub first.");
   });
 });
