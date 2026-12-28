@@ -8,9 +8,9 @@ import { pageMetadata } from "@/lib/page-metadata";
 
 export const metadata = pageMetadata("/onboarding", "How it works", "What LLMScore reads, which AI crawlers it checks, what counts as a fault and what it can't tell you.");
 
-const STEPS: [PictureName, string][] = [["gate-open", "Read robots.txt to see who gets in"], ["readable", "Read up to 10 pages, without scripts"], ["fixes", "List what to fix, most serious first"]];
-const FAULTS: [PictureName, string][] = [["gate-blocked", "AI search is blocked"], ["hidden", "A page asks not to be listed"], ["empty", "Empty until scripts run"], ["locked", "Asks visitors to sign in"], ["copies", "Pages say they copy the homepage"], ["no-title", "No title"], ["same-title", "Same title twice"], ["broken-data", "Structured data can't be read"], ["dead-link", "Sitemap lists missing pages"], ["no-image", "Share image is missing"]];
-const LIMITS: [PictureName, string][] = [["answers", "Whether AI mentions you"], ["firewall", "Whether a firewall turns crawlers away"], ["sample", "Pages beyond the 10 we read"]];
+const STEPS: [PictureName, string][] = [["gate-open", "Read robots.txt to see who gets in"], ["readable", "Read up to 10 pages, without scripts"], ["wall-stop", "See if the server turns AI names away"], ["fixes", "List what to fix, most serious first"]];
+const FAULTS: [PictureName, string][] = [["gate-blocked", "AI search is blocked"], ["wall-stop", "The server refuses AI names"], ["hidden", "A page asks not to be listed"], ["empty", "Empty until scripts run"], ["locked", "Asks visitors to sign in"], ["copies", "Pages say they copy the homepage"], ["no-title", "No title"], ["same-title", "Same title twice"], ["broken-data", "Structured data can't be read"], ["dead-link", "Sitemap lists missing pages"], ["no-image", "Share image is missing"]];
+const LIMITS: [PictureName, string][] = [["answers", "Whether AI mentions you"], ["firewall", "Firewall rules that go by address"], ["sample", "Pages beyond the 10 we read"]];
 const GROUPS: { id: CrawlerPurpose; title: string }[] = [{ id: "search", title: "AI search" }, { id: "user", title: "Opens a page for someone" }, { id: "training", title: "AI training" }];
 
 export default function OnboardingPage() {
@@ -27,6 +27,8 @@ export default function OnboardingPage() {
 
       <h2 id="limits">What we can&apos;t see</h2>
       <ul className="tiles">{LIMITS.map(([picture, label]) => <li key={label}><Picture name={picture} /><span>{label}</span></li>)}</ul>
+
+      <p>Your <a href="/visits">server log</a> settles the second one.</p>
 
       <h2>The crawlers we check</h2>
       <div className="crawler-groups">{GROUPS.map(g => <section key={g.id}><h3><Icon name={g.id} />{g.title}</h3><ul>{CRAWLERS.filter(c => c.purpose === g.id).map(c => <li key={c.token}><code>{c.token}</code></li>)}</ul></section>)}</div>

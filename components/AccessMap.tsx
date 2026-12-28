@@ -1,5 +1,5 @@
 import type { CrawlerAccess, CrawlerResult } from "@/lib/crawlers";
-import type { Verdict, VerdictStatus } from "@/lib/report";
+import { refusedByServer, type ServerAccess, type Verdict, type VerdictStatus } from "@/lib/report";
 
 const NAMES: Record<string, string> = { "OAI-SearchBot": "ChatGPT", "Claude-SearchBot": "Claude", PerplexityBot: "Perplexity", Googlebot: "Google", Bingbot: "Bing" };
 export const SEARCHERS = Object.entries(NAMES).map(([token, name]) => ({ token, name }));
@@ -7,8 +7,11 @@ const SAID: Record<CrawlerAccess, string> = { allowed: "can get in", partial: "i
 const MARK: Record<CrawlerAccess, string> = { allowed: "M-4 .5L-1.2 3.4L4.2-3.2", partial: "M0-4.600V.8M0 4.400V4.5", blocked: "M-3.4-3.400L3.4 3.400M3.4-3.400L-3.4 3.4", unknown: "M-4 0H4" };
 const ROW = 44;
 
-export type MapRow = { token: string; name: string; access: CrawlerAccess };
-export const rowsFrom = (crawlers: CrawlerResult[]): MapRow[] => crawlers.filter(c => c.purpose === "search").map(c => ({ token: c.token, name: NAMES[c.token] ?? c.label, access: c.access }));
+export type MapRow = { token: string; name: string; access: CrawlerAccess; /** Said in place of the robots.txt answer, when the server decided otherwise. */ said?: string };
+export function rowsFrom(crawlers: CrawlerResult[], server?: ServerAccess): MapRow[] {
+  const refused = new Set(refusedByServer(server).map(n => n.token));
+  return crawlers.filter(c => c.purpose === "search").map(c => ({ token: c.token, name: NAMES[c.token] ?? c.label, ...(c.access === "allowed" && refused.has(c.token) ? { access: "partial" as const, said: "may be turned away by the server" } : { access: c.access }) }));
+}
 export const statusOf = (verdict: Verdict, id: "read" | "clear") => verdict.questions.find(q => q.id === id)?.status ?? "unknown";
 
 /** AI search on the left, robots.txt in the middle, the site on the right. A line only arrives if that crawler may read the site. */
@@ -16,8 +19,8 @@ export default function AccessMap({ rows, read = "good", clear = "good", checkin
   const height = rows.length * ROW, middle = height / 2;
   const reached = checking || rows.some(r => r.access !== "blocked");
   return <div className={`map${checking ? " map-checking" : ""}`}>
-    <p className="map-head" aria-hidden="true"><span>AI search</span><span>robots.txt</span><span>Pages</span></p>
-    <ul className="map-names">{rows.map(r => <li key={r.token}>{r.name}{!checking && <span className="sr-only"> {SAID[r.access]}</span>}</li>)}</ul>
+    <p className="map-head" aria-hidden="true"><span>AI search</span><span>{rows.some(r => r.said) ? "Way in" : "robots.txt"}</span><span>Pages</span></p>
+    <ul className="map-names">{rows.map(r => <li key={r.token}>{r.name}{!checking && <span className="sr-only"> {r.said ?? SAID[r.access]}</span>}</li>)}</ul>
     <div className="map-track" style={{ blockSize: height }}>
       <svg className="map-lines" viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" fill="none" aria-hidden="true">
         {rows.map((r, i) => {

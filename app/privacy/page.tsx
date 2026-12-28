@@ -13,14 +13,15 @@ export default function PrivacyPage() {
       <li><Icon name="search" size={28} /><div><h2>When you check a website</h2>
         <p>We keep the website address and its result so it can be reused for an hour. Older results are deleted as new checks come in.</p>
         <p>We count checks from your internet address (IP), to stop overuse. The count is cleared after about a minute, when the next check comes in. Two security cookies protect the sign-in system. They&apos;re set on every visit and go when you close your browser.</p>
-        <p>The same applies when an AI assistant runs the check. Robots.txt files and pages sent to be tested aren&apos;t stored.</p></div></li>
+        <p>The same applies when an AI assistant runs the check. Robots.txt files and pages sent to be tested aren&apos;t stored.</p>
+        <p>If you check a server log here, the file stays on your device. We&apos;re sent the addresses that used an AI crawler&apos;s name, check them against each company&apos;s list, and don&apos;t keep them. An assistant sends us the lines you give it, and we don&apos;t keep those either.</p></div></li>
       <li><Icon name="user" size={28} /><div><h2>If you sign in</h2>
         <p>We get your name, email address and picture from GitHub or Google, along with the sign-in keys they issue. A cookie keeps you signed in.</p>
         <p>We keep what you save, such as past results, schedules and question lists, until you delete it or ask us to. Shared reports stop working after 30 days, or sooner if you withdraw them.</p></div></li>
       <li><Icon name="tick" size={28} /><div><h2>Only if you allow it</h2>
         <p>We count visits and actions, such as starting a check, under a random number kept in your browser. The websites you check are left out, and we keep the counts for up to a year. You can turn this off at the bottom of any page.</p></div></li>
       <li><Icon name="shield" size={28} /><div><h2>Who else handles it</h2>
-        <p>Vercel hosts the site in the United States and keeps short-term technical logs. A database company stores what&apos;s described above. GitHub or Google handles sign-in if you choose it. Resend handles email to our support address.</p>
+        <p>Vercel hosts the site in the United States and keeps short-term technical logs. A database company stores what&apos;s described above. GitHub or Google handles sign-in if you choose it. Resend handles email to our support address. If you ask about the web archive, Common Crawl is sent the website&apos;s address.</p>
         <p>Questions to AI services are switched off. We&apos;ll update this page before that changes.</p></div></li>
       <li><Icon name="mention" size={28} /><div><h2>Your choices</h2>
         <p>Write to {mail} to get a copy of your data, correct it, or have it or your account deleted. If you&apos;re in the UK and unhappy with our answer, you can complain to the <a href="https://ico.org.uk/make-a-complaint/">Information Commissioner&apos;s Office</a>.</p></div></li>

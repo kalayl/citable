@@ -106,3 +106,10 @@ export function allowLines(text: string, tokens: string[], urls: string[]): stri
     return [`User-agent: ${token}`, "Allow: /", ...[...new Set(keep.map(r => r.path))].slice(0, 20).map(path => `Disallow: ${path}`)].join("\n");
   }).join("\n\n");
 }
+
+/** Only a rule written for our own crawler counts. A "*" rule is something we report on, so it can't also stop the report. */
+export function asksUsToStayOut(text: string | null, path: string): boolean {
+  if (!text) return false;
+  const ours = parseRobots(text).filter(g => g.agents.includes("llmscorebot"));
+  return ours.length > 0 && !pathAllowed(ours.flatMap(g => g.rules), path);
+}

@@ -6,13 +6,14 @@
 
 - [Check a site](https://llmscore.io/): Find out whether AI search can reach and read a website.
 - [Compare two websites](https://llmscore.io/compare): The same questions, side by side.
+- [Real visits](https://llmscore.io/visits): Read a server log and see which AI crawler visits were real.
 - [How it works](https://llmscore.io/onboarding): What is read, which crawlers are checked, what counts as a fault and what can't be told.
 - [LLMScoreBot](https://llmscore.io/bot): What our crawler reads and how to block it.
 
 ## Use it from an assistant
 
 - [Connect](https://llmscore.io/connect): How to connect Claude, ChatGPT, Cursor and other assistants.
-- MCP server: https://llmscore.io/mcp (Streamable HTTP, no sign-in). Tools: check_website, compare_websites, test_robots_txt, test_page, check_details.
+- MCP server: https://llmscore.io/mcp (Streamable HTTP, no sign-in). Tools: check_website, compare_websites, test_robots_txt, test_page, read_page, find_answer, check_visits, check_archive, check_details.
 
 ## Checks
 

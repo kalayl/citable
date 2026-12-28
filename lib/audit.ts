@@ -2,9 +2,10 @@ import { eq, sql as dsql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { auditCache } from "@/db/schema";
 import { AuditResult, CategoryResult, CrawlContext, PageData } from "./types";
-import { fetchText, fetchTextObservation, matchAll, withFetchSignal, type TextObservation } from "./http";
+import { fetchText, fetchTextObservation, matchAll, pinnedFetch, withFetchSignal, type TextObservation } from "./http";
 import { AuditFailure, type FetchFailure } from './audit-failure';
 import { safeUrl } from "./safety";
+import { tameHtml } from "./html-guard";
 import { auditLlmsTxt } from "./auditors/llms-txt";
 import { auditLlmsFull } from "./auditors/llms-full";
 import { auditJsonLd } from "./auditors/json-ld";
@@ -23,9 +24,11 @@ import { priorityFixes } from './auditors/util';
 import { withAuditInputs, withInputConsumer, recordInput, type InputReceipt } from './audit-inputs';
 import { buildMeasurement, issueOutcome, LEGACY_NOTICE, LEGACY_WEIGHTS } from "./audit-measurement";
 import { atomicChecks } from './audit-checks';
-import { buildVerdict } from './verdict';
+import { buildVerdict, robotsTextOf } from './verdict';
+import { asksUsToStayOut } from './crawlers';
+import { testServerAccess } from './server-access';
 
-export const AUDIT_METHOD_VERSION = "heuristic-readiness-v10-follows-www";
+export const AUDIT_METHOD_VERSION = "heuristic-readiness-v11-server-access";
 export function isCurrentAudit(result: AuditResult): boolean {
   return result.methodology?.version === AUDIT_METHOD_VERSION;
 }
@@ -47,6 +50,12 @@ const WEIGHTS: Record<string, number> = {
 const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
 const AUDIT_TIMEOUT_MS = 30_000;
 const MAX_PAGES = 10;
+const SERVER_TEST_MS = 8_000;
+/** The answer, or null when it takes too long. Extra evidence should never cost the visitor the whole check. */
+function within<T>(ms: number, work: Promise<T>): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout>;
+  return Promise.race([work, new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), ms); })]).finally(() => clearTimeout(timer));
+}
 
 type CacheEntry = { result: AuditResult; at: number };
 const globalCache = globalThis as unknown as { __auditCache?: Map<string, CacheEntry> };
@@ -122,7 +131,7 @@ export function normalizeUrl(input: string): { baseUrl: string; domain: string }
 }
 
 type ContextReader=(url:string,timeoutMs?:number)=>Promise<TextObservation>;
-async function fetchSitemapUrls(baseUrl: string, read:ContextReader): Promise<string[]> {
+export async function fetchSitemapUrls(baseUrl: string, read:ContextReader=fetchTextObservation): Promise<string[]> {
   const candidates = [`${baseUrl}/sitemap.xml`, `${baseUrl}/sitemap_index.xml`];
   for (const c of candidates) {
     const res = await read(c, 8000);
@@ -147,7 +156,7 @@ async function fetchPage(url: string, read:ContextReader): Promise<{page:PageDat
   const res = await read(url, 5000);
   if (!res) return {page:null,failure:{kind:'unknown',upstreamStatus:null,stage:null}};
   if ('failure' in res)return {page:null,failure:res.failure};
-  const page={ url: res.finalUrl, status: res.status, html: res.text };
+  const page:PageData={ url: res.finalUrl, status: res.status, html: tameHtml(res.text), ...(res.robotsTags?{robotsTags:res.robotsTags}:{}) };
   if(res.status<100||res.status>599)return {page,failure:{kind:'unknown',upstreamStatus:null,stage:null}};
   return {page,...(res.status!==200?{failure:{kind:'upstream_http' as const,upstreamStatus:res.status,stage:null}}:!res.text.length?{failure:{kind:'empty_body' as const,upstreamStatus:200,stage:null}}:{})};
 }
@@ -228,6 +237,13 @@ export async function runAudit(
   const receipts:InputReceipt[]=[];
   const work = withAuditInputs(receipts,options.ownedHosts,()=>withFetchSignal(controller.signal, async (): Promise<AuditResult> => {
     const scopedRead:ContextReader=read===fetchTextObservation?read:(url,timeout)=>recordInput(url,'GET',()=>read(url,timeout));
+    // Tracked and frozen checks repeat a fixed set of requests, so nothing is added to them.
+    const open = read===fetchTextObservation && !options.panelUrls && !options.ownedHosts;
+    if (open) {
+      // Read outside the evidence log: this only decides whether we may look at all.
+      const rules = await pinnedFetch(`${norm.baseUrl}/robots.txt`).catch(() => null);
+      if (asksUsToStayOut(robotsTextOf(rules), '/')) throw new AuditFailure({kind:'asked_to_stay_out',upstreamStatus:null,stage:null});
+    }
     const ctx = await buildContext(norm.baseUrl, norm.domain,options.panelUrls,scopedRead,!!options.ownedHosts);
     if (!ctx.homepage) throw new AuditFailure(ctx.homepageFailure??{kind:'unknown',upstreamStatus:null,stage:null});
 
@@ -247,6 +263,9 @@ export async function runAudit(
       withInputConsumer('content-gaps',()=>auditContentGaps(ctx)),
     ]);
 
+    // After the other checks, so the site never answers both at once and a limit on visitors isn't mistaken for a block.
+    const server = open ? await within(SERVER_TEST_MS, testServerAccess(ctx.homepage.url, robotsTextOf(robots))) : null;
+
     const overallScore = Math.round(
       categories.reduce((sum, c) => sum + c.score * (WEIGHTS[c.key] ?? 0), 0)
     );
@@ -261,7 +280,7 @@ export async function runAudit(
     const topFixes = priorityFixes(categories);
 
     const result: AuditResult = {
-      verdict: buildVerdict({ ctx, categories, robots }),
+      verdict: buildVerdict({ ctx, categories, robots, server }),
       measurement,
       legacyScore: {experimental:true,certification:false,riskIndicator:false,calculation:LEGACY_NOTICE,weights:LEGACY_WEIGHTS,limitations:['Fixed-weight legacy heuristics retain unknown-input and optional-convention behavior; not a measurement of adequacy.','Brand and entity metadata attainable ceiling is 75/100; external identity and unused allowance are not evaluated.']},
       trackingEvidence:{version:'native-inputs-v1',receipts,checks,limitations:['Only bounded confirmed rules have atomic identities; unrepresented rules remain not measured.','All actual auxiliary calls retained by consumer; discovery scopes may differ.','No aggregate comparability or accuracy claim.']},

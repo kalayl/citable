@@ -9,6 +9,7 @@ import SiteFooter from "./SiteFooter";
 const destinations = [
   { href: "/", label: "Check a site" },
   { href: "/compare", label: "Compare" },
+  { href: "/visits", label: "Real visits" },
   { href: "/onboarding", label: "How it works" },
   { href: "/connect", label: "Use with AI" },
 ];

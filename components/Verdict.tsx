@@ -61,6 +61,7 @@ const PURPOSES: { id: CrawlerPurpose; icon: IconName; title: string; note: strin
   { id: "user", icon: "user", title: "Opening a page for someone", note: "Some of these may ignore robots.txt." },
   { id: "training", icon: "training", title: "AI training", note: "Blocking these doesn't remove you from AI search." },
 ];
+const SERVER = { served: "was answered", refused: "was refused", challenged: "was asked to prove it's a person", unclear: "got no clear answer" };
 const ACCESS = { allowed: ["good", "Allowed"], partial: ["fix", "Some pages"], blocked: ["blocked", "Blocked"], unknown: ["unknown", "Couldn't check"] } as const;
 
 export default function VerdictReport({ report }: { report: Report }) {
@@ -70,7 +71,7 @@ export default function VerdictReport({ report }: { report: Report }) {
   return <article className="verdict">
     <p className="verdict-site">{report.domain}, checked {new Date(report.crawledAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}. {report.pagesCrawled} {report.pagesCrawled === 1 ? "page" : "pages"} read.</p>
     <h1>{verdict.headline}</h1>
-    <AccessMap rows={rowsFrom(verdict.crawlers)} read={statusOf(verdict, "read")} clear={statusOf(verdict, "clear")} />
+    <AccessMap rows={rowsFrom(verdict.crawlers, verdict.server)} read={statusOf(verdict, "read")} clear={statusOf(verdict, "clear")} />
     <section aria-label="What we checked"><Questions verdict={verdict} /></section>
 
     {verdict.fixes.length > 0 && <section aria-labelledby="fixes-title" className="fixes">
@@ -90,7 +91,9 @@ export default function VerdictReport({ report }: { report: Report }) {
       <details><summary><Icon name="search" />How we checked</summary>
         <dl className="answers">{verdict.questions.map(q => <div key={q.id}><dt>{q.question}</dt><dd>{q.answer}</dd></div>)}</dl>
         <p>We read robots.txt, the sitemap and up to 10 pages, without running scripts. That is close to how many AI crawlers read a site, but it isn&apos;t the whole site.</p>
-        <p>We read the rules crawlers are asked to follow. A firewall can still turn them away, and we can&apos;t see that from outside.</p>
+        {verdict.server ? <><p>We also asked for the homepage using these names, while saying it was us:</p>
+          <ul className="plain-list">{verdict.server.names.map(n => <li key={n.token}><code>{n.token}</code> {SERVER[n.answer]}</li>)}</ul></> : <p>We didn&apos;t test how the server treats crawlers&apos; names this time.</p>}
+        <p>A firewall can still treat the real crawlers differently, because it can see their address. <a href="/visits">Your server log shows for certain</a>.</p>
         <h3>Pages read</h3><ul className="plain-list">{verdict.pagesRead.map(p => <li key={p}><a href={p} rel="nofollow noreferrer" target="_blank">{p}</a></li>)}</ul>
         {verdict.pagesFailed.length > 0 && <><h3>Pages we couldn&apos;t read</h3><ul className="plain-list">{verdict.pagesFailed.map(p => <li key={p.url}>{p.url}: {p.reason}.</li>)}</ul></>}
         <p><a href="/onboarding">How it works</a>. Developers can get the <a href={`/api/audit/${encodeURIComponent(report.domain)}`} rel="nofollow">full evidence as JSON</a> for an hour after a check.</p>

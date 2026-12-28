@@ -69,4 +69,6 @@ export interface PageData {
   url: string;
   status: number;
   html: string;
+  /** X-Robots-Tag headers, one entry per header. */
+  robotsTags?: string[];
 }
