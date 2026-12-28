@@ -24,7 +24,7 @@ import { withAuditInputs, withInputConsumer, recordInput, type InputReceipt } fr
 import { buildMeasurement, issueOutcome, LEGACY_NOTICE, LEGACY_WEIGHTS } from "./audit-measurement";
 import { atomicChecks } from './audit-checks';
 
-export const AUDIT_METHOD_VERSION = "heuristic-readiness-v8-bounded-public-measurement-optional-jsonld";
+export const AUDIT_METHOD_VERSION = "heuristic-readiness-v9-blockquote-entries-fetch-receipts";
 export function isCurrentAudit(result: AuditResult): boolean {
   return result.methodology?.version === AUDIT_METHOD_VERSION;
 }
@@ -175,7 +175,13 @@ export async function buildContext(baseUrl: string, domain: string, frozen?:stri
 
   const selected=frozen?validateFrozenPanel(baseUrl,frozen):[baseUrl+'/',...picked];
   const requested=selected.slice(1);
-  const fetched = (await Promise.all(requested.map((u) => fetchPage(u,read)))).map(p=>p.page);
+  // Bound simultaneous page reads. Keep the same selected panel and never replace
+  // failed pages with easier successes or retry through an unpinned transport.
+  const results: Awaited<ReturnType<typeof fetchPage>>[] = [];
+  for (let start = 0; start < requested.length; start += 3) {
+    results.push(...await Promise.all(requested.slice(start,start+3).map(u=>fetchPage(u,read))));
+  }
+  const fetched = results.map(p=>p.page);
   const samplePages = fetched.filter(
     (p): p is PageData => !!p && p.status === 200 && p.html.length > 0
   );
@@ -187,7 +193,7 @@ export async function buildContext(baseUrl: string, domain: string, frozen?:stri
     ...(home.failure?{homepageFailure:home.failure}:{}),
     samplePages,
     sitemapUrls,
-    panel:{version:PANEL_VERSION,selection:frozen?'frozen-rerun':sitemapUrls.length?'sitemap-spread':'homepage-links',selected,excluded:frozen?[]:[...new Set(sitemapUrls.length?sitemapUrls:candidates)].filter(u=>!selected.includes(u)).map(url=>({url,reason:(()=>{try{return safeUrl(url).origin!==baseUrl?'off_origin':!uniq.includes(url)?'non_page_or_homepage':'sample_limit';}catch{return 'unsafe_url';}})()})),receipts:[homepage,...fetched].map((p,i):PageReceipt=>({requestedUrl:selected[i],finalUrl:p?.url||null,status:p?.status??null,outcome:p&&p.status===200&&p.html.length?'ok':'failed',evaluatedTextSha256:p&&p.status===200&&p.html.length?digest(p.html):null})),startedAt,finishedAt:new Date().toISOString(),panelSha256:panelIdentity(selected),limitations:["Excluded list contains discovered candidates only, not all site pages.","Sitemap indexes read at most three child files; discovery may be incomplete.","HTML hashes describe decoded evaluated text, not raw response bytes. Failed fetch reasons are transport/HTTP/unsafe unknown.","Auxiliary files and sitemap status-check URL scopes are live, not frozen. Aggregate comparability is unverified."]},
+    panel:{version:PANEL_VERSION,selection:frozen?'frozen-rerun':sitemapUrls.length?'sitemap-spread':'homepage-links',selected,excluded:frozen?[]:[...new Set(sitemapUrls.length?sitemapUrls:candidates)].filter(u=>!selected.includes(u)).map(url=>({url,reason:(()=>{try{return safeUrl(url).origin!==baseUrl?'off_origin':!uniq.includes(url)?'non_page_or_homepage':'sample_limit';}catch{return 'unsafe_url';}})()})),receipts:[home,...results].map(({page:p,failure},i):PageReceipt=>({requestedUrl:selected[i],finalUrl:p?.url||null,status:p?.status??failure?.upstreamStatus??null,outcome:p&&p.status===200&&p.html.length?'ok':'failed',evaluatedTextSha256:p&&p.status===200&&p.html.length?digest(p.html):null,...(failure?{failure}:{})})),startedAt,finishedAt:new Date().toISOString(),panelSha256:panelIdentity(selected),limitations:["Excluded list contains discovered candidates only, not all site pages.","Sitemap indexes read at most three child files; discovery may be incomplete.","HTML hashes describe decoded evaluated text, not raw response bytes. Failed reads retain safe failure kind/stage when available; historical missing reasons remain unknown.","Auxiliary files and sitemap status-check URL scopes are live, not frozen. Aggregate comparability is unverified."]},
   };
 }
 

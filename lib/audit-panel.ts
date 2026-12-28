@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto';
 import {safeUrl} from './safety';
 import type {AuditResult} from './types';
 export const PANEL_VERSION='sampled-pages-v1';
-export type PageReceipt={requestedUrl:string;finalUrl:string|null;status:number|null;outcome:'ok'|'failed';evaluatedTextSha256:string|null};
+export type PageReceipt={requestedUrl:string;finalUrl:string|null;status:number|null;outcome:'ok'|'failed';evaluatedTextSha256:string|null;failure?:import('./audit-failure').FetchFailure};
 export type AuditPanel={version:string;selection:'sitemap-spread'|'homepage-links'|'frozen-rerun';selected:string[];excluded:{url:string;reason:string}[];receipts:PageReceipt[];startedAt:string;finishedAt:string;panelSha256:string;limitations:string[]};
 export const digest=(text:string)=>createHash('sha256').update(text).digest('hex');
 export function panelIdentity(selected:string[]){return digest(JSON.stringify({version:PANEL_VERSION,selected}));}

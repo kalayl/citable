@@ -67,22 +67,40 @@ export function leadingHtmlDocument(text: string): boolean {
  */
 export function markdownLinkEntries(text: string, baseUrl: string): string[] {
   const entries: string[] = [];
-  // This is deliberately a fail-closed subset, not Markdown conformance. Containers,
-  // comments and indented code can span lines and change the meaning of later links.
-  // If any such syntax is present, suppress ALL actionable entry status data rather
-  // than guessing its extent with another increasingly permissive line regex.
+  // This is deliberately a fail-closed subset, not Markdown conformance. Comments,
+  // indented code and list-contained fences still suppress actionable entries.
+  // Blockquote paragraphs are tracked conservatively: unmarked lazy continuation
+  // lines stay quoted until a blank or a supported interrupting top-level block.
   const bounded = text.slice(0, 262144);
   if (text.length > 262144 || bounded.includes('<!--') || bounded.split(/\r?\n/).some(line =>
-    /^(?: {4}|\t| {0,3}>)/.test(line) || /^ {0,3}(?:[-+*]|\d{1,9}[.)])\s+.*(?:`{3}|~{3})/.test(line))) return [];
+    /^(?: {4}|\t)/.test(line) || /^ {0,3}(?:[-+*]|\d{1,9}[.)])\s+.*(?:`{3}|~{3})/.test(line))) return [];
   let fence: { marker: string; length: number } | undefined;
+  let quotedParagraph = false;
   for (const line of text.slice(0, 262144).split(/\r?\n/).slice(0, 4096)) {
     if (fence) {
       const close = line.match(/^ {0,3}(`{3,}|~{3,})\s*$/);
       if (close && close[1][0] === fence.marker && close[1].length >= fence.length) fence = undefined;
       continue;
     }
+    if (!line.trim()) { quotedParagraph = false; continue; }
+    if (/^ {0,3}>/.test(line)) { quotedParagraph = true; continue; }
+    // An independent top-level fence interrupts a quoted paragraph. Admit it
+    // before lazy-continuation suppression, so its literals and closing marker
+    // cannot become actionable entries or a second, spurious opening fence.
     const open = line.match(/^ {0,3}(`{3,}|~{3,})/);
-    if (open) { fence = { marker: open[1][0], length: open[1].length }; continue; }
+    if (open) {
+      quotedParagraph = false;
+      fence = { marker: open[1][0], length: open[1].length };
+      continue;
+    }
+    if (quotedParagraph) {
+      // ATX headings and nonempty bullet/ordered list items interrupt a paragraph.
+      // A standalone link does not, even if it resembles this index-entry subset.
+      const interrupts = /^ {0,3}#{1,6}(?:\s|$)/.test(line) ||
+        /^ {0,3}[-+*]\s+\S/.test(line) || /^ {0,3}1[.)]\s+\S/.test(line);
+      if (!interrupts) continue;
+      quotedParagraph = false;
+    }
     if (line.length > 4096 || /^(?: {4}|\t)/.test(line)) continue;
     const entry = line.replace(/^ {0,3}(?:(?:[-+*]|\d{1,9}[.)])\s+)?/, '');
     const label = entry.match(/^\[[^\]\r\n]{1,512}\]\(/);

@@ -1,7 +1,7 @@
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 import { isIP } from "node:net";
-import { sql } from "@vercel/postgres";
+import { appSql as sql, appDatabaseUrl } from "../db/transport";
 let limiter: Ratelimit | null = null;
 const local = new Map<string, { count: number; reset: number }>();
 export interface RateLimitResult { success: boolean; limit?: number; remaining?: number; reset?: number; reason?: "quota" | "unavailable" }
@@ -43,7 +43,7 @@ export async function checkRateLimit(ip: string, _subscribed: boolean): Promise<
   if (process.env.NODE_ENV === "production" && ip === "unknown") return { success: false, reason: "unavailable" };
   const now = Date.now();
   const upstashConfigured = process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN && !/placeholder/i.test(process.env.UPSTASH_REDIS_REST_URL + process.env.UPSTASH_REDIS_REST_TOKEN);
-  const pgConfigured = Boolean(process.env.POSTGRES_URL || process.env.DATABASE_URL);
+  const pgConfigured = Boolean(appDatabaseUrl());
   if (upstashConfigured) {
     try {
       limiter ||= new Ratelimit({ redis: Redis.fromEnv(), limiter: Ratelimit.slidingWindow(MAX_PER_WINDOW, "1 m"), prefix: "llmscore:rl:preview" });

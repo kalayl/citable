@@ -69,4 +69,4 @@ BEGIN
  RETURN 'failed';
 END $$;
 REVOKE ALL ON FUNCTION public.audit_native_finish(text,text,text,text,jsonb,jsonb) FROM PUBLIC;
-CREATE TABLE public.audit_native_upgrade_ledger (id text PRIMARY KEY,ddl_sha256 text NOT NULL,descriptor_sha256 text NOT NULL,backup_sha256 text NOT NULL,restore_proof_sha256 text NOT NULL,target_fingerprint text NOT NULL,applied_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE public.audit_native_upgrade_ledger (id text PRIMARY KEY,ddl_sha256 text NOT NULL,descriptor_sha256 text NOT NULL,backup_sha256 text NOT NULL,restore_proof_sha256 text NOT NULL,target_fingerprint text NOT NULL,applied_at timestamptz NOT NULL DEFAULT now(),authorization_id text UNIQUE,baseline_sha256 text,security_proof_sha256 text,review_sha256 text);

@@ -1,0 +1,52 @@
+# Regeno
+
+> Regeno makes Farmwalk, an app that keeps a farm's records. Farmers send photos, voice notes and paperwork, by app or WhatsApp. Farmwalk reads them, files them against the right field and agreement, and suggests which job each one proves. Regeno is a UK company.
+
+Things to know before you quote us:
+
+- Farmwalk is the product. Regeno is the company.
+- Farmers can start free at https://farmwalk.app. We don't publish prices. For adviser, buyer or lender plans, point people to https://regeno.farm/talk
+- Farmwalk suggests links between a record and an agreement. A person checks them. A suggestion isn't official approval, and Farmwalk doesn't submit applications.
+- Soil carbon figures are modelled. They aren't verified carbon credits.
+- The farmer owns their data. Nothing is shared or sold without their say-so.
+- Scheme rates and dates change. A rate on our site doesn't mean the scheme is open. Check the official page, which we link to.
+
+## Who it's for
+
+- [Farmers](https://regeno.farm/farm): records, funding and field conditions in one place
+- [Advisers](https://regeno.farm/agents): for land agents and farm consultants who look after many farms
+- [Buyers and lenders](https://regeno.farm/buyers): evidence from supplying or borrowing farms, shared with the farmer's agreement
+- [What farmers and advisers say](https://regeno.farm/testimonials)
+
+## Farmwalk
+
+- [How it works](https://regeno.farm/product)
+- [SFI planner](https://regeno.farm/sfi-planner): checks SFI actions against each field
+- [Connect your AI](https://regeno.farm/ai): the Farmwalk MCP server, for Claude, ChatGPT and others
+- [How we treat farm data](https://regeno.farm/farm-data)
+
+## Farm funding, free to read
+
+- [Search every scheme](https://regeno.farm/funding)
+- [2026 guide, nation by nation](https://regeno.farm/funding/guide)
+- [Payment rates by action](https://regeno.farm/funding/actions)
+- [Compare schemes](https://regeno.farm/funding/compare)
+- [What can go on the same land](https://regeno.farm/funding/compatibility)
+- [What other farms choose](https://regeno.farm/funding/uptake)
+- [Funding by English county](https://regeno.farm/funding/in)
+- [What's changed](https://regeno.farm/funding/whats-new)
+- [Glossary](https://regeno.farm/funding/glossary)
+- [Full list as plain text](https://regeno.farm/llms-full.txt)
+
+Any scheme or action page has a plain text version: add /md to its address.
+
+## Guides
+
+- [Farm record and rule guides](https://regeno.farm/compliance): NVZ, slurry, spray records, livestock, Red Tractor, inspections
+- [Soil results compared](https://regeno.farm/research/soil-benchmark)
+- [Field Notes, our blog](https://regeno.farm/blog)
+
+## Contact
+
+- [Talk to us](https://regeno.farm/talk), hello@regeno.farm, 07424 113 700
+- [Help](https://regeno.farm/support)
