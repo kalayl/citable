@@ -21,6 +21,7 @@ import { safeUrl } from "./safety";
 import { StayOut, type Robots } from "./site-reading";
 import type { AuditResult, CrawlContext, PageData } from "./types";
 import { buildVerdict, robotsTextOf, toReport } from "./verdict";
+import { WatchProblem, type Frequency, type WatchView } from "./watch";
 import { addressKey, readLine, summariseVisits, type AddressAnswer, type Visit } from "./visits";
 
 export const MCP_URL = `${SITE_URL}/mcp`;
@@ -31,6 +32,8 @@ export interface McpBackend {
   open(url: string): Promise<{ page: PinnedResponse; robots: Robots }>;
   server(url: string, robots: string | null): Promise<ServerAccess | null>;
   search(baseUrl: string, question: string): Promise<{ pages: PageData[]; known: number }>;
+  watch(site: string, frequency: Frequency, email?: string): Promise<{ link: string; domain: string; email: string | null }>;
+  watched(link: string): Promise<WatchView | null>;
   addresses(items: { token: string; address: string }[]): Promise<Record<string, AddressAnswer>>;
 }
 
@@ -81,12 +84,13 @@ Start with check_website. Work through the fixes in order. If a fix says to ask 
 - read_page: what a crawler that runs no scripts receives from one page. Your own browsing tool may show a cached, shortened or rendered copy.
 - find_answer: whether a site answers a question in text a crawler can read, and which passage does.
 - check_visits: which AI crawler visits in a server log were real, and what the server gave them. This is the only proof of what happens to the real crawlers.
+- watch_site: keep checking a site and email the owner when something breaks. Ask before using it, because it sets up a repeating check. watch_status reads the result.
 Before publishing a change, test it with test_robots_txt or test_page. After publishing, call check_website with fresh set to true.
 Blocking AI training crawlers is a separate choice and never a fault. Optional items are not faults.
 LLMScore reads the site, not AI answers, so never present a clean result as proof that AI mentions or recommends the site. There is no score.`;
 
 export function createMcpServer(backend: McpBackend): McpServer {
-  const server = new McpServer({ name: "llmscore", title: "LLMScore", version: "1.1.0", websiteUrl: SITE_URL }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: "llmscore", title: "LLMScore", version: "1.2.0", websiteUrl: SITE_URL }, { instructions: INSTRUCTIONS });
   const address = z.string().min(1).max(2048);
   const looks = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true };
   const local = { ...looks, openWorldHint: false };
@@ -117,6 +121,7 @@ export function createMcpServer(backend: McpBackend): McpServer {
       throw said ? new ToolProblem(`${said.title}. ${said.next}`) : error;
     }
   }
+  const telling = <T,>(work: () => Promise<T>): Promise<T> => work().catch(error => { throw error instanceof WatchProblem ? new ToolProblem(error.message) : error; });
   const safely = <A,>(work: (args: A) => Promise<Reply>) => async (args: A): Promise<Reply> => {
     try { return await work(args); } catch (error) {
       if (!(error instanceof ToolProblem)) console.error("[mcp] tool failed:", error);
@@ -224,6 +229,29 @@ export function createMcpServer(backend: McpBackend): McpServer {
           ...report.visitors.map(v => `| ${v.token} (${v.label}) | ${v.requests} | ${v.real + v.viaProxy}${v.viaProxy ? ` (${v.viaProxy} reported by a proxy)` : ""} | ${v.notListed} | ${v.unproven} | ${v.got.page} | ${v.got.refused} | ${v.got.failed} | ${v.lastReal ?? "none"} |`), "",
           ...report.visitors.filter(v => v.refusedPages.length).map(v => `${v.token} was refused at: ${v.refusedPages.map(p => p.replace(/[^\x21-\x7e]/g, "")).join(", ")}`)] : [`Read ${count(lines.length, "line")}. A log line needs the visitor's name (user agent) to be checked.`]),
         "", "Real means the address is on the company's published list. Not listed usually means something else borrowed the name."].join("\n").trim(), { ...report });
+    }));
+
+  server.registerTool("watch_site", { title: "Watch a site for changes", annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    description: "Keep checking a public website every day or week, and record when AI search is shut out, a page disappears or a fix comes undone. Returns a private link that shows the history. With an email address, sends it a message to confirm, then emails it when something breaks. Only use this when the person asks for it, and only with an email address they gave you. Give them the private link: anyone who has it can see and change the watch.",
+    inputSchema: { url: address.describe("The website's address, such as example.com"), frequency: z.enum(["daily", "weekly"]).optional().describe("How often to check. Daily if left out."), email: z.string().max(254).optional().describe("Where to send alerts. The person must confirm by email first.") } },
+    safely(async ({ url, frequency = "daily", email }: { url: string; frequency?: Frequency; email?: string }) => {
+      await admit();
+      const made = await telling(() => backend.watch(url, frequency, email));
+      const mail = made.email === "sent" ? `We've emailed ${email}. Alerts start once they confirm.` : made.email === "off" ? "We can't send emails just now, so changes will show on the private page only." : made.email ? `The email wasn't set up: ${made.email}` : "No email alerts. They can be turned on from the private page.";
+      return reply([`# Watching ${made.domain}, ${frequency}`, "", `Private page: ${made.link}`, mail, "", "The first check is running now. Call watch_status with the link in a minute to see it. Anyone with the link can see and change this watch."].join("\n"), { domain: made.domain, frequency, link: made.link, email: made.email });
+    }));
+
+  server.registerTool("watch_status", { title: "See what changed on a watched site", annotations: looks,
+    description: "Read a site watched with LLMScore: the latest result, what broke or got better since, and when the next check is. Needs the private link from watch_site or from the person.",
+    inputSchema: { link: z.string().min(1).max(500).describe("The private link, such as https://llmscore.io/watch#...") } },
+    safely(async ({ link }: { link: string }) => {
+      await admit();
+      const view = await telling(() => backend.watched(link));
+      if (!view) throw new ToolProblem("That private link doesn't open a watched site. Check it was copied in full.");
+      return reply([`# ${view.domain}: ${view.problem ?? view.headline ?? "the first check is still running"}`, "", view.lastRun ? `Checked ${view.lastRun}, ${view.frequency}. Next check ${view.nextRun}.` : "No result yet. Try again in a minute.", "", "## What changed", "",
+        ...(view.events.length ? view.events.flatMap(e => e.changes.map(c => `- ${e.at.slice(0, 10)}, ${c.kind}: ${c.text}${c.pages.length ? ` (${c.pages.join(", ")})` : ""}`)) : ["Nothing since watching started."]), "",
+        `Alerts by email: ${view.emailConfirmed ? "on" : view.email ? "waiting for the person to confirm" : "off"}.`].join("\n"),
+        { domain: view.domain, status: view.status, headline: view.headline, frequency: view.frequency, lastRun: view.lastRun, nextRun: view.nextRun, problem: view.problem, thingsToFix: view.fixes, events: view.events, emailAlerts: view.emailConfirmed });
     }));
 
   server.registerTool("check_details", { title: "Explain one check", annotations: looks,

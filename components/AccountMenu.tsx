@@ -80,7 +80,7 @@ export default function AccountMenu() {
               </p>
             )}
           </div>
-          {[["/monitoring", "Monitoring"], ["/visibility", "API panels"], ["/schedules", "History"], ["/sharing", "Sharing"]].map(([href, label]) => <a key={href} href={href} className="block rounded px-3 py-2 text-gray-700 hover:bg-gray-50" onClick={() => setOpen(false)}>{label}</a>)}
+          {[["/watch", "Watched sites"], ["/sharing", "Shared reports"]].map(([href, label]) => <a key={href} href={href} className="block rounded px-3 py-2 text-gray-700 hover:bg-gray-50" onClick={() => setOpen(false)}>{label}</a>)}
           <button
             type="button"
             onClick={() => signOut({ callbackUrl: "/" })}

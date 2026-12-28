@@ -76,7 +76,7 @@ test("a site that can't be found gets a useful message", async ({ page }) => {
 test("menu has five links, and every page has one heading and its own title and address", async ({ page, request }) => {
   await page.route("**/api/auth/session", route => route.fulfill({ json: {} }));
   await page.goto("/");
-  await expect(page.locator(".desktop-nav a")).toHaveText(["Check a site", "Compare", "Real visits", "How it works", "Use with AI"]);
+  await expect(page.locator(".desktop-nav a")).toHaveText(["Check a site", "Watch a site", "More tools", "How it works", "Use with AI"]);
   const titles = new Set<string>();
   const urls = [...(await (await request.get("/sitemap.xml")).text()).matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]);
   expect(urls.length).toBeGreaterThan(15);
