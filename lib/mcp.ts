@@ -37,7 +37,7 @@ const reply = (text: string, structuredContent?: Record<string, unknown>): Reply
 const fixText = (fix: VerdictFix, i: number) => [`${i + 1}. ${fix.title}`, `   ${fix.detail}`,
   ...(fix.askIfDeliberate ? ["   This may be deliberate. Ask the site's owner before changing it."] : []),
   ...(fix.pages.length ? ["   Pages:", ...fix.pages.slice(0, 20).map(p => `   - ${p}`)] : []),
-  ...(fix.change ? ["   Lines to use:", "", ...fix.change.split("\n").map(l => `       ${l}`)] : [])].join("\n");
+  ...(fix.change ? ["   Lines to use:", "", ...fix.change.split("\n").map(l => l && `       ${l}`)] : [])].join("\n");
 const fixData = (fix: VerdictFix) => ({ id: fix.id, title: fix.title, detail: fix.detail, pages: fix.pages.slice(0, 20), change: fix.change ?? null, askOwnerFirst: !!fix.askIfDeliberate });
 const crawlerText = (crawlers: CrawlerResult[]) => (["search", "user", "training"] as const).map(purpose =>
   `${PURPOSE[purpose]}: ${crawlers.filter(c => c.purpose === purpose).map(c => `${c.token} ${ACCESS[c.access]}`).join(", ")}.`).join("\n");
@@ -46,7 +46,7 @@ const crawlerData = (crawlers: CrawlerResult[]) => crawlers.map(c => ({ name: c.
 export function reportText(report: Report): string {
   const v = report.verdict;
   return [`# ${report.domain}: ${v.headline}`, "", ...v.questions.map(q => `- ${q.question} ${q.label}. ${q.answer}`), "",
-    ...(v.fixes.length ? [`## ${count(v.fixes.length, "thing")} to fix, most serious first`, "", ...v.fixes.map(fixText), ""] : []),
+    ...(v.fixes.length ? [`## ${count(v.fixes.length, "thing")} to fix${v.fixes.length > 1 ? ", most serious first" : ""}`, "", ...v.fixes.map(fixText), ""] : []),
     ...(v.tips.length ? ["## Optional", "", ...v.tips.map(t => `- ${t.text}`), ""] : []),
     "## Crawlers", "", crawlerText(v.crawlers), "",
     `Read ${within(count(v.pagesRead.length, "page"))} at ${report.crawledAt}, without running scripts.${v.pagesFailed.length ? ` ${count(v.pagesFailed.length, "page")} couldn't be read.` : ""} Firewall blocks can't be seen from outside.`,

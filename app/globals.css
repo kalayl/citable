@@ -159,7 +159,7 @@ pre, code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .audit-form input { inline-size: 100%; flex: 1; min-block-size: 52px; border: 1px solid #8a9286; border-radius: 4px; padding-inline: 14px; font-size: 17px; background: #fff; }
 .audit-form button[type=submit], .button-main { display: inline-flex; align-items: center; justify-content: center; min-block-size: 48px; padding-inline: 20px; border-radius: 4px; background: var(--ink); color: #fff; font-size: 16px; font-weight: 600; white-space: nowrap; }
 .audit-form button[type=submit] { min-block-size: 52px; }
-.button-quiet { display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; padding-inline: 16px; border: 1px solid #8a9286; border-radius: 4px; background: #fff; font-size: 15px; font-weight: 600; }
+.button-quiet { display: inline-flex; flex: none; white-space: nowrap; align-items: center; justify-content: center; min-block-size: 44px; padding-inline: 16px; border: 1px solid #8a9286; border-radius: 4px; background: #fff; font-size: 15px; font-weight: 600; }
 .button-plain { min-block-size: 44px; font-size: 15px; text-decoration: underline; text-underline-offset: 4px; }
 .audit-help { font-size: 15px; margin-block-start: 10px; color: var(--muted); }
 .audit-note { margin-block-start: 20px; padding: 16px 20px; background: var(--surface); border-radius: 4px; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
@@ -257,7 +257,7 @@ pre, code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .p-solid { fill: var(--ground); }
 .p-dash { stroke-dasharray: 4 5; }
 .t-ink { stroke: var(--ink); } .t-soft { stroke: #8a9286; } .t-good { stroke: var(--good); } .t-warn { stroke: #b0851a; } .t-bad { stroke: var(--bad); }
-.f-ink { fill: var(--ink); } .f-soft { fill: #8a9286; } .f-good { fill: var(--good); } .f-tint { fill: #dbe5d7; }
+.f-ink { fill: var(--ink); } .f-soft { fill: #8a9286; } .f-good { fill: var(--good); } .f-warn { fill: #b0851a; } .f-tint { fill: #dbe5d7; }
 .p-badge path { stroke: #fff; stroke-width: 2.5; } .b-good circle { fill: var(--good); } .b-warn circle { fill: var(--warn); } .b-bad circle { fill: var(--bad); } .b-soft circle { fill: #6b7468; }
 .icon { flex: none; }
 
@@ -332,3 +332,4 @@ button.map-mark { cursor: pointer; } button.map-mark svg { inline-size: 28px; bl
 .connect-strip strong { display: block; font-size: 23px; line-height: 1.25; font-weight: 600; letter-spacing: -.02em; margin-block-end: 4px; text-decoration: underline; text-decoration-color: #b6beb2; text-underline-offset: 6px; }
 .connect-strip span { font-size: 17px; line-height: 1.5; color: var(--muted); } .connect-strip strong { color: var(--ink); }
 @media (max-width: 760px) { .connect-strip { flex-direction: column; align-items: flex-start; gap: 16px; padding: 22px 20px; } .address .button-main { inline-size: 100%; } .address code { font-size: 17px; } }
+.reading > .tiles + p { margin-block-start: 28px; }
