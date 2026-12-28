@@ -17,6 +17,7 @@ export default function PrivacyPage() {
         <p>If you check a server log here, the file stays on your device. We&apos;re sent the addresses that used an AI crawler&apos;s name, check them against each company&apos;s list, and don&apos;t keep them. An assistant sends us the lines you give it, and we don&apos;t keep those either.</p></div></li>
       <li><Icon name="again" size={28} /><div><h2>If you watch a site</h2>
         <p>We keep the website address, its recent results and what changed. If you want alerts, we also keep your email address. We use it only for those alerts, and only after you confirm it. Every alert has a link to stop them.</p>
+        <p>If you connect your visits, your host sends us its log. We look only at visits that use an AI crawler&apos;s name and check their addresses. We keep daily counts and refused page addresses for 90 days, never visitors&apos; addresses.</p>
         <p>Anyone with your private link can open that page. Your browser remembers it on this device. Deleting the watched site removes all of it. We delete it ourselves after 60 days if there&apos;s no confirmed email and nobody opens the page.</p></div></li>
       <li><Icon name="user" size={28} /><div><h2>If you sign in</h2>
         <p>We get your name, email address and picture from GitHub or Google, along with the sign-in keys they issue. A cookie keeps you signed in.</p>
