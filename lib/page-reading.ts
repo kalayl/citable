@@ -26,15 +26,16 @@ interface HtmlNode { nodeType: number; tagName?: string; rawTagName?: string; ch
 /** Walks with its own stack, because a page can nest deeper than the call stack allows. */
 export function pageBlocks(html: string): Block[] {
   const blocks: Block[] = [];
-  let line = "", heading = 0, furniture = false;
+  let line = "", heading = 0, furniture = false, afterLink = false;
   const flush = () => { const text = line.replace(/\s+/g, " ").trim(); if (text) blocks.push({ text, heading, furniture }); line = ""; };
-  type Step = { node: HtmlNode; heading: number; furniture: boolean } | { leave: true; heading: number; furniture: boolean };
-  const stack: Step[] = [{ node: parse(html) as unknown as HtmlNode, heading: 0, furniture: false }];
+  type Step = { node: HtmlNode; heading: number; furniture: boolean } | { leave: true; heading: number; furniture: boolean } | { link: true };
+  const stack: Step[] = [{ node: parse(html.replace(/^\s*<!doctype[^>]*>/i, "")) as unknown as HtmlNode, heading: 0, furniture: false }];
   while (stack.length) {
     const step = stack.pop()!;
+    if ("link" in step) { afterLink = true; continue; }
     if ("leave" in step) { flush(); heading = step.heading; furniture = step.furniture; continue; }
     const { node } = step;
-    if (node.nodeType === 3) { line += node.text; continue; }
+    if (node.nodeType === 3) { if (node.text) { line += node.text; afterLink = false; } continue; }
     if (node.nodeType !== 1) continue;
     const tag = node.rawTagName?.toLowerCase() ?? "";
     if (SKIP.test(tag)) continue;
@@ -45,6 +46,8 @@ export function pageBlocks(html: string): Block[] {
       stack.push({ leave: true, heading, furniture });
       ({ heading, furniture } = inside);
     }
+    // Menus are often links with nothing between them, which would otherwise read as one long word.
+    if (tag === "a" || tag === "button") { if (afterLink) line += " "; afterLink = false; stack.push({ link: true }); }
     for (let i = node.childNodes.length - 1; i >= 0; i--) stack.push({ node: node.childNodes[i], ...inside });
   }
   flush();

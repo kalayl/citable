@@ -5,24 +5,24 @@
 import type { CrawlerPurpose } from "./crawlers";
 import { count } from "./report";
 
-export interface Visitor { token: string; label: string; purpose: CrawlerPurpose; /** The company's own list of addresses. */ list?: string }
+export interface Visitor { token: string; /** For use in a sentence. */ name: string; label: string; purpose: CrawlerPurpose; /** The company's own list of addresses. */ list?: string }
 /** Lists read from each company's crawler page, December 2026. Meta publishes none in this form. */
 export const VISITORS: readonly Visitor[] = [
-  { token: "OAI-SearchBot", label: "ChatGPT search", purpose: "search", list: "https://openai.com/searchbot.json" },
-  { token: "Claude-SearchBot", label: "Claude search", purpose: "search", list: "https://claude.com/crawling/bots.json" },
-  { token: "PerplexityBot", label: "Perplexity", purpose: "search", list: "https://www.perplexity.ai/perplexitybot.json" },
-  { token: "Googlebot", label: "Google Search and AI Overviews", purpose: "search", list: "https://developers.google.com/static/crawling/ipranges/common-crawlers.json" },
-  { token: "Bingbot", label: "Bing and Copilot", purpose: "search", list: "https://www.bing.com/toolbox/bingbot.json" },
-  { token: "Applebot", label: "Siri and Spotlight", purpose: "search", list: "https://search.developer.apple.com/applebot.json" },
-  { token: "ChatGPT-User", label: "ChatGPT, opening a page for a user", purpose: "user", list: "https://openai.com/chatgpt-user.json" },
-  { token: "Claude-User", label: "Claude, opening a page for a user", purpose: "user", list: "https://claude.com/crawling/bots.json" },
-  { token: "Perplexity-User", label: "Perplexity, opening a page for a user", purpose: "user", list: "https://www.perplexity.ai/perplexity-user.json" },
-  { token: "MistralAI-User", label: "Mistral, opening a page for a user", purpose: "user", list: "https://mistral.ai/mistralai-user-ips.json" },
-  { token: "DuckAssistBot", label: "DuckDuckGo answers", purpose: "user", list: "https://duckduckgo.com/duckassistbot.json" },
-  { token: "GPTBot", label: "OpenAI training", purpose: "training", list: "https://openai.com/gptbot.json" },
-  { token: "ClaudeBot", label: "Anthropic training", purpose: "training", list: "https://claude.com/crawling/bots.json" },
-  { token: "CCBot", label: "Common Crawl", purpose: "training", list: "https://index.commoncrawl.org/ccbot.json" },
-  { token: "Meta-ExternalAgent", label: "Meta training", purpose: "training" },
+  { token: "OAI-SearchBot", name: "ChatGPT search", label: "ChatGPT search", purpose: "search", list: "https://openai.com/searchbot.json" },
+  { token: "Claude-SearchBot", name: "Claude search", label: "Claude search", purpose: "search", list: "https://claude.com/crawling/bots.json" },
+  { token: "PerplexityBot", name: "Perplexity search", label: "Perplexity", purpose: "search", list: "https://www.perplexity.ai/perplexitybot.json" },
+  { token: "Googlebot", name: "Google", label: "Google Search and AI Overviews", purpose: "search", list: "https://developers.google.com/static/crawling/ipranges/common-crawlers.json" },
+  { token: "Bingbot", name: "Bing", label: "Bing and Copilot", purpose: "search", list: "https://www.bing.com/toolbox/bingbot.json" },
+  { token: "Applebot", name: "Apple", label: "Siri and Spotlight", purpose: "search", list: "https://search.developer.apple.com/applebot.json" },
+  { token: "ChatGPT-User", name: "ChatGPT", label: "ChatGPT, opening a page for a user", purpose: "user", list: "https://openai.com/chatgpt-user.json" },
+  { token: "Claude-User", name: "Claude", label: "Claude, opening a page for a user", purpose: "user", list: "https://claude.com/crawling/bots.json" },
+  { token: "Perplexity-User", name: "Perplexity", label: "Perplexity, opening a page for a user", purpose: "user", list: "https://www.perplexity.ai/perplexity-user.json" },
+  { token: "MistralAI-User", name: "Mistral", label: "Mistral, opening a page for a user", purpose: "user", list: "https://mistral.ai/mistralai-user-ips.json" },
+  { token: "DuckAssistBot", name: "DuckDuckGo", label: "DuckDuckGo answers", purpose: "user", list: "https://duckduckgo.com/duckassistbot.json" },
+  { token: "GPTBot", name: "OpenAI training", label: "OpenAI training", purpose: "training", list: "https://openai.com/gptbot.json" },
+  { token: "ClaudeBot", name: "Anthropic training", label: "Anthropic training", purpose: "training", list: "https://claude.com/crawling/bots.json" },
+  { token: "CCBot", name: "Common Crawl", label: "Common Crawl", purpose: "training", list: "https://index.commoncrawl.org/ccbot.json" },
+  { token: "Meta-ExternalAgent", name: "Meta training", label: "Meta training", purpose: "training" },
 ];
 const NAMED = new RegExp(`(?:^|[^a-z0-9-])(${VISITORS.map(v => v.token).join("|")})(?![a-z0-9]|-(?!image|video|news))`, "i");
 const BY_NAME = new Map(VISITORS.map(v => [v.token.toLowerCase(), v]));
@@ -71,7 +71,7 @@ export function readLine(raw: string): Visit | null {
 export type AddressAnswer = "listed" | "unlisted" | "unknown";
 export const addressKey = (token: string, address: string) => `${token} ${address}`;
 export interface VisitorSummary {
-  token: string; label: string; purpose: CrawlerPurpose; requests: number;
+  token: string; name: string; label: string; purpose: CrawlerPurpose; requests: number;
   /** Came from an address the company lists. */ real: number;
   /** The company's address is on the line, but only as reported by a proxy. */ viaProxy: number;
   notListed: number; unproven: number;
@@ -83,12 +83,11 @@ export interface VisitReport { headline: string; findings: { status: "blocked" |
 const outcome = (s: number | null) => s === null ? "other" : (s >= 200 && s < 300) || s === 304 ? "page" : [401, 402, 403, 406, 429, 451].includes(s) ? "refused" : s === 404 || s === 410 ? "missing" : s >= 500 ? "failed" : "other";
 const list = (items: string[]) => items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 
-const SHORT: Record<string, string> = { "OAI-SearchBot": "ChatGPT", "Claude-SearchBot": "Claude", PerplexityBot: "Perplexity", Googlebot: "Google", Bingbot: "Bing" };
 export function summariseVisits(visits: Visit[], answers: Record<string, AddressAnswer>, lines: number): VisitReport {
   const groups = new Map<string, VisitorSummary>();
   for (const visit of visits) {
     const who = BY_NAME.get(visit.token.toLowerCase())!;
-    const g = groups.get(who.token) ?? { token: who.token, label: who.label, purpose: who.purpose, requests: 0, real: 0, viaProxy: 0, notListed: 0, unproven: 0, got: { page: 0, refused: 0, missing: 0, failed: 0, other: 0 }, refusedPages: [], lastReal: null };
+    const g = groups.get(who.token) ?? { token: who.token, name: who.name, label: who.label, purpose: who.purpose, requests: 0, real: 0, viaProxy: 0, notListed: 0, unproven: 0, got: { page: 0, refused: 0, missing: 0, failed: 0, other: 0 }, refusedPages: [], lastReal: null };
     groups.set(who.token, g);
     g.requests++;
     const [near, ...far] = visit.addresses.map(a => answers[addressKey(who.token, a)] ?? "unknown");
@@ -106,18 +105,18 @@ export function summariseVisits(visits: Visit[], answers: Record<string, Address
   const wanted = visitors.filter(v => v.purpose !== "training" && proven(v));
   const refused = wanted.filter(v => v.got.refused), failed = wanted.filter(v => v.got.failed);
   const pretending = visitors.reduce((n, v) => n + v.notListed, 0);
-  const absent = VISITORS.filter(v => SHORT[v.token] && !groups.has(v.token)).map(v => SHORT[v.token]);
+  const absent = VISITORS.filter(v => v.token !== "Applebot" && !groups.has(v.token)).map(v => v.name.replace(" search", ""));
   const findings: VisitReport["findings"] = [
-    ...refused.map(v => ({ status: "blocked" as const, text: `${v.label} really came, and your server refused ${v.got.refused} of ${proven(v)} ${proven(v) === 1 ? "request" : "requests"}. Look for a firewall or hosting rule that blocks bots.` })),
-    ...failed.map(v => ({ status: "fix" as const, text: `${v.label} got a server error on ${v.got.failed} of ${proven(v)} ${proven(v) === 1 ? "request" : "requests"}.` })),
-    ...(wanted.length && !refused.length && !failed.length ? [{ status: "good" as const, text: `${list(wanted.map(v => v.label))} really came, and your server answered.` }] : []),
+    ...refused.map(v => ({ status: "blocked" as const, text: `${v.name} really came, and your server refused ${v.got.refused} of ${proven(v)} ${proven(v) === 1 ? "request" : "requests"}. Look for a firewall or hosting rule that blocks bots.` })),
+    ...failed.map(v => ({ status: "fix" as const, text: `${v.name} got a server error on ${v.got.failed} of ${proven(v)} ${proven(v) === 1 ? "request" : "requests"}.` })),
+    ...(wanted.length && !refused.length && !failed.length ? [{ status: "good" as const, text: `${list(wanted.map(v => v.name))} really came, and your server answered.` }] : []),
     ...(pretending ? [{ status: "unknown" as const, text: `${count(pretending, "request")} used a crawler's name from an address its company doesn't list. ${pretending === 1 ? "It was" : "They were"} probably something else.` }] : []),
     ...(visitors.some(v => v.unproven) ? [{ status: "unknown" as const, text: `${count(visitors.reduce((n, v) => n + v.unproven, 0), "request")} couldn't be checked, because the line has no visitor address or the company's list wasn't available.` }] : []),
     ...(visitors.length && absent.length ? [{ status: "unknown" as const, text: `This log has no AI search crawlers from ${list(absent)}. A longer log may have some.` }] : []),
   ];
   const headline = !visitors.length ? "No AI crawler names in this log"
-    : refused.length ? `Your server is turning away ${list(refused.map(v => v.label))}`
-    : wanted.length ? `${list(wanted.map(v => v.label))} really visited`
+    : refused.length ? `Your server is turning away ${list(refused.map(v => v.name))}`
+    : wanted.length ? `${list(wanted.map(v => v.name))} really visited`
     : visitors.some(proven) ? "Only AI training crawlers really visited"
     : pretending ? "Nobody using an AI crawler's name could be proved real" : "We found AI crawler names but couldn't check them";
   return { headline, findings, visitors, absent, lines };

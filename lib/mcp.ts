@@ -5,7 +5,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { findAnswer } from "./answers";
-import type { ArchiveRecord } from "./archive";
 import { normalizeUrl } from "./audit";
 import { auditFailureResponse } from "./audit-failure";
 import { CHECK_DOCUMENTATION } from "./check-documentation";
@@ -33,7 +32,6 @@ export interface McpBackend {
   server(url: string, robots: string | null): Promise<ServerAccess | null>;
   search(baseUrl: string, question: string): Promise<{ pages: PageData[]; known: number }>;
   addresses(items: { token: string; address: string }[]): Promise<Record<string, AddressAnswer>>;
-  archive(domain: string): Promise<ArchiveRecord | null>;
 }
 
 const SLUGS = CHECK_DOCUMENTATION.map(d => d.slug) as [string, ...string[]];
@@ -83,7 +81,6 @@ Start with check_website. Work through the fixes in order. If a fix says to ask 
 - read_page: what a crawler that runs no scripts receives from one page. Your own browsing tool may show a cached, shortened or rendered copy.
 - find_answer: whether a site answers a question in text a crawler can read, and which passage does.
 - check_visits: which AI crawler visits in a server log were real, and what the server gave them. This is the only proof of what happens to the real crawlers.
-- check_archive: what a public web archive used in AI training holds from the site.
 Before publishing a change, test it with test_robots_txt or test_page. After publishing, call check_website with fresh set to true.
 Blocking AI training crawlers is a separate choice and never a fault. Optional items are not faults.
 LLMScore reads the site, not AI answers, so never present a clean result as proof that AI mentions or recommends the site. There is no score.`;
@@ -227,24 +224,6 @@ export function createMcpServer(backend: McpBackend): McpServer {
           ...report.visitors.map(v => `| ${v.token} (${v.label}) | ${v.requests} | ${v.real + v.viaProxy}${v.viaProxy ? ` (${v.viaProxy} reported by a proxy)` : ""} | ${v.notListed} | ${v.unproven} | ${v.got.page} | ${v.got.refused} | ${v.got.failed} | ${v.lastReal ?? "none"} |`), "",
           ...report.visitors.filter(v => v.refusedPages.length).map(v => `${v.token} was refused at: ${v.refusedPages.map(p => p.replace(/[^\x21-\x7e]/g, "")).join(", ")}`)] : [`Read ${count(lines.length, "line")}. A log line needs the visitor's name (user agent) to be checked.`]),
         "", "Real means the address is on the company's published list. Not listed usually means something else borrowed the name."].join("\n").trim(), { ...report });
-    }));
-
-  server.registerTool("check_archive", { title: "Look a site up in the public web archive", annotations: looks,
-    description: "See what Common Crawl, a public web archive many AI models are trained on, holds from a website in its three newest crawls: pages saved, and times the site turned its crawler away. This is evidence from a real crawler that isn't ours. Being absent isn't a fault: it takes samples, and only covers training, not AI search. Can take 30 seconds.",
-    inputSchema: { url: address.describe("The website's address, such as example.com") } },
-    safely(async ({ url }: { url: string }) => {
-      const site = normalizeUrl(url);
-      if (!site) throw new ToolProblem("That isn't a public web address. Use one like example.com.");
-      await admit();
-      const record = await backend.archive(site.domain);
-      if (!record) throw new ToolProblem("Common Crawl's index is busy. Try again in a few minutes. This says nothing about the site.");
-      const pages = record.crawls.reduce((n, c) => n + c.pages, 0), refused = record.crawls.reduce((n, c) => n + c.refused, 0);
-      const headline = pages ? `Common Crawl holds pages from ${site.domain}` : refused ? `${site.domain} turned Common Crawl away` : `Common Crawl has no pages from ${site.domain} in its newest crawls`;
-      return reply([`# ${headline}`, "", "| Crawl | Pages saved | Turned away | Other | robots.txt | Last visit |", "| --- | --- | --- | --- | --- | --- |",
-        ...record.crawls.map(c => `| ${c.name} | ${c.more ? "at least " : ""}${c.pages} | ${c.refused} | ${c.other} | ${c.robots ?? "not recorded"} | ${c.lastSeen ?? "none"} |`), "",
-        ...(record.unread ? [`${count(record.unread, "crawl")} couldn't be read just now.`] : []),
-        ...(refused ? ["The site refused this crawler at least once. Check that its firewall isn't refusing every bot. If blocking AI training is deliberate, this is working as intended."] : []),
-        "This covers AI training, not AI search. Common Crawl takes samples, so a gap isn't a fault."].join("\n"), { domain: site.domain, headline, ...record });
     }));
 
   server.registerTool("check_details", { title: "Explain one check", annotations: looks,

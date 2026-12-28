@@ -1,7 +1,6 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { getCachedAudit, runAudit } from "@/lib/audit";
 import { checkAddresses } from "@/lib/address-lists";
-import { archiveRecord } from "@/lib/archive";
 import { createMcpServer } from "@/lib/mcp";
 import { testServerAccess } from "@/lib/server-access";
 import { openPage, searchPages } from "@/lib/site-reading";
@@ -18,9 +17,7 @@ const withCors = (res: Response) => { for (const [k, v] of Object.entries(CORS))
 
 export async function POST(req: Request) {
   const server = createMcpServer({ audit: runAudit, cached: getCachedAudit, admit: () => checkRateLimit(getClientIp(req), false, { bucket: "mcp", max: CHECKS_PER_MINUTE }),
-    open: openPage, server: testServerAccess, search: searchPages, addresses: checkAddresses,
-    // The archive answers one question at a time, so a busy moment ends in "try again" and not in a lost connection.
-    archive: domain => Promise.race([archiveRecord(domain), new Promise<null>(resolve => setTimeout(resolve, 50_000, null))]) });
+    open: openPage, server: testServerAccess, search: searchPages, addresses: checkAddresses });
   // No sessions: every request stands alone, so any instance can answer it.
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true, maxRequestBodySize: 1_000_000 });
   try {

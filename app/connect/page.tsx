@@ -6,7 +6,7 @@ export const metadata = pageMetadata("/connect", "Use LLMScore from your AI", "C
 
 const ADDRESS = `${SITE_URL}/mcp`;
 const ASKS = ["Check yourdomain.com with LLMScore and help me fix what it finds.", "Compare yourdomain.com with theirdomain.com using LLMScore.", "Use LLMScore to find how well yourdomain.com answers: what does it cost?", "Here is my server log. Use LLMScore to see which AI visits were real.", "Test this robots.txt with LLMScore before I publish it."];
-const CAN: [PictureName, string][] = [["gate-mixed", "Check a website"], ["versus", "Compare two"], ["readable", "Read a page as a crawler does"], ["question", "Find a site's answer to a question"], ["real", "Prove which AI visits were real"], ["archive", "Look in the public web archive"], ["robots-test", "Test a robots.txt before it goes live"], ["page-test", "Test a page before it goes live"], ["explain", "Explain any check"]];
+const CAN: [PictureName, string][] = [["gate-mixed", "Check a website"], ["versus", "Compare two"], ["readable", "Read a page as a crawler does"], ["question", "Find a site's answer to a question"], ["real", "Prove which AI visits were real"], ["robots-test", "Test a robots.txt before it goes live"], ["page-test", "Test a page before it goes live"], ["explain", "Explain any check"]];
 const APPS = [
   { name: "Claude, ChatGPT and other apps", how: "Add a custom connector and paste the address above. No sign-in is needed.", code: null },
   { name: "Claude Code", how: "Run this in your terminal.", code: `claude mcp add --transport http llmscore ${ADDRESS}` },

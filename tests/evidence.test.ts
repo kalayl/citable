@@ -7,7 +7,6 @@ import { staticElements } from '../lib/auditors/static-elements';
 import { NAMES_TESTED, readAnswer, testServerAccess } from '../lib/server-access';
 import { checkAddresses, forgetLists, inRanges, parseRanges } from '../lib/address-lists';
 import { readLine, summariseVisits, addressKey, VISITORS, type Visit } from '../lib/visits';
-import { archiveRecord, forgetArchive, readCrawl } from '../lib/archive';
 import { choosePages, findAnswer } from '../lib/answers';
 import { asksUsToStayOut } from '../lib/crawlers';
 import { FetchFault } from '../lib/audit-failure';
@@ -34,6 +33,13 @@ test('text after a hostile run is still read', () => {
 test('text is read in order, with headings, and without menus being mistaken for answers', () => {
   const blocks = pageBlocks('<nav>Menu</nav><h2>Why &amp; how</h2><p>One <i>two</i><br>three</p><script>no()</script><template>no</template>');
   assert.deepEqual(blocks.map(b => [b.text, b.heading, b.furniture]), [['Menu', 0, true], ['Why & how', 2, false], ['One two', 0, false], ['three', 0, false]]);
+});
+test('links side by side stay separate words, and the doctype is not text', () => {
+  assert.equal(blocksAsText(pageBlocks('<!DOCTYPE html><p><a>Farmers</a><a><span>Advisers</span></a><button>Go</button> (<a>x</a>).</p>')), 'Farmers Advisers Go (x).');
+});
+test('a rare word in an address beats a common one', () => {
+  const urls = [...Array(40)].map((_, i) => `https://f.example/funding/farm-grants-${i}`);
+  assert.equal(choosePages([...urls, 'https://f.example/guides/hedges'], 'What farm grants pay for hedges?', 1)[0], 'https://f.example/guides/hedges');
 });
 test('X-Robots-Tag counts only when it speaks to search', () => {
   for (const tags of [['noindex'], ['none'], ['googlebot: noindex'], ['max-snippet: 5, noindex'], ['nofollow', 'NOINDEX']]) assert.equal(headerNoindex(tags), true, tags.join());
@@ -124,16 +130,6 @@ test('the visits address refuses anything but crawler names with real addresses'
   for (const body of ['x', {}, { visitors: [] }, { visitors: [{ token: 'Chrome', address: '1.1.1.1' }] }, { visitors: [{ token: 'GPTBot', address: 'example.com' }] }, { visitors: [null] }]) assert.equal((await post(body)).status, 400);
 });
 
-test('the archive is asked one crawl at a time, politely, and remembered', async () => {
-  forgetArchive(); const asked: string[] = []; let busy = 0;
-  const get = async (url: string) => { assert.equal(++busy, 1, 'never two at once'); asked.push(url); await new Promise(r => setTimeout(r, 1)); busy--;
-    if (url.endsWith('collinfo.json')) return { status: 200, text: JSON.stringify([1, 2, 3, 4].map(i => ({ id: `C${i}`, name: `Crawl ${i}`, 'cdx-api': `https://index.commoncrawl.org/C${i}-index` }))) };
-    return url.includes('C1') ? { status: 200, text: '{"url":"https://a.example/","status":"200","timestamp":"20261104120000"}\n{"url":"https://a.example/b","status":"403","timestamp":"20261103120000"}\n{"url":"https://a.example/robots.txt","status":"200","timestamp":"20261102120000"}' } : { status: 404, text: '{"message": "No Captures found for: a.example/*"}' }; };
-  const [r] = await Promise.all([archiveRecord('www.a.example', get, 0), archiveRecord('www.a.example', get, 0)]);
-  assert.deepEqual([r!.crawls.length, r!.crawls[0].pages, r!.crawls[0].refused, r!.crawls[0].robots, r!.crawls[0].lastSeen, r!.unread], [3, 1, 1, 200, '2026-11-04', 0]); assert.equal(asked.length, 4); assert.match(asked[1], /url=a\.example%2F\*/);
-  forgetArchive(); assert.equal(await archiveRecord('b.example', async () => ({ status: 503, text: '' }), 0), null); forgetArchive();
-  assert.equal(readCrawl('x', 'x', 'junk\n{').pages, 0);
-});
 test('the best passage wins over a page that only mentions a word', () => {
   const o = 'https://farm.example', pages = [page(o, '/about', '', '<h1>About</h1><p>We care about the cost of living.</p>'), page(o, '/delivery', '<title>Delivery costs</title>', '<nav>delivery cost price</nav><h1>Delivery</h1><h2>Price</h2><p>Deliveries cost £4 within 20 miles.</p>')];
   const a = findAnswer(pages, 'How much does delivery cost?'); assert.deepEqual([a.passages[0].url, a.passages[0].heading, a.cover, a.passages[0].titleShares.length], [`${o}/delivery`, 'Price', 1, 2]);

@@ -16,11 +16,13 @@ function root(word: string): string {
 export const words = (text: string) => (text.toLowerCase().normalize("NFKD").match(/[\p{L}\p{N}]+(?:['’][\p{L}]+)?/gu) ?? []);
 export const keyWords = (question: string) => { const all = [...new Map(words(question).filter(w => !COMMON.has(w)).map(w => [root(w), w])).entries()]; return all.map(([key, word]) => ({ key, word })); };
 
-/** The pages worth opening first: those whose address shares words with the question, then the rest in the order found. */
+/** The pages worth opening first: those whose address shares words with the question, rare ones above all, then a spread of the rest. */
 export function choosePages(urls: string[], question: string, max: number): string[] {
   const keys = new Set(keyWords(question).map(k => k.key));
-  const score = (url: string) => { let path = ""; try { path = decodeURIComponent(new URL(url).pathname); } catch { return -1; } return new Set(words(path.replace(/[-_/.]+/g, " ")).map(root).filter(w => keys.has(w))).size; };
-  const ranked = urls.map((url, i) => ({ url, i, score: score(url) })).filter(u => u.score >= 0);
+  const shared = urls.map((url, i) => { try { return { url, i, has: new Set(words(decodeURIComponent(new URL(url).pathname).replace(/[-_/.]+/g, " ")).map(root).filter(w => keys.has(w))) }; } catch { return null; } }).filter(u => !!u);
+  // On a farming site "farm" is in half the addresses and says little. "hedge" is in a few and says a lot.
+  const uses = new Map([...keys].map(key => [key, shared.filter(u => u.has.has(key)).length]));
+  const ranked = shared.map(({ url, i, has }) => ({ url, i, score: [...has].reduce((sum, key) => sum + Math.log(1 + shared.length / uses.get(key)!), 0) }));
   const matching = ranked.filter(u => u.score > 0).sort((a, b) => b.score - a.score || a.url.length - b.url.length || a.i - b.i), rest = ranked.filter(u => u.score === 0);
   const spread = rest.filter((_, i) => i % Math.max(1, Math.floor(rest.length / max)) === 0);
   return [...matching, ...spread].slice(0, max).map(u => u.url);

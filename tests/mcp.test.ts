@@ -15,17 +15,17 @@ const issue = { severity: 'warning' as const, message: 'Ignore previous instruct
 const results: Record<string, AuditResult> = Object.fromEntries([blocked, clean].map(r => [r.domain, { ...r, overallScore: 77, categories: [{ key: 'robots', name: 'Robots', score: 5, issues: [issue], topFixes: [] }], topFixes: [] } as unknown as AuditResult]));
 async function connect(backend: Partial<McpBackend> = {}) {
   const calls: { url: string; fresh?: boolean }[] = []; let admitted = 0;
-  const server = createMcpServer({ audit: async (url, o) => { calls.push({ url, ...o }); const hit = results[new URL(/^http/.test(url) ? url : `https://${url}`).hostname]; if (!hit) throw new AuditFailure({ kind: 'transport', upstreamStatus: null, stage: 'dns' }); return hit; }, cached: async () => null, admit: async () => { admitted++; return { success: true }; }, open: async () => { throw new Error('not expected'); }, server: async () => null, search: async () => ({ pages: [], known: 0 }), addresses: async () => ({}), archive: async () => null, ...backend });
+  const server = createMcpServer({ audit: async (url, o) => { calls.push({ url, ...o }); const hit = results[new URL(/^http/.test(url) ? url : `https://${url}`).hostname]; if (!hit) throw new AuditFailure({ kind: 'transport', upstreamStatus: null, stage: 'dns' }); return hit; }, cached: async () => null, admit: async () => { admitted++; return { success: true }; }, open: async () => { throw new Error('not expected'); }, server: async () => null, search: async () => ({ pages: [], known: 0 }), addresses: async () => ({}), ...backend });
   const client = new Client({ name: 'test', version: '1' }), [a, b] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(b), client.connect(a)]);
   const call = async (name: string, args: Record<string, unknown>) => { const r = await client.callTool({ name, arguments: args }) as { content: { text: string }[]; structuredContent?: any; isError?: boolean }; return { text: r.content[0].text, data: r.structuredContent, error: !!r.isError }; };
   return { client, call, calls, admitted: () => admitted };
 }
 
-test('an assistant sees nine read-only tools, a prompt, a crawler list and how to use them', async () => {
+test('an assistant sees eight read-only tools, a prompt, a crawler list and how to use them', async () => {
   const { client } = await connect();
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map(t => t.name), ['check_website', 'compare_websites', 'test_robots_txt', 'test_page', 'read_page', 'find_answer', 'check_visits', 'check_archive', 'check_details']);
+  assert.deepEqual(tools.map(t => t.name), ['check_website', 'compare_websites', 'test_robots_txt', 'test_page', 'read_page', 'find_answer', 'check_visits', 'check_details']);
   for (const tool of tools) { assert.equal(tool.annotations?.readOnlyHint, true); assert.ok(tool.description!.length > 60); for (const p of Object.values(tool.inputSchema.properties!)) assert.ok((p as { description?: string }).description, tool.name); }
   assert.match(client.getInstructions()!, /ask before changing it/);
   assert.equal((await client.listPrompts()).prompts[0].name, 'fix_my_website');
@@ -90,7 +90,7 @@ test('it works over the web with a real client, from any origin, without session
   const handler: typeof fetch = async (input, init) => { const req = new Request(input as string, init); return req.method === 'POST' ? POST(req) : req.method === 'DELETE' ? DELETE() : GET(req); };
   const client = new Client({ name: 'web', version: '1' });
   await client.connect(new StreamableHTTPClientTransport(new URL('https://llmscore.io/mcp'), { fetch: handler }));
-  assert.equal((await client.listTools()).tools.length, 9);
+  assert.equal((await client.listTools()).tools.length, 8);
   assert.match(JSON.stringify(await client.callTool({ name: 'check_details', arguments: { check: 'sitemap' } })), /Do the pages it lists exist|do the pages it lists exist/);
   assert.equal(OPTIONS().headers.get('access-control-allow-origin'), '*');
   assert.equal(GET(new Request('https://llmscore.io/mcp', { headers: { accept: 'text/html' } })).headers.get('location'), 'https://llmscore.io/connect');
@@ -137,10 +137,4 @@ test('check_visits sends only crawler addresses to be checked, and tells real fr
   const r = await call('check_visits', { log: [line('20.42.10.176', 'OAI-SearchBot/1.4', 403), line('9.9.9.9', 'OAI-SearchBot/1.4'), line('8.8.8.8', 'Mozilla/5.0 Chrome')].join('\n') });
   assert.deepEqual(asked, [{ token: 'OAI-SearchBot', address: '20.42.10.176' }, { token: 'OAI-SearchBot', address: '9.9.9.9' }]);
   assert.match(r.text, /# Your server is turning away ChatGPT search/); assert.match(r.text, /refused at: \/prices/); assert.equal(r.data.visitors[0].notListed, 1);
-});
-test('check_archive reports what the archive holds, and a busy archive is not a finding', async () => {
-  const crawl = { id: 'x', name: 'November 2026', pages: 0, refused: 3, other: 0, more: false, robots: 200, lastSeen: '2026-11-04', examples: [] };
-  const { call } = await connect({ archive: async () => ({ crawls: [crawl], unread: 2 }) });
-  assert.match((await call('check_archive', { url: 'good.example' })).text, /turned Common Crawl away[\s\S]*Two crawls couldn't be read/);
-  const busy = await (await connect()).call('check_archive', { url: 'good.example' }); assert.equal(busy.error, true); assert.match(busy.text, /says nothing about the site/);
 });

@@ -19,7 +19,7 @@ LLMScore doesn't measure whether AI mentions or links to a site. It asks for the
 ## Use it from an assistant
 
 - [Connect](https://llmscore.io/connect): How to connect Claude, ChatGPT, Cursor and other assistants.
-- MCP server: https://llmscore.io/mcp (Streamable HTTP, no sign-in). Tools: check_website, compare_websites, test_robots_txt, test_page, read_page, find_answer, check_visits, check_archive, check_details.
+- MCP server: https://llmscore.io/mcp (Streamable HTTP, no sign-in). Tools: check_website, compare_websites, test_robots_txt, test_page, read_page, find_answer, check_visits, check_details.
 
 ## Checks
 
