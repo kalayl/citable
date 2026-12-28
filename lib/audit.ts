@@ -25,7 +25,7 @@ import { buildMeasurement, issueOutcome, LEGACY_NOTICE, LEGACY_WEIGHTS } from ".
 import { atomicChecks } from './audit-checks';
 import { buildVerdict } from './verdict';
 
-export const AUDIT_METHOD_VERSION = "heuristic-readiness-v9-blockquote-entries-fetch-receipts";
+export const AUDIT_METHOD_VERSION = "heuristic-readiness-v10-follows-www";
 export function isCurrentAudit(result: AuditResult): boolean {
   return result.methodology?.version === AUDIT_METHOD_VERSION;
 }
@@ -150,13 +150,24 @@ async function fetchPage(url: string, read:ContextReader): Promise<{page:PageDat
   return {page,...(res.status!==200?{failure:{kind:'upstream_http' as const,upstreamStatus:res.status,stage:null}}:!res.text.length?{failure:{kind:'empty_body' as const,upstreamStatus:200,stage:null}}:{})};
 }
 
-export async function buildContext(baseUrl: string, domain: string, frozen?:string[], read:ContextReader=fetchTextObservation): Promise<CrawlContext> {
+/** Many sites send example.com to www.example.com, or the other way. Their pages, links and sitemap all use the second address. */
+function settledOrigin(asked: string, landed: string | undefined): string {
+  try {
+    const from = new URL(asked), to = safeUrl(landed ?? asked);
+    const bare = (host: string) => host.replace(/^www\./, "");
+    return to.host !== from.host && bare(to.host) === bare(from.host) && to.protocol === "https:" ? to.origin : asked;
+  } catch { return asked; }
+}
+
+export async function buildContext(askedUrl: string, domain: string, frozen?:string[], read:ContextReader=fetchTextObservation, keepHost=false): Promise<CrawlContext> {
   const startedAt=new Date().toISOString();
   const [home, sitemapUrls] = await Promise.all([
-    fetchPage(baseUrl + "/",read),
-    fetchSitemapUrls(baseUrl,read),
+    fetchPage(askedUrl + "/",read),
+    fetchSitemapUrls(askedUrl,read),
   ]);
   const homepage=home.page;
+  // A frozen panel and a tracked site name their exact host, so those never move.
+  const baseUrl = frozen || keepHost ? askedUrl : settledOrigin(askedUrl, homepage?.url);
 
   let candidates: string[] = [];
   if (sitemapUrls.length > 0) {
@@ -215,7 +226,7 @@ export async function runAudit(
   const receipts:InputReceipt[]=[];
   const work = withAuditInputs(receipts,options.ownedHosts,()=>withFetchSignal(controller.signal, async (): Promise<AuditResult> => {
     const scopedRead:ContextReader=read===fetchTextObservation?read:(url,timeout)=>recordInput(url,'GET',()=>read(url,timeout));
-    const ctx = await buildContext(norm.baseUrl, norm.domain,options.panelUrls,scopedRead);
+    const ctx = await buildContext(norm.baseUrl, norm.domain,options.panelUrls,scopedRead,!!options.ownedHosts);
     if (!ctx.homepage) throw new AuditFailure(ctx.homepageFailure??{kind:'unknown',upstreamStatus:null,stage:null});
 
     // Kept from the crawler check so the verdict never reads robots.txt a second time.
@@ -253,7 +264,7 @@ export async function runAudit(
       legacyScore: {experimental:true,certification:false,riskIndicator:false,calculation:LEGACY_NOTICE,weights:LEGACY_WEIGHTS,limitations:['Fixed-weight legacy heuristics retain unknown-input and optional-convention behavior; not a measurement of adequacy.','Brand and entity metadata attainable ceiling is 75/100; external identity and unused allowance are not evaluated.']},
       trackingEvidence:{version:'native-inputs-v1',receipts,checks,limitations:['Only bounded confirmed rules have atomic identities; unrepresented rules remain not measured.','All actual auxiliary calls retained by consumer; discovery scopes may differ.','No aggregate comparability or accuracy claim.']},
       domain: norm.domain,
-      url: norm.baseUrl,
+      url: ctx.baseUrl,
       overallScore,
       categories,
       topFixes,

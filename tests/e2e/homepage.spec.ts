@@ -73,10 +73,10 @@ test("a site that can't be found gets a useful message", async ({ page }) => {
   await expect(page.getByRole("alert").filter({ hasText: "misspelt" })).toContainText("We couldn't find misspelt.example. Check the spelling");
 });
 
-test("menu has three links, and every page has one heading and its own title and address", async ({ page, request }) => {
+test("menu has four links, and every page has one heading and its own title and address", async ({ page, request }) => {
   await page.route("**/api/auth/session", route => route.fulfill({ json: {} }));
   await page.goto("/");
-  await expect(page.locator(".desktop-nav a")).toHaveText(["Check a site", "Compare", "How it works"]);
+  await expect(page.locator(".desktop-nav a")).toHaveText(["Check a site", "Compare", "How it works", "Use with AI"]);
   const titles = new Set<string>();
   const urls = [...(await (await request.get("/sitemap.xml")).text()).matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]);
   expect(urls.length).toBeGreaterThan(15);

@@ -23,6 +23,7 @@ const PICTURES = {
   "gate-mixed": <><Page x={76} /><Gate x={50} /><Dot x={12} y={26} /><Dot x={12} y={58} /><Line d="M17 26H50" tone="bad" /><Line d="M17 58H76" tone="good" /><Badge x={50} y={26} tone="bad" /><Badge x={50} y={58} tone="good" /></>,
   hidden: <><rect x="39" y="12" width="42" height="58" rx="3" className="p-page p-ghost-box" /><path d="M46 41c4-6.5 8.5-9 14-9s10 2.5 14 9c-4 6.5-8.5 9-14 9s-10-2.5-14-9Z" className="p-stroke t-ink" /><circle cx="60" cy="41" r="3.5" className="f-ink" /><Line d="M48 53L72 29" tone="warn" /></>,
   empty: <><Page x={39} title="none" lines={0} /><path d="M54 34l-6 7 6 7M66 34l6 7-6 7" className="p-stroke t-soft" /><Badge x={81} y={14} tone="warn" /></>,
+  locked: <><rect x="39" y="12" width="42" height="58" rx="3" className="p-page" /><path d="M48 24H72" className="p-title t-soft" /><path d="M54 46v-5a6 6 0 0 1 12 0v5" className="p-stroke t-warn" /><rect x="50" y="46" width="20" height="15" rx="2.5" className="f-warn" /></>,
   readable: <><Page x={39} /><Badge x={81} y={14} tone="good" /></>,
   copies: <><Page x={74} /><Node x={8} y={8} /><Node x={8} y={32} /><Node x={8} y={56} /><Line d="M30 18C52 18 50 36 72 38M30 42H72M30 66C52 66 50 48 72 46" tone="warn" /><path d="M66 37l6 5-6 5" className="p-stroke t-warn" /></>,
   "own-address": <><Node x={49} y={8} /><Node x={49} y={32} /><Node x={49} y={56} /><Dot x={84} y={18} tone="good" /><Dot x={84} y={42} tone="good" /><Dot x={84} y={66} tone="good" /><Line d="M71 18H80M71 42H80M71 66H80" tone="good" /><path d="M56 18h8M56 42h8M56 66h8" className="p-line" /></>,
@@ -44,15 +45,20 @@ const PICTURES = {
   firewall: <><path d="M30 14H90V70H30ZM30 32.700H90M30 51.300H90M60 14V32.700M45 32.700V51.300M75 32.700V51.300M60 51.300V70" className="p-stroke t-ink p-wall" /></>,
   sample: <><rect x="66" y="8" width="42" height="58" rx="3" className="p-page p-ghost-box" /><rect x="48" y="11" width="42" height="58" rx="3" className="p-page p-ghost-box p-solid" /><Page x={22} y={14} /><Badge x={64} y={18} tone="good" /></>,
   training: <><Gate x={50} /><Dot x={12} y={26} tone="soft" /><Line d="M17 26H50" tone="soft" /><Dot x={12} y={58} /><Line d="M17 58H76" tone="good" /><Page x={76} /><Badge x={50} y={26} tone="soft" /><Badge x={50} y={58} tone="good" /></>,
+  assistant: <><path d="M10 14H50a4 4 0 0 1 4 4V44a4 4 0 0 1-4 4H30L18 60V48H10a4 4 0 0 1-4-4V18a4 4 0 0 1 4-4Z" className="p-page" /><path d="M16 26H44M16 36H34" className="p-line" /><Line d="M54 31H74" tone="good" /><Page x={74} /></>,
+  versus: <><Page x={8} /><Page x={66} ghost /><Badge x={50} y={14} tone="good" /><Badge x={108} y={14} tone="bad" /></>,
+  "robots-test": <><rect x="12" y="10" width="52" height="64" rx="3" className="p-page" /><path d="M22 24h32M22 48h32" className="p-line" /><path d="M22 34h20M22 58h20" className="p-stroke t-good" /><Line d="M64 42H86" tone="soft" dash /><Badge x={98} y={42} tone="good" /></>,
+  "page-test": <><Page x={16} /><Line d="M58 42H80" tone="soft" dash /><Badge x={92} y={42} tone="good" /></>,
+  explain: <><Page x={12} lines={3} /><circle cx="78" cy="38" r="17" className="p-page" /><Line d="M90 51L103 64" /><path d="M73 34c0-7 10-7 10 0 0 4-5 4-5 7.500M78 46.500v.1" className="p-stroke t-good" /></>,
   fixes: <><rect x="30" y="8" width="60" height="68" rx="3" className="p-page" /><path d="M56 25h24M56 42h24M56 59h16" className="p-line" /><path d="M39 25l3.5 3.500L49 21M39 42l3.5 3.500L49 38" className="p-stroke t-good" /><rect x="39" y="54" width="10" height="10" rx="2" className="p-stroke t-warn" /></>,
 } as const;
 export type PictureName = keyof typeof PICTURES;
 
 /** Left edge and width of each drawing, so every picture lines up with its caption at one scale. */
 const SPAN: Record<PictureName, [number, number]> = {
-  "gate-blocked": [6, 114], "gate-open": [6, 114], "gate-mixed": [6, 114], training: [6, 114], hidden: [37, 46], empty: [37, 56], readable: [37, 56], "no-title": [37, 56],
+  "gate-blocked": [6, 114], "gate-open": [6, 114], "gate-mixed": [6, 114], training: [6, 114], hidden: [37, 46], locked: [37, 46], empty: [37, 56], readable: [37, 56], "no-title": [37, 56],
   copies: [6, 112], "own-address": [47, 44], "same-title": [6, 108], "broken-data": [24, 72], data: [24, 72], "dead-link": [8, 104], sitemap: [8, 104], orphan: [10, 102], links: [10, 102],
-  "no-image": [26, 68], card: [26, 68], list: [32, 56], "long-list": [28, 64], brand: [18, 84], patterns: [28, 64], answers: [14, 92], firewall: [28, 64], sample: [20, 90], fixes: [28, 64],
+  "no-image": [26, 68], card: [26, 68], list: [32, 56], "long-list": [28, 64], brand: [18, 84], patterns: [28, 64], answers: [14, 92], firewall: [28, 64], sample: [20, 90], assistant: [4, 114], versus: [6, 114], "robots-test": [10, 100], "page-test": [14, 90], explain: [10, 96], fixes: [28, 64],
 };
 
 /** Decorative by default: the words beside it always carry the meaning. */
@@ -62,7 +68,7 @@ export default function Picture({ name }: { name: PictureName }) {
 }
 
 export const FIX_PICTURES: Record<string, PictureName> = {
-  "search-crawlers-blocked": "gate-blocked", "search-crawlers-partly-blocked": "gate-mixed", noindex: "hidden", "needs-javascript": "empty",
+  "search-crawlers-blocked": "gate-blocked", "search-crawlers-partly-blocked": "gate-mixed", noindex: "hidden", "needs-javascript": "empty", "sign-in-wall": "locked",
   "canonical-home": "copies", "title-missing": "no-title", "title-repeated": "same-title", "structured-data-broken": "broken-data",
   "sitemap-dead-links": "dead-link", "share-image-missing": "no-image",
 };

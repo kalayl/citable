@@ -10,6 +10,7 @@ const destinations = [
   { href: "/", label: "Check a site" },
   { href: "/compare", label: "Compare" },
   { href: "/onboarding", label: "How it works" },
+  { href: "/connect", label: "Use with AI" },
 ];
 
 export default function SiteFrame({ children }: { children: React.ReactNode }) {

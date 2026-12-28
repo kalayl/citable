@@ -38,10 +38,20 @@ const isHome = (url: string) => /^\/(index\.\w+|home\/?)?$/i.test(new URL(url).p
 /** /en or /en-gb is often a deliberate copy of the homepage. */
 const isLocaleHome = (url: string) => /^\/[a-z]{2}([-_][a-z]{2})?\/?$/i.test(new URL(url).pathname);
 
+const SIGN_IN = /(^|\/)(log-?in|sign-?in|sso|auth)(\/|\.\w+$|$)/i;
+/** Pages nobody expects to find in search: signing in, paying, managing an account. Blocking them is good practice. */
+const PRIVATE = /(^|\/)(log-?in|log-?out|sign-?in|sign-?up|sign-?out|register|sso|auth|account|my-account|cart|basket|checkout|admin|wp-admin|password)(\/|\.\w+$|$)/i;
+const pathOf = (url: string) => new URL(url).pathname;
+const asksToSignIn = (url: string) => SIGN_IN.test(pathOf(url)) || /^(login|signin|auth|accounts|sso)\./i.test(new URL(url).hostname);
+
 export interface VerdictInput { ctx: CrawlContext; categories: CategoryResult[]; robots: { status: number; text: string } | null }
 
 export function buildVerdict({ ctx, categories, robots }: VerdictInput): Verdict {
-  const pages = [ctx.homepage, ...ctx.samplePages].filter((p): p is PageData => !!p);
+  const receipts = ctx.panel?.receipts ?? [];
+  const walled = receipts.filter(r => r.outcome === "ok" && r.finalUrl && asksToSignIn(r.finalUrl) && !PRIVATE.test(pathOf(r.requestedUrl))).map(r => r.requestedUrl);
+  const read = [ctx.homepage, ...ctx.samplePages].filter((p): p is PageData => !!p);
+  const open = read.filter(p => !(PRIVATE.test(pathOf(p.url)) || asksToSignIn(p.url)));
+  const pages = open.length ? open : read.slice(0, 1);
   const pageUrls = [...new Set(urls(pages))];
   const readable = robots && (robots.status === 404 || robots.status === 410 || (robots.status === 200 && !/<html[\s>]/i.test(robots.text.slice(0, 500))));
   const robotsText = !readable ? null : robots.status === 200 ? robots.text : "";
@@ -73,6 +83,9 @@ export function buildVerdict({ ctx, categories, robots }: VerdictInput): Verdict
     detail: "Remove the noindex setting from any page you want found.", pages: urls(hidden), change: '<meta name="robots" content="index, follow">' });
 
   // 2. Read
+  if (walled.length) fixes.read.push({ id: "sign-in-wall", askIfDeliberate: true,
+    title: walled.some(isHome) ? `The homepage${walled.length > 1 ? ` and ${count(walled.length - 1, "other page").toLowerCase()} ask` : " asks"} visitors to sign in` : `${count(walled.length, "page asks", "pages ask")} visitors to sign in`,
+    detail: `AI crawlers can't sign in, so they can't read ${walled.length === 1 ? "this page" : "these pages"}. Make ${walled.length === 1 ? "it" : "them"} public, or leave ${walled.length === 1 ? "it" : "them"} out of the sitemap and menus.`, pages: walled });
   const empty = pages.filter(p => emptyWithoutScripts(p.html));
   if (empty.length) fixes.read.push({ id: "needs-javascript",
     title: `${empty.some(p => isHome(p.url)) && empty.length === 1 ? "The homepage is" : count(empty.length, "page") + (empty.length === 1 ? " is" : " are")} almost empty until scripts run`,
@@ -114,7 +127,6 @@ export function buildVerdict({ ctx, categories, robots }: VerdictInput): Verdict
   const deadReferences = samples("llms-txt").filter(s => s.outcome === "missing").length;
   if (deadReferences) tips.push({ id: "llms-txt", text: `llms.txt links to ${count(deadReferences, "page").toLowerCase()} that ${deadReferences === 1 ? "doesn't" : "don't"} exist. The file is optional, but its links should work.` });
 
-  const receipts = ctx.panel?.receipts ?? [];
   const pagesFailed = receipts.filter(r => r.outcome === "failed").map(r => ({ url: r.requestedUrl,
     reason: r.status === 403 || r.status === 401 || r.status === 429 ? "The site refused our crawler" : r.status ? `The site answered with error ${r.status}` : "The page didn't load in time" }));
 

@@ -119,3 +119,26 @@ test('hostile pages cannot stall the check', () => {
   run([page('/', '', '<script></script>' + '<div id=root '.repeat(3000))]);
   assert.ok(Date.now() - started < 4000, `${Date.now() - started}ms`);
 });
+test('pages behind a sign-in are named as asked for, and sign-in screens are not judged as pages', () => {
+  const login = (next: string) => ({ ...page('/auth/login', '<title>Log in</title><meta name="robots" content="noindex">', '<p>Log in</p>'), url: `https://site.test/auth/login?redirect=${next}` });
+  const pages = [page('/'), login('a'), login('b'), page('/docs')];
+  const receipt = (requested: string, final: string) => ({ requestedUrl: `https://site.test${requested}`, finalUrl: final, status: 200, outcome: 'ok' as const, evaluatedTextSha256: null });
+  const v = buildVerdict({ ctx: { baseUrl: 'https://site.test', domain: 'site.test', homepage: pages[0], samplePages: pages.slice(1), sitemapUrls: ['https://site.test/'],
+    panel: { receipts: [receipt('/', pages[0].url), receipt('/features', pages[1].url), receipt('/method', pages[2].url), receipt('/login', pages[2].url), receipt('/docs', pages[3].url)] } } as unknown as CrawlContext, categories: [], robots: { status: 200, text: 'User-agent: *\nDisallow: /auth/' } });
+  assert.deepEqual(v.fixes.map(f => f.id), ['sign-in-wall']);
+  assert.equal(v.fixes[0].title, 'Two pages ask visitors to sign in');
+  assert.deepEqual(v.fixes[0].pages, ['https://site.test/features', 'https://site.test/method']);
+  assert.deepEqual(v.pagesRead, ['https://site.test/', 'https://site.test/docs']);
+});
+test('a homepage that leads to a sign-in screen is said once, and the screen itself is not judged', () => {
+  const login = { ...page('/auth/login', '<title>Farm</title>'), url: 'https://site.test/auth/login' };
+  const receipt = (requested: string) => ({ requestedUrl: `https://site.test${requested}`, finalUrl: login.url, status: 200, outcome: 'ok' as const, evaluatedTextSha256: null });
+  const check = (samplePages: PageData[]) => buildVerdict({ ctx: { baseUrl: 'https://site.test', domain: 'site.test', homepage: login, samplePages, sitemapUrls: ['https://site.test/'], panel: { receipts: [receipt('/'), receipt('/features')] } } as unknown as CrawlContext, categories: [], robots: { status: 200, text: 'User-agent: *\nDisallow: /auth' } });
+  const v = check([page('/docs', '<title>Farm</title>')]);
+  assert.deepEqual(v.fixes.map(f => f.title), ['The homepage and one other page ask visitors to sign in']);
+  assert.equal(check([]).fixes.some(f => f.id === 'sign-in-wall'), true);
+});
+test('articles about signing in are ordinary pages', () => {
+  const v = run([page('/'), page('/blog/login-tips', '<title>Page /</title>')]);
+  assert.deepEqual(v.fixes.map(f => f.id), ['title-repeated']);
+});
