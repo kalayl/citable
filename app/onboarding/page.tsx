@@ -2,48 +2,38 @@ import { CHECK_DOCUMENTATION } from "@/lib/check-documentation";
 import { LegacyScoreNote } from "@/components/MeasurementSummary";
 import Link from "next/link";
 import { AUDIT_METHOD_VERSION } from "@/lib/audit";
-import { CRAWLERS } from "@/lib/crawlers";
+import Picture, { Icon, type PictureName } from "@/components/Pictures";
+import { CRAWLERS, type CrawlerPurpose } from "@/lib/crawlers";
 import { pageMetadata } from "@/lib/page-metadata";
 
 export const metadata = pageMetadata("/onboarding", "How it works", "What LLMScore reads, which AI crawlers it checks, what counts as a fault and what it can't tell you.");
 
-const purposes = { search: "AI search", user: "Opens a page for someone", training: "AI training" };
+const STEPS: [PictureName, string][] = [["gate-open", "Read robots.txt to see who gets in"], ["readable", "Read up to 10 pages, without scripts"], ["fixes", "List what to fix, most serious first"]];
+const FAULTS: [PictureName, string][] = [["gate-blocked", "AI search is blocked"], ["hidden", "A page asks not to be listed"], ["empty", "Empty until scripts run"], ["copies", "Pages say they copy the homepage"], ["no-title", "No title"], ["same-title", "Same title twice"], ["broken-data", "Structured data can't be read"], ["dead-link", "Sitemap lists missing pages"], ["no-image", "Share image is missing"]];
+const LIMITS: [PictureName, string][] = [["answers", "Whether AI mentions you"], ["firewall", "Whether a firewall turns crawlers away"], ["sample", "Pages beyond the 10 we read"]];
+const GROUPS: { id: CrawlerPurpose; title: string }[] = [{ id: "search", title: "AI search" }, { id: "user", title: "Opens a page for someone" }, { id: "training", title: "AI training" }];
 
 export default function OnboardingPage() {
   return (
     <main className="reading">
       <h1>How it works</h1>
-      <p className="lead">LLMScore reads your robots.txt file, your sitemap and up to 10 pages. It then answers three questions: can AI search reach the site, can it read the pages, and are the pages clear?</p>
+      <ol className="tiles steps">{STEPS.map(([picture, label]) => <li key={label}><Picture name={picture} /><span>{label}</span></li>)}</ol>
 
-      <h2>What gets a “Blocked” result</h2>
-      <p>Your robots.txt file turns away a crawler that feeds AI search. This outranks everything else, because a crawler that can&apos;t get in can&apos;t use a good page.</p>
-      <p>Blocking AI training is your choice and never counts against you. Training crawlers and search crawlers have different names, so you can block one and allow the other.</p>
+      <h2>What counts against a site</h2>
+      <ul className="tiles">{FAULTS.map(([picture, label]) => <li key={label}><Picture name={picture} /><span>{label}</span></li>)}</ul>
 
-      <h2>What counts as something to fix</h2>
-      <ul>
-        <li>A page is hidden by robots.txt or a noindex setting.</li>
-        <li>A page is almost empty until scripts run.</li>
-        <li>A page says it is a copy of the homepage.</li>
-        <li>A page has no title, or shares one with another page.</li>
-        <li>Structured data can&apos;t be read.</li>
-        <li>The sitemap lists pages that don&apos;t exist, or a share image is missing.</li>
-      </ul>
-      <p>Everything else, such as a missing main heading or description, is a suggestion. An llms.txt file is optional: having one doesn&apos;t help your result, and not having one doesn&apos;t hurt it.</p>
+      <h2>Blocking AI training is fine</h2>
+      <div className="aside"><Picture name="training" /><p>Search and training use different crawlers. Blocking training doesn&apos;t change your result.</p></div>
 
-      <h2>What we can&apos;t tell you</h2>
-      <ul>
-        <li>Whether AI mentions or links to you. That needs real questions put to ChatGPT, Perplexity and Google.</li>
-        <li>Whether a firewall turns AI crawlers away. robots.txt only shows the rules they are asked to follow.</li>
-        <li>What the rest of your site looks like. We read up to 10 pages.</li>
-      </ul>
+      <h2 id="limits">What we can&apos;t see</h2>
+      <ul className="tiles">{LIMITS.map(([picture, label]) => <li key={label}><Picture name={picture} /><span>{label}</span></li>)}</ul>
 
       <h2>The crawlers we check</h2>
-      <div className="table-scroll"><table><thead><tr><th scope="col">Name in robots.txt</th><th scope="col">Used by</th><th scope="col">What it does</th></tr></thead>
-        <tbody>{CRAWLERS.map(c => <tr key={c.token}><th scope="row"><code>{c.token}</code></th><td>{c.label}</td><td>{purposes[c.purpose]}{c.mayIgnoreRobots ? ". May ignore robots.txt" : ""}</td></tr>)}</tbody></table></div>
-      <p>See the crawler notes from <a href="https://developers.openai.com/api/docs/bots">OpenAI</a>, <a href="https://support.claude.com/en/articles/8896518">Anthropic</a>, <a href="https://docs.perplexity.ai/docs/resources/perplexity-crawlers">Perplexity</a> and <a href="https://developers.google.com/search/docs/crawling-indexing/overview-google-crawlers">Google</a>.</p>
+      <div className="crawler-groups">{GROUPS.map(g => <section key={g.id}><h3><Icon name={g.id} />{g.title}</h3><ul>{CRAWLERS.filter(c => c.purpose === g.id).map(c => <li key={c.token}><code>{c.token}</code></li>)}</ul></section>)}</div>
+      <p>Notes from <a href="https://developers.openai.com/api/docs/bots">OpenAI</a>, <a href="https://support.claude.com/en/articles/8896518">Anthropic</a>, <a href="https://docs.perplexity.ai/docs/resources/perplexity-crawlers">Perplexity</a> and <a href="https://developers.google.com/search/docs/crawling-indexing/overview-google-crawlers">Google</a>. ChatGPT-User and Perplexity-User may ignore robots.txt.</p>
 
-      <h2>Why there is no score out of 100</h2>
-      <p>We used to show one. It gave high marks to sites that blocked every AI crawler, and nobody had shown that a higher number led to more mentions. The old calculation is still available to developers, and is explained below.</p>
+      <h2>Why there is no score</h2>
+      <p>We used to show one out of 100. It gave high marks to sites that blocked every AI crawler.</p>
 
       <details className="technical"><summary>Technical method and the old score</summary><div>
         <section>

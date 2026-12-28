@@ -1,6 +1,7 @@
 import { CHECK_DOCUMENTATION } from "@/lib/check-documentation";
 import type { Metadata } from "next";
 import Link from "next/link";
+import Picture, { type PictureName } from "@/components/Pictures";
 
 import { SITE_URL } from "@/lib/page-metadata";
 
@@ -17,6 +18,21 @@ export const CHECKS = [
   { slug: "ai-visibility", name: "Brand details" },
   { slug: "content-gaps", name: "Content patterns" },
 ] as const;
+
+/** Two pictures show the fault and the fix. One picture means the file or detail is optional. */
+const SHOWN: Record<string, { bad?: [PictureName, string]; good: [PictureName, string] }> = {
+  "llms-txt": { good: ["list", "A list of links, if you want one"] },
+  "llms-full-txt": { good: ["long-list", "Your pages as one text file"] },
+  "json-ld": { bad: ["broken-data", "Broken, so it's ignored"], good: ["data", "Valid, so it can be read"] },
+  robots: { bad: ["gate-blocked", "AI search is turned away"], good: ["training", "Training blocked, search let in"] },
+  extractability: { bad: ["empty", "Empty until scripts run"], good: ["readable", "Text is there from the start"] },
+  sitemap: { bad: ["dead-link", "Lists a page that's gone"], good: ["sitemap", "Every address works"] },
+  canonicals: { bad: ["copies", "Every page points at the homepage"], good: ["own-address", "Each page gives its own address"] },
+  "og-cards": { bad: ["no-image", "The image is missing"], good: ["card", "Picture and title show up"] },
+  "internal-links": { bad: ["orphan", "Nothing links to this page"], good: ["links", "Every page can be reached"] },
+  "ai-visibility": { good: ["brand", "Your name, address and profiles"] },
+  "content-gaps": { good: ["patterns", "A description on each main page"] },
+};
 
 export function checkMetadata(
   slug: string,
@@ -49,13 +65,12 @@ export function Annotation({ children }: { children: React.ReactNode }) {
   return <p className="font-hand text-xl text-accent-600">{children}</p>;
 }
 
-export function Tldr({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="sketch-border-soft mt-8 bg-paper-deep/60 p-5">
-      <p className="font-hand text-lg text-accent-600">In short</p>
-      <p className="mt-2 leading-relaxed text-gray-700">{children}</p>
-    </div>
-  );
+function CheckPictures({ slug }: { slug: string }) {
+  const { bad, good } = SHOWN[slug];
+  return <div className="check-pictures">
+    {bad && <figure className="shown-bad"><Picture name={bad[0]} /><figcaption>{bad[1]}</figcaption></figure>}
+    <figure className={bad ? "shown-good" : undefined}><Picture name={good[0]} /><figcaption>{good[1]}</figcaption></figure>
+  </div>;
 }
 
 export function Section({
@@ -132,7 +147,6 @@ export function CheckShell({
     <main>
 
       <article className="mx-auto w-full max-w-3xl px-6 pb-16 pt-10">
-        <p className="text-sm text-gray-600">{CHECKS.find((check) => check.slug === slug)?.name} check</p>
         <h1 className="mt-3 font-serif text-4xl font-semibold tracking-tight text-gray-900 sm:text-[2.75rem] sm:leading-[1.1]">
           {h1}
         </h1>
@@ -158,18 +172,7 @@ export function CheckShell({
           <p className="font-hand text-lg text-gray-400">
             Other checks
           </p>
-          <ul className="mt-4 grid gap-x-10 gap-y-2 text-sm sm:grid-cols-2">
-            {others.map((c) => (
-              <li key={c.slug}>
-                <Link
-                  href={`/checks/${c.slug}`}
-                  className="text-gray-600 underline decoration-gray-300 underline-offset-4 transition hover:text-accent-600"
-                >
-                  {c.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <ul className="tiles tiles-small">{others.map(c => <li key={c.slug}><Link href={`/checks/${c.slug}`}><Picture name={SHOWN[c.slug].good[0]} /><span>{c.name}</span></Link></li>)}</ul>
         </nav>
       </article>
 
@@ -180,7 +183,8 @@ export function CheckShell({
 export function CheckDocumentation({slug}:{slug:string}) {
  const doc = CHECK_DOCUMENTATION.find(d => d.slug === slug)!;
  return <CheckShell slug={slug} annotation="Bounded observations" h1={doc.title}>
- <Tldr>{doc.summary}</Tldr>
+ <CheckPictures slug={slug} />
+ <p className="check-lead">{doc.summary}</p>
  <Section title="What to do"><p>{doc.action}</p><CodePanel label="Example">{doc.example}</CodePanel></Section>
  <details className="technical"><summary>Technical detail</summary><div>
  <Section title="What the current check observes"><p>{doc.observed}</p></Section>
@@ -188,7 +192,7 @@ export function CheckDocumentation({slug}:{slug:string}) {
  <Section title="How to review the observation"><p>{doc.review}</p></Section>
  <Section title="Illustrative example, not a universal prescription"><p>{doc.interpretation}</p></Section>
  <Section title="Measurement and experimental legacy calculation"><p>Public measurement separates Confirmed issue, Advisory, Unknown, Not applicable and Observed pass. An observed pass applies only to an explicit bounded rule; absence of an emitted failure is not a pass. Missing prerequisites do not earn repair credit.</p><p>{doc.calculation}</p><p>Legacy values are clamped to 0..100 and rounded. They are not readiness certification, risk indicators or predicted citation outcomes. Method changes do not rewrite historical records.</p><Link href="/onboarding" className="underline">Full methodology and fixed weights</Link></Section>
- </div></details>
  <Section title="Sources"><p>These explain the rules behind the check. The result is ours, not theirs.</p><ul>{doc.sources.map(s=><li key={s.url}><a href={s.url} className="underline" rel="noreferrer">{s.label}</a></li>)}</ul></Section>
+ </div></details>
  </CheckShell>;
 }

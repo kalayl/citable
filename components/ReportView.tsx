@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
+import AccessMap, { SEARCHERS } from "./AccessMap";
 import OwnedTracking from "./OwnedTracking";
 import VerdictReport from "./Verdict";
 import { failureCopy, type FailureCopy } from "@/lib/failure-copy";
@@ -39,7 +40,7 @@ export default function ReportView({ domain }: { domain: string }) {
 
   if (failure) return <div className="report-message" role="alert"><h1>{failure.title}</h1><p>{failure.next}</p>
     <div className="report-actions"><button type="button" className="button-main" onClick={() => setAttempt(n => n + 1)}>Try again</button><Link href="/" className="button-quiet">Check another site</Link></div></div>;
-  if (!report) return <div className="report-message" role="status"><h1>Checking {domain}</h1><p>Reading robots.txt, the sitemap and up to 10 pages. This usually takes a few seconds.</p><div className="progress" aria-hidden="true"><span /></div></div>;
+  if (!report) return <div className="report-message" role="status"><h1>Checking {domain}</h1><AccessMap checking rows={SEARCHERS.map(s => ({ ...s, access: "unknown" }))} /></div>;
   return <>
     <VerdictReport key={report.crawledAt} report={report} />
     <div className="report-actions"><button type="button" className="button-quiet" onClick={() => { setReport(null); setFresh(true); setAttempt(n => n + 1); }}>Check again</button><Link href="/" className="button-quiet">Check another site</Link></div>

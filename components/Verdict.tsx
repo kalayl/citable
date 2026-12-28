@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { CrawlerPurpose } from "@/lib/crawlers";
-import { fixesAsText, type Report, type Verdict, type VerdictFix, type VerdictStatus } from "@/lib/report";
+import AccessMap, { rowsFrom, statusOf } from "./AccessMap";
+import Picture, { FIX_PICTURES, Icon, type IconName } from "./Pictures";
+import { fixesAsText, type Report, type Verdict, type VerdictFix, type VerdictQuestion, type VerdictStatus } from "@/lib/report";
 
 const MARKS: Record<VerdictStatus, string> = { blocked: "✕", fix: "!", good: "✓", unknown: "–" };
 
@@ -22,9 +24,10 @@ export function CopyButton({ text, children, quiet }: { text: string; children: 
   return <button type="button" onClick={copy} className={quiet ? "button-quiet" : "button-main"}><span aria-live="polite">{state === "copied" ? "Copied" : state === "failed" ? "Couldn't copy" : children}</span></button>;
 }
 
+export const SHORT: Record<VerdictQuestion["id"], string> = { reach: "Reach", read: "Read", clear: "Clear", mention: "Mentions" };
 export function Questions({ verdict }: { verdict: Verdict }) {
   return <dl className="questions">{verdict.questions.map(q => <div key={q.id} className="question">
-    <dt>{q.question}</dt><dd className="question-status"><StatusMark status={q.status} label={q.label} /></dd><dd className="question-answer">{q.answer}</dd>
+    <dt><Icon name={q.id} size={28} /><span aria-hidden="true">{SHORT[q.id]}</span><span className="sr-only">{q.question}</span></dt><dd><StatusMark status={q.status} label={q.label} /></dd>
   </div>)}</dl>;
 }
 
@@ -37,21 +40,26 @@ function Pages({ pages }: { pages: string[] }) {
 
 function Fix({ fix, onDeliberate }: { fix: VerdictFix; onDeliberate?: () => void }) {
   return <li className="fix">
-    <h3>{fix.title}</h3>
-    <p>{fix.detail}</p>
-    <Pages pages={fix.pages} />
-    {fix.change && <pre tabIndex={0} aria-label="Lines to use"><code>{fix.change}</code></pre>}
-    {(fix.change || fix.askIfDeliberate) && <div className="fix-actions">
-      {fix.change && <CopyButton text={fix.change} quiet>Copy these lines</CopyButton>}
-      {fix.askIfDeliberate && <button type="button" className="button-plain" onClick={onDeliberate}>It&apos;s on purpose, hide this</button>}
-    </div>}
+    {FIX_PICTURES[fix.id] && <Picture name={FIX_PICTURES[fix.id]} />}
+    <div>
+      <h3>{fix.title}</h3>
+      {(fix.change || fix.askIfDeliberate) && <div className="fix-actions">
+        {fix.change && <CopyButton text={fix.change} quiet>Copy the lines</CopyButton>}
+        {fix.askIfDeliberate && <button type="button" className="button-plain" onClick={onDeliberate}>It&apos;s on purpose</button>}
+      </div>}
+      <details className="fix-how"><summary>How to fix it</summary>
+        <p>{fix.detail}</p>
+        <Pages pages={fix.pages} />
+        {fix.change && <pre tabIndex={0} aria-label="Lines to use"><code>{fix.change}</code></pre>}
+      </details>
+    </div>
   </li>;
 }
 
-const PURPOSES: { id: CrawlerPurpose; title: string; note: string }[] = [
-  { id: "search", title: "AI search", note: "Finds pages to use and link in answers." },
-  { id: "user", title: "Opening a page for someone", note: "Some of these may ignore robots.txt." },
-  { id: "training", title: "AI training", note: "Blocking these doesn't remove you from AI search." },
+const PURPOSES: { id: CrawlerPurpose; icon: IconName; title: string; note: string }[] = [
+  { id: "search", icon: "search", title: "AI search", note: "Finds pages to use and link in answers." },
+  { id: "user", icon: "user", title: "Opening a page for someone", note: "Some of these may ignore robots.txt." },
+  { id: "training", icon: "training", title: "AI training", note: "Blocking these doesn't remove you from AI search." },
 ];
 const ACCESS = { allowed: ["good", "Allowed"], partial: ["fix", "Some pages"], blocked: ["blocked", "Blocked"], unknown: ["unknown", "Couldn't check"] } as const;
 
@@ -62,25 +70,25 @@ export default function VerdictReport({ report }: { report: Report }) {
   return <article className="verdict">
     <p className="verdict-site">{report.domain}, checked {new Date(report.crawledAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}. {report.pagesCrawled} {report.pagesCrawled === 1 ? "page" : "pages"} read.</p>
     <h1>{verdict.headline}</h1>
-    <p className="verdict-summary">{verdict.summary}</p>
+    <AccessMap rows={rowsFrom(verdict.crawlers)} read={statusOf(verdict, "read")} clear={statusOf(verdict, "clear")} />
+    <section aria-label="What we checked"><Questions verdict={verdict} /></section>
 
     {verdict.fixes.length > 0 && <section aria-labelledby="fixes-title" className="fixes">
       <div className="fixes-head"><h2 id="fixes-title">What to fix</h2>{fixes.length > 0 && <CopyButton text={fixesAsText({ ...report, verdict: { ...verdict, fixes } })}>{fixes.length === 1 ? "Copy this fix" : "Copy all fixes"}</CopyButton>}</div>
-      {fixes.length > 0 && <p className="fixes-note">Paste the copied text into Claude, Cursor or a message to your developer.</p>}
+      {fixes.length > 0 && <p className="fixes-note">Paste into Claude, Cursor or a message to your developer.</p>}
       <ol>{fixes.map(fix => <Fix key={fix.id} fix={fix} onDeliberate={() => setHidden(ids => [...ids, fix.id])} />)}</ol>
       {hidden.length > 0 && <p className="fixes-hidden">{hidden.length === 1 ? "One item" : `${hidden.length} items`} hidden as deliberate. <button type="button" className="button-plain" onClick={() => setHidden([])}>Show again</button></p>}
     </section>}
 
-    <section aria-labelledby="questions-title"><h2 id="questions-title">What we checked</h2><Questions verdict={verdict} /></section>
-
     <div className="more">
-      {verdict.working.length > 0 && <details><summary>What&apos;s working</summary><ul className="plain-list">{verdict.working.map(w => <li key={w}>{w}</li>)}</ul></details>}
-      {verdict.tips.length > 0 && <details><summary>Worth a look</summary><p>These may suit your site as they are, so they don&apos;t affect the result.</p><ul className="plain-list">{verdict.tips.map(t => <li key={t.id}>{t.text}</li>)}</ul></details>}
-      <details><summary>Every AI crawler we checked</summary>
-        {PURPOSES.map(purpose => <section key={purpose.id} className="crawlers"><h3>{purpose.title}</h3><p>{purpose.note}</p>
+      {verdict.working.length > 0 && <details><summary><Icon name="tick" />What&apos;s working</summary><ul className="plain-list">{verdict.working.map(w => <li key={w}>{w}</li>)}</ul></details>}
+      {verdict.tips.length > 0 && <details><summary><Icon name="idea" />Worth a look</summary><p>Optional. These don&apos;t affect the result.</p><ul className="plain-list">{verdict.tips.map(t => <li key={t.id}>{t.text}</li>)}</ul></details>}
+      <details><summary><Icon name="reach" />Every AI crawler</summary>
+        {PURPOSES.map(purpose => <section key={purpose.id} className="crawlers"><h3><Icon name={purpose.icon} size={20} />{purpose.title}</h3><p>{purpose.note}</p>
           <ul>{verdict.crawlers.filter(c => c.purpose === purpose.id).map(c => <li key={c.token}><span>{c.label} <code>{c.token}</code></span><StatusMark status={ACCESS[c.access][0]} label={ACCESS[c.access][1]} /></li>)}</ul></section>)}
       </details>
-      <details><summary>How we checked</summary>
+      <details><summary><Icon name="search" />How we checked</summary>
+        <dl className="answers">{verdict.questions.map(q => <div key={q.id}><dt>{q.question}</dt><dd>{q.answer}</dd></div>)}</dl>
         <p>We read robots.txt, the sitemap and up to 10 pages, without running scripts. That is close to how many AI crawlers read a site, but it isn&apos;t the whole site.</p>
         <p>We read the rules crawlers are asked to follow. A firewall can still turn them away, and we can&apos;t see that from outside.</p>
         <h3>Pages read</h3><ul className="plain-list">{verdict.pagesRead.map(p => <li key={p}><a href={p} rel="nofollow noreferrer" target="_blank">{p}</a></li>)}</ul>

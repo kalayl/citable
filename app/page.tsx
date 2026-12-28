@@ -1,45 +1,40 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import AuditWidget from "@/components/AuditWidget";
-import { StatusMark } from "@/components/Verdict";
+import GateDemo from "@/components/GateDemo";
+import Picture, { type PictureName } from "@/components/Pictures";
 import { pageMetadata } from "@/lib/page-metadata";
-import { CHECKS } from "./checks/shared";
 
 export const metadata: Metadata = pageMetadata("/", "Can AI search read your website?", "See whether ChatGPT, Claude and Perplexity can reach and read your pages, and get the exact lines to change if they can't. Free, no account.");
+
+const LOOKS: { href: string; picture: PictureName; label: string }[] = [
+  { href: "/checks/robots", picture: "gate-mixed", label: "Who gets in" },
+  { href: "/checks/extractability", picture: "readable", label: "Text without scripts" },
+  { href: "/checks/canonicals", picture: "own-address", label: "Page addresses" },
+  { href: "/checks/json-ld", picture: "data", label: "Structured data" },
+  { href: "/checks/sitemap", picture: "sitemap", label: "Sitemap links" },
+  { href: "/checks/og-cards", picture: "card", label: "Share picture" },
+  { href: "/checks/internal-links", picture: "links", label: "Links between pages" },
+  { href: "/checks/ai-visibility", picture: "brand", label: "Your name and details" },
+  { href: "/checks/content-gaps", picture: "patterns", label: "Descriptions" },
+  { href: "/checks/llms-txt", picture: "list", label: "llms.txt, if you have one" },
+  { href: "/checks/llms-full-txt", picture: "long-list", label: "llms-full.txt, if you have one" },
+  { href: "/onboarding#limits", picture: "answers", label: "Not what AI says about you" },
+];
 
 export default function Home() {
   return <main className="landing">
     <section id="top" className="landing-hero page-frame">
       <div className="hero-copy">
         <h1>Can AI search read your website?</h1>
-        <p>See whether ChatGPT, Claude and Perplexity can reach your pages, and get the exact lines to change if they can&apos;t.</p>
+        <p>Find out what&apos;s in the way, and get the lines that fix it.</p>
         <AuditWidget />
       </div>
-      <figure className="example">
-        <figcaption>Example result</figcaption>
-        <p className="example-headline">ChatGPT search and Perplexity are blocked from this site</p>
-        <ul>
-          <li><span>Can AI search reach it?</span><StatusMark status="blocked" label="Blocked" /></li>
-          <li><span>Can it read the pages?</span><StatusMark status="good" label="Good" /></li>
-          <li><span>Are the pages clear?</span><StatusMark status="fix" label="2 to fix" /></li>
-        </ul>
-        <pre aria-label="Example lines to add to robots.txt"><code>{"User-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: PerplexityBot\nAllow: /"}</code></pre>
-      </figure>
+      <GateDemo />
     </section>
-
-    <section id="how" className="page-frame landing-section">
-      <h2>One block can hide a good site</h2>
-      <div className="landing-columns">
-        <div><h3>Reach</h3><p>Search crawlers and training crawlers have different names. Blocking the wrong one can take you out of ChatGPT&apos;s search answers without you noticing.</p></div>
-        <div><h3>Read</h3><p>Many AI crawlers don&apos;t run scripts. If your text only appears after the page loads, they may see an empty page.</p></div>
-        <div><h3>Understand</h3><p>Repeated titles, wrong page addresses and dead sitemap links make it harder to tell which page answers a question.</p></div>
-      </div>
-      <p className="landing-limit">We check your website, not AI answers. A clean result means AI search can read your site. It doesn&apos;t mean AI will mention you. <Link href="/onboarding">How it works</Link></p>
-    </section>
-
     <section id="checks" className="page-frame landing-section">
-      <h2>Read more about each check</h2>
-      <ul className="check-links">{CHECKS.map(check => <li key={check.slug}><Link href={`/checks/${check.slug}`}>{check.name}</Link></li>)}</ul>
+      <h2>What we look at</h2>
+      <ul className="tiles">{LOOKS.map(l => <li key={l.href}><Link href={l.href}><Picture name={l.picture} /><span>{l.label}</span></Link></li>)}</ul>
     </section>
   </main>;
 }
