@@ -6,13 +6,14 @@ import { createMcpServer } from "@/lib/mcp";
 import { testServerAccess } from "@/lib/server-access";
 import { askSites } from "@/lib/questions";
 import { checkRelease } from "@/lib/release-check";
+import { askDue, track } from "@/lib/mentions";
 import { openPage, searchPages } from "@/lib/site-reading";
 import { createWatch, openLink, runDue, setEmail, viewWatch, WatchProblem } from "@/lib/watch";
 import { readToken } from "@/lib/watch-token";
 import { checkRateLimit, getClientIp } from "@/lib/ratelimit";
 
 export const runtime = "nodejs";
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 /** Hosted assistants share a few addresses between many people, so they get more room than one browser does. */
 const CHECKS_PER_MINUTE = 40;
@@ -28,6 +29,10 @@ export async function POST(req: Request) {
       const email = address ? await setEmail(id, address).catch(error => { if (error instanceof WatchProblem) return error.message; throw error; }) : null;
       after(() => runDue(undefined, id));
       return { link: openLink(id), domain, email };
+    },
+    track: async (link, input) => {
+      const id = readToken(link.trim().split("#").at(-1), "open"); if (!id) return false;
+      await track(id, input, null); after(() => askDue(undefined, id)); return true;
     },
     watched: async link => { const id = readToken(link.trim().split("#").at(-1), "open"); return id ? viewWatch(id) : null; } });
   // No sessions: every request stands alone, so any instance can answer it.

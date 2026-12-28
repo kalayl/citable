@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Picture, { type PictureName } from "./Pictures";
+import WatchMentions from "./WatchMentions";
 import WatchVisits from "./WatchVisits";
 import { CopyButton, StatusMark } from "./Verdict";
 import type { VerdictStatus } from "@/lib/report";
@@ -82,7 +83,7 @@ function Stop({ token }: { token: string }) {
 }
 
 function Watched({ token, back }: { token: string; back: () => void }) {
-  const [view, setView] = useState<WatchView | null>(null), [problem, setProblem] = useState(""), [note, setNote] = useState(""), [busy, setBusy] = useState(false), [email, setEmail] = useState(""), [link, setLink] = useState("");
+  const [view, setView] = useState<WatchView | null>(null), [problem, setProblem] = useState(""), [note, setNote] = useState(""), [busy, setBusy] = useState(false), [email, setEmail] = useState(""), [link, setLink] = useState(""), [mentionNote, setMentionNote] = useState("");
   const tries = useRef(0);
   const load = useCallback(async () => { const v = await call<WatchView>("/api/watch", token); setView(v); saved.add({ token, domain: v.domain }); return v; }, [token]);
   useEffect(() => {
@@ -91,8 +92,8 @@ function Watched({ token, back }: { token: string; back: () => void }) {
     load().catch(e => { setProblem(said(e)); saved.remove(token); });
   }, [load, token]);
   // The first check runs straight away, so look again until it lands.
-  const waiting = !!view && !view.lastRun && !problem;
-  useEffect(() => { if (!waiting) return; const timer = setInterval(() => { if (++tries.current > 30) clearInterval(timer); else load().catch(() => {}); }, 4000); return () => clearInterval(timer); }, [waiting, load]);
+  const waiting = !!view && !problem && (!view.lastRun || !!view.mentions && !view.mentions.answers && !view.mentions.note);
+  useEffect(() => { if (!waiting) return; const timer = setInterval(() => { if (++tries.current > 45) clearInterval(timer); else load().catch(() => {}); }, 4000); return () => clearInterval(timer); }, [waiting, load]);
   const act = async (work: () => Promise<unknown>) => { setBusy(true); setNote(""); try { await work(); await load(); } catch (e) { setNote(said(e)); } finally { setBusy(false); } };
 
   if (problem) return <main className="reading"><h1>We can&apos;t open this</h1><p className="lead">{problem}</p><button type="button" className="button-main" onClick={back}>Watch a site</button></main>;
@@ -113,6 +114,10 @@ function Watched({ token, back }: { token: string; back: () => void }) {
 
     <h2>Real AI visits</h2>
     <WatchVisits visits={view.visits} address={view.visitsAddress} />
+
+    <h2>Does AI mention you?</h2>
+    {mentionNote && <p role="alert" className="visits-error">{mentionNote} {/sign in/i.test(mentionNote) && <a href={`/signin?callbackUrl=${encodeURIComponent("/watch")}`}>Sign in</a>}</p>}
+    <WatchMentions mentions={view.mentions} domain={view.domain} busy={busy} save={data => { setBusy(true); setMentionNote(""); call("/api/watch/mentions", token, "POST", data).then(load).then(() => { tries.current = 0; }).catch(e => setMentionNote(said(e))).finally(() => setBusy(false)); }} stop={() => void act(() => call("/api/watch/mentions", token, "DELETE"))} />
 
     <h2>Alerts</h2>
     {view.email ? <p>{view.emailConfirmed ? <>Emails go to <strong>{view.email}</strong>.</> : <>Waiting for you to confirm <strong>{view.email}</strong>. Check your inbox.</>} <button type="button" className="link-button" disabled={busy} onClick={() => act(() => call("/api/watch", token, "PATCH", { email: null }))}>{view.emailConfirmed ? "Stop emails" : "Use a different address"}</button></p>

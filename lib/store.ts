@@ -8,7 +8,7 @@ export type Row = Record<string, any>;
 export type Runner = (text: string, params?: unknown[]) => Promise<{ rows: Row[] }>;
 export class StoreUnavailable extends Error {}
 
-const VERSION = 3;
+const VERSION = 4;
 const TABLES = `
 CREATE TABLE IF NOT EXISTS watches (
   id text PRIMARY KEY, domain text NOT NULL, frequency text NOT NULL, email text, email_confirmed_at timestamptz,
@@ -27,6 +27,13 @@ CREATE INDEX IF NOT EXISTS watch_events_unsent ON watch_events(at) WHERE urgent 
 CREATE TABLE IF NOT EXISTS watch_mail (address_hash text NOT NULL, at timestamptz NOT NULL DEFAULT now());
 CREATE INDEX IF NOT EXISTS watch_mail_at ON watch_mail(at);
 ALTER TABLE watches ADD COLUMN IF NOT EXISTS visits_at timestamptz;
+ALTER TABLE watches ADD COLUMN IF NOT EXISTS mentions jsonb;
+ALTER TABLE watches ADD COLUMN IF NOT EXISTS ask_at timestamptz;
+ALTER TABLE watches ADD COLUMN IF NOT EXISTS ask_note text;
+CREATE TABLE IF NOT EXISTS ai_answers (
+  id text PRIMARY KEY, watch_id text NOT NULL REFERENCES watches(id) ON DELETE CASCADE, day date NOT NULL DEFAULT current_date, engine text NOT NULL, question text NOT NULL,
+  named boolean NOT NULL, linked boolean NOT NULL, rivals jsonb NOT NULL DEFAULT '[]', sources jsonb NOT NULL DEFAULT '[]', extract text NOT NULL);
+CREATE INDEX IF NOT EXISTS ai_answers_watch ON ai_answers(watch_id, day);
 CREATE TABLE IF NOT EXISTS ai_visits (
   watch_id text NOT NULL REFERENCES watches(id) ON DELETE CASCADE, day date NOT NULL, token text NOT NULL, real integer NOT NULL DEFAULT 0, refused integer NOT NULL DEFAULT 0,
   failed integer NOT NULL DEFAULT 0, other_name integer NOT NULL DEFAULT 0, unproven integer NOT NULL DEFAULT 0, refused_pages jsonb NOT NULL DEFAULT '[]', PRIMARY KEY (watch_id, day, token));

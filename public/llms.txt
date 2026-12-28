@@ -1,12 +1,12 @@
 # LLMScore
 
-> LLMScore checks whether AI search can reach and read a website, and gives the lines to change if it can't. It reads the site, not AI answers, so it doesn't measure mentions or citations.
+> LLMScore checks whether AI search can reach and read a website, and gives the lines to change if it can't. It reads the site. For a site you watch, it can also ask AI your customers' questions every week and show who gets named.
 
 ## Pages
 
 - [Check a site](https://llmscore.io/): Find out whether AI search can reach and read a website.
 - [Compare two websites](https://llmscore.io/compare): The same questions, side by side.
-- [Watch a site](https://llmscore.io/watch): Get an email when AI search is shut out, a page disappears or a fix comes undone.
+- [Watch a site](https://llmscore.io/watch): Get an email when AI search is shut out, a page disappears or a fix comes undone. Count real AI visits, and see whether AI mentions the site.
 - [Get the fix ready](https://llmscore.io/fix): A corrected file, or a pull request on GitHub to approve.
 - [Check before you launch](https://llmscore.io/release-check): Compare a new version with the live site, and stop a release on GitHub if it would hide pages.
 - [Who answers your customers?](https://llmscore.io/questions): Up to 20 customer questions, put to a site and a rival's.
@@ -17,7 +17,7 @@
 ## Use it from an assistant
 
 - [Connect](https://llmscore.io/connect): How to connect Claude, ChatGPT, Cursor and other assistants.
-- MCP server: https://llmscore.io/mcp (Streamable HTTP, no sign-in). Tools: check_website, compare_websites, test_robots_txt, test_page, read_page, find_answer, compare_answers, check_visits, check_release, watch_site, watch_status, check_details.
+- MCP server: https://llmscore.io/mcp (Streamable HTTP, no sign-in). Tools: check_website, compare_websites, test_robots_txt, test_page, read_page, find_answer, compare_answers, check_visits, check_release, watch_site, track_ai_mentions, watch_status, check_details.
 
 ## Checks
 
