@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, newSessionId } from "./credits";
+import { isStripeConfigured } from "./stripe";
 
 /**
  * Anonymous session management (credits layer only).
@@ -20,6 +21,8 @@ export function getOrCreateSessionId(req: NextRequest): {
 }
 
 export function attachSessionCookie(res: NextResponse, sessionId: string): void {
+  // The cookie only links a visitor to paid credits. While everything is free it does nothing, so it isn't set.
+  if (!isStripeConfigured()) return;
   res.cookies.set(SESSION_COOKIE, sessionId, {
     httpOnly: true,
     sameSite: "lax",

@@ -13,6 +13,8 @@ export async function POST(req: Request) {
     await db.execute(sql`INSERT INTO product_events(id, session_id, event, attribution)
       SELECT ${crypto.randomUUID()}, ${value.sessionId}, ${value.event}, ${JSON.stringify(value.attribution)}::jsonb
       WHERE (SELECT count(*) FROM product_events WHERE session_id = ${value.sessionId} AND created_at > now()-interval '1 day') < 100`);
+    // The privacy page promises a year at most. Bounded, so one visit never pays for a long clean-up.
+    await db.execute(sql`DELETE FROM product_events WHERE id IN (SELECT id FROM product_events WHERE created_at < now()-interval '1 year' ORDER BY created_at LIMIT 200)`);
     await captureConsented(value.event, value.attribution, true, value.sessionId);
     return Response.json({ recorded: true });
   } catch (error) { return apiFailure(error); }

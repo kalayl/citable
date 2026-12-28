@@ -1,25 +1,21 @@
-import { pageMetadata } from "@/lib/page-metadata";
+import Link from "next/link";
+import { Icon } from "@/components/Pictures";
+import { pageMetadata, SUPPORT_EMAIL } from "@/lib/page-metadata";
 
-export const metadata = pageMetadata("/terms", "Terms (draft)", "Terms for using LLMScore.");
+export const metadata = pageMetadata("/terms", "Terms", "The terms for using LLMScore's free preview, on the website or through an AI assistant.");
 
 export default function TermsPage() {
-  return (
-    <main className="max-w-2xl mx-auto px-4 py-12">
-      <h1 className="text-3xl font-bold mb-6">Terms of Service</h1>
-      <div className="prose prose-neutral space-y-4">
-        <p className="text-sm text-neutral-500">
-          <strong>Operator identity pending.</strong> These terms require review
-          and approval by the operator before public launch.
-        </p>
-        <h2 className="text-xl font-semibold mt-6">Service</h2>
-        <p>LLMScore provides AI search readiness audits. The audit score is a heuristic estimate, not a guarantee of search ranking or AI citation.</p>
-        <h2 className="text-xl font-semibold mt-6">No warranty</h2>
-        <p>The service is provided "as is" without warranties. Audit results may be incomplete or inaccurate.</p>
-        <h2 className="text-xl font-semibold mt-6">Acceptable use</h2>
-        <p>Do not abuse the audit API, attempt to access other users&apos; data, or use the service for unauthorized crawling.</p>
-        <h2 className="text-xl font-semibold mt-6">Limitations</h2>
-        <p>Visibility measurements use named provider APIs, not ChatGPT consumer UI or Google AI Overviews. Results reflect a point-in-time snapshot.</p>
-      </div>
-    </main>
-  );
+  return <main className="reading">
+    <h1>Terms</h1>
+    <p className="lead">LLMScore is a free preview. By using it, on this website or through an AI assistant, you agree to these terms.</p>
+    <ul className="facts">
+      <li><Icon name="read" size={28} /><div><h2>What a result means</h2><p>We read up to 10 public pages and say what may stop AI search reading them. A result can be incomplete or wrong. It doesn&apos;t promise that AI will find, mention or recommend a website.</p></div></li>
+      <li><Icon name="tick" size={28} /><div><h2>Check changes before you make them</h2><p>You decide what to change on your website. Test the lines we suggest first, and keep a copy of what was there.</p></div></li>
+      <li><Icon name="reach" size={28} /><div><h2>Use it fairly</h2><p>Check public websites only. Don&apos;t overload our service or anyone else&apos;s, get around its limits, or try to reach other people&apos;s data.</p></div></li>
+      <li><Icon name="again" size={28} /><div><h2>It may change</h2><p>This is a preview, so features can change, pause or stop. We&apos;ll say so here before we charge for anything.</p></div></li>
+      <li><Icon name="shield" size={28} /><div><h2>No guarantees</h2><p>We provide LLMScore as it is, without warranties, as far as the law allows. Nothing here limits rights or responsibilities that can&apos;t be limited by law.</p></div></li>
+    </ul>
+    <p>See also <Link href="/privacy">Privacy</Link>. Questions? Write to <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.</p>
+    <p className="updated">Last updated 28 December 2026.</p>
+  </main>;
 }

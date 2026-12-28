@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 export const SITE_URL = "https://llmscore.io";
+export const SUPPORT_EMAIL = "support@llmscore.io";
 /** Every page states its own address. A site-wide default would tell search engines each page is a copy of the homepage. */
 export function pageMetadata(path: string, title: string, description: string, options: { index?: boolean } = {}): Metadata {
   const url = path === "/" ? SITE_URL : SITE_URL + path;
