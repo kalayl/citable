@@ -50,7 +50,8 @@ export function buildVerdict({ ctx, categories, robots }: VerdictInput): Verdict
   const receipts = ctx.panel?.receipts ?? [];
   const walled = receipts.filter(r => r.outcome === "ok" && r.finalUrl && asksToSignIn(r.finalUrl) && !PRIVATE.test(pathOf(r.requestedUrl))).map(r => r.requestedUrl);
   const read = [ctx.homepage, ...ctx.samplePages].filter((p): p is PageData => !!p);
-  const pages = read.length === 1 ? read : read.filter(p => p === ctx.homepage || !(PRIVATE.test(pathOf(p.url)) || asksToSignIn(p.url)));
+  const open = read.filter(p => !(PRIVATE.test(pathOf(p.url)) || asksToSignIn(p.url)));
+  const pages = open.length ? open : read.slice(0, 1);
   const pageUrls = [...new Set(urls(pages))];
   const readable = robots && (robots.status === 404 || robots.status === 410 || (robots.status === 200 && !/<html[\s>]/i.test(robots.text.slice(0, 500))));
   const robotsText = !readable ? null : robots.status === 200 ? robots.text : "";
@@ -83,7 +84,7 @@ export function buildVerdict({ ctx, categories, robots }: VerdictInput): Verdict
 
   // 2. Read
   if (walled.length) fixes.read.push({ id: "sign-in-wall", askIfDeliberate: true,
-    title: walled.some(isHome) ? "The homepage asks visitors to sign in" : `${count(walled.length, "page asks", "pages ask")} visitors to sign in`,
+    title: walled.some(isHome) ? `The homepage${walled.length > 1 ? ` and ${count(walled.length - 1, "other page").toLowerCase()} ask` : " asks"} visitors to sign in` : `${count(walled.length, "page asks", "pages ask")} visitors to sign in`,
     detail: `AI crawlers can't sign in, so they can't read ${walled.length === 1 ? "this page" : "these pages"}. Make ${walled.length === 1 ? "it" : "them"} public, or leave ${walled.length === 1 ? "it" : "them"} out of the sitemap and menus.`, pages: walled });
   const empty = pages.filter(p => emptyWithoutScripts(p.html));
   if (empty.length) fixes.read.push({ id: "needs-javascript",
