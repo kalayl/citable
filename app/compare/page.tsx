@@ -2,313 +2,53 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import MeasurementSummary, { LegacyScoreNote } from "@/components/MeasurementSummary";
-import type { PublicMeasurement } from "@/lib/audit-measurement";
+import { StatusMark } from "@/components/Verdict";
+import { failureCopy, type FailureCopy } from "@/lib/failure-copy";
+import type { Report } from "@/lib/report";
 
-type Issue = {
-  severity: "critical" | "warning" | "pass";
-  message: string;
-  fix: string;
-  locked?: boolean;
-};
+type Pair = { you: Report; them: Report };
 
-type CategoryResult = {
-  name: string;
-  key?: string;
-  score: number;
-  issues: Issue[];
-};
-
-type AuditResult = {
-  measurement?: PublicMeasurement;
-  domain: string;
-  url: string;
-  overallScore: number;
-  categories: CategoryResult[];
-  crawledAt: string;
-  pagesCrawled?: number;
-};
-
-type Delta = {
-  category: string;
-  youScore: number;
-  themScore: number;
-  diff: number;
-};
-
-type CompareResponse = {
-  you: AuditResult;
-  them: AuditResult;
-  deltas: Delta[];
-};
-
-function Gauge({ score, domain, label }: { score: number; domain: string; label: string }) {
-  return (
-    <div className="flex flex-col items-center">
-      <svg width="130" height="130" viewBox="0 0 120 120" aria-hidden="true">
-        <circle
-          cx="60" cy="60" r="52" fill="none"
-          stroke="#E2E5E0" strokeWidth="3"
-        />
-        <circle
-          cx="60" cy="60" r="52" fill="none"
-          stroke="#6B7280"
-          strokeWidth="4" strokeLinecap="round"
-          strokeDasharray={`${(score / 100) * 2 * Math.PI * 52} ${2 * Math.PI * 52}`}
-          transform="rotate(-90 60 60)"
-        />
-        <text x="60" y="58" textAnchor="middle" className="fill-gray-900"
-          fontSize="30" fontWeight="600" fontFamily="var(--font-sans)">
-          {score}
-        </text>
-        <text x="60" y="78" textAnchor="middle" className="fill-gray-400"
-          fontSize="12" fontFamily="var(--font-sans)">
-          legacy / 100
-        </text>
-      </svg>
-      <p className="mt-2 font-hand text-base text-gray-600">{label}</p>
-      <p className="font-mono text-xs text-gray-400">{domain}</p>
-    </div>
-  );
-}
-
-function UrlInput({
-  label,
-  value,
-  onChange,
-  placeholder,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  placeholder: string;
-}) {
-  return (
-    <div className="flex-1">
-      <p className="mb-1.5 font-hand text-sm text-gray-500">{label}</p>
-      <div className="sketch-border flex items-center gap-2 bg-white px-3 py-2.5 transition focus-within:border-accent-500">
-        <span className="text-sm text-gray-400">https://</span>
-        <input
-          type="text"
-          inputMode="url"
-          required
-          autoComplete="url"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={placeholder}
-          aria-label={label}
-          className="w-full bg-transparent text-sm text-gray-900 placeholder-gray-400 outline-none"
-        />
-      </div>
-    </div>
-  );
+function Address({ id, label, value, onChange, placeholder }: { id: string; label: string; value: string; onChange: (value: string) => void; placeholder: string }) {
+  return <div><label htmlFor={id}>{label}</label><input id={id} type="text" inputMode="url" required autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} /></div>;
 }
 
 export default function ComparePage() {
   const [you, setYou] = useState("");
   const [them, setThem] = useState("");
-  const [state, setState] = useState<"idle" | "loading" | "done" | "error">("idle");
-  const [data, setData] = useState<CompareResponse | null>(null);
-  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [pair, setPair] = useState<Pair | null>(null);
+  const [failure, setFailure] = useState<FailureCopy | null>(null);
 
   async function run(e: React.FormEvent) {
     e.preventDefault();
-    if (!you.trim() || !them.trim()) return;
-    setState("loading");
-    setError("");
-    setData(null);
-
+    if (loading || !you.trim() || !them.trim()) return;
+    setLoading(true); setFailure(null); setPair(null);
     try {
-      const res = await fetch("/api/compare", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ you: you.trim(), them: them.trim() }),
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error || `Comparison failed (${res.status})`);
-      }
-      const json: CompareResponse = await res.json();
-      setData(json);
-      setState("done");
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Comparison failed");
-      setState("error");
-    }
+      const res = await fetch("/api/compare", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ you: you.trim(), them: them.trim() }) });
+      const body = await res.json().catch(() => ({}));
+      if (res.ok) setPair(body);
+      else if (/same domain/.test(body.error ?? "")) setFailure({ title: "Those are the same website", next: "Enter two different addresses." });
+      else setFailure(failureCopy(body, res.status, body.domain ?? "one of those sites"));
+    } catch { setFailure({ title: "We lost the connection", next: "Check you're online, then try again." }); }
+    finally { setLoading(false); }
   }
 
-  const overallDiff = data ? data.you.overallScore - data.them.overallScore : 0;
-
-  return (
-    <main>
-      <section className="compare-canvas">
-        <div>
-          <h1 className="mt-6 font-sans text-4xl font-extrabold tracking-tight text-gray-900 sm:text-5xl">
-            Compare website readiness
-          </h1>
-          <p className="mt-4 max-w-2xl text-base leading-relaxed text-gray-600">
-            Audit two public websites with the same eleven checks. Compare bounded findings and review experimental legacy values separately. Different scopes and purposes can invalidate interpretation.
-          </p>
-        </div>
-
-        <form
-          onSubmit={run}
-          className="sketch-card mt-10 flex flex-col gap-4 p-5 sm:flex-row sm:items-end"
-        >
-          <UrlInput label="your site" value={you} onChange={setYou} placeholder="yourdomain.com" />
-          <p className="hidden pb-3 font-hand text-lg text-gray-400 sm:block">vs</p>
-          <UrlInput label="competitor" value={them} onChange={setThem} placeholder="competitor.com" />
-          <button
-            type="submit"
-            disabled={state === "loading"}
-            className="sketch-btn bg-accent-600 px-6 py-3 text-sm font-medium text-white disabled:opacity-60"
-          >
-            {state === "loading" ? "Comparing…" : "Compare"}
-          </button>
-        </form>
-
-        {state === "idle" && <div className="comparison-guide"><h2 className="text-lg font-semibold">An exploratory website comparison</h2><p>Both URLs use eleven category rules, but page coverage and applicability may differ. Category gaps do not establish comparable adequacy or business impact.</p><p>This is a website check, not a measurement of mentions or citations in model answers. For those, use a private provider panel.</p></div>}
-
-        {state === "loading" && (
-          <div className="sketch-card mt-8 p-6">
-            <div className="flex items-center justify-around gap-4 max-sm:flex-col">
-              {[you, them].map((u, i) => (
-                <div key={i} className="flex items-center gap-3 text-sm text-gray-500">
-                  <span className="h-2 w-2 animate-pulse-soft rounded-full bg-accent-500" />
-                  Auditing {u.replace(/^https?:\/\//, "")}…
-                </div>
-              ))}
-            </div>
-            <div className="ink-bar mx-auto mt-4 h-1.5 max-w-md overflow-hidden bg-gray-100">
-              <div className="ink-bar h-full w-1/3 animate-pulse-soft bg-accent-100" />
-            </div>
-          </div>
-        )}
-
-        {state === "error" && (
-          <div className="sketch-card mt-8 p-6" role="alert">
-            <p className="text-sm text-gray-700">
-              <span className="font-medium text-red-500">Comparison failed:</span>{" "}
-              {error}
-            </p>
-            <p className="mt-2 text-xs text-gray-400">
-              Check both URLs are correct and publicly accessible, then try again.
-            </p>
-          </div>
-        )}
-
-        {state === "done" && data && (
-          <div className="mt-8 space-y-8">
-            <MeasurementSummary measurement={data.you.measurement} /><MeasurementSummary measurement={data.them.measurement} /><LegacyScoreNote />
-            {/* Legacy values */}
-            <div className="sketch-card p-6">
-              <div className="flex items-start justify-around gap-6 max-sm:flex-col max-sm:items-center">
-                <Gauge
-                  score={data.you.overallScore}
-                  domain={data.you.domain}
-                  label="you"
-                />
-                <div className="text-center max-sm:mt-2">
-                  <p className="font-hand text-xl text-gray-400">vs</p>
-                  <p
-                    className="mt-1 font-serif text-3xl font-semibold tabular-nums text-gray-600"
-                  >
-                    {overallDiff > 0 ? "+" : ""}
-                    {overallDiff}
-                  </p>
-                  <p className="mt-1 text-xs text-gray-400">overall delta</p>
-                </div>
-                <Gauge
-                  score={data.them.overallScore}
-                  domain={data.them.domain}
-                  label="competitor"
-                />
-              </div>
-              <div className="mt-6 border-t border-gray-200 pt-4 text-center">
-                <p className="font-hand text-lg text-accent-600">
-                  {overallDiff > 0
-                    ? `Your experimental legacy score is ${overallDiff} points higher.`
-                    : overallDiff < 0
-                      ? `Their experimental legacy score is ${-overallDiff} points higher. Review the category gaps below.`
-                      : "The overall experimental legacy scores are equal."}
-                </p>
-                <div className="mt-3 flex flex-col justify-center gap-2 sm:flex-row">
-                  <Link
-                    href={`/report/${data.you.domain}`}
-                    className="sketch-btn bg-accent-600 px-5 py-2.5 text-sm font-medium text-white"
-                  >
-                    Audit {data.you.domain} in full
-                  </Link>
-                  <Link
-                    href={`/report/${data.them.domain}`}
-                    className="sketch-btn border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700"
-                  >
-                    Audit {data.them.domain} in full
-                  </Link>
-                </div>
-              </div>
-            </div>
-
-            {/* Per-category comparison */}
-            <div className="sketch-card p-6">
-              <p className="font-hand text-base text-accent-600">
-                Category by category
-              </p>
-              <p className="mt-1 text-xs text-gray-400">
-                Exploratory legacy differences, not wins, readiness certification or verified improvements.
-              </p>
-              <div className="mt-5 space-y-5">
-                {data.deltas.map((d, i) => {
-                  const youWin = d.diff > 0;
-                  const tie = d.diff === 0;
-                  const rowTone = "text-gray-600";
-                  return (
-                    <div key={d.category}>
-                      <div className="flex items-baseline justify-between text-sm">
-                        <span className="font-medium text-gray-700">{d.category === "AI visibility" ? "Brand and entity metadata" : d.category}<MeasurementSummary category={data.you.categories.find(c => c.name === d.category) || {}} measurement={data.you.measurement} /><MeasurementSummary category={data.them.categories.find(c => c.name === d.category) || {}} measurement={data.them.measurement} /></span>
-                        <span className={`font-mono tabular-nums font-medium ${rowTone}`}>
-                          {tie ? "even" : youWin ? "▲" : "▼"}{" "}
-                          {tie ? "" : `${Math.abs(d.diff)}`}
-                          <span className="ml-2 text-gray-400">
-                            {d.youScore} vs {d.themScore}
-                          </span>
-                        </span>
-                      </div>
-                      {/* dual bars */}
-                      <div className="mt-1.5 space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="w-10 shrink-0 font-hand text-[11px] text-gray-400">you</span>
-                          <div className="ink-bar h-1.5 flex-1 overflow-hidden bg-gray-100">
-                            <div
-                              className="ink-bar h-full origin-left animate-bar-grow bg-gray-500"
-                              style={{ width: `${d.youScore}%`, animationDelay: `${i * 70}ms` }}
-                            />
-                          </div>
-                          <span className="w-7 shrink-0 text-right font-mono text-[11px] tabular-nums text-gray-500">
-                            {d.youScore}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="w-10 shrink-0 font-hand text-[11px] text-gray-400">them</span>
-                          <div className="ink-bar h-1.5 flex-1 overflow-hidden bg-gray-100">
-                            <div
-                              className="ink-bar h-full origin-left animate-bar-grow bg-gray-400"
-                              style={{ width: `${d.themScore}%`, animationDelay: `${i * 70 + 35}ms` }}
-                            />
-                          </div>
-                          <span className="w-7 shrink-0 text-right font-mono text-[11px] tabular-nums text-gray-500">
-                            {d.themScore}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        )}
-      </section>
-    </main>
-  );
+  const sites = pair ? [pair.you, pair.them] : [];
+  return <main className="report page-frame">
+    <h1 className="compare-title">Compare two websites</h1>
+    <p className="verdict-summary">See which one AI search can reach and read.</p>
+    <form onSubmit={run} className="compare-form audit-form" aria-busy={loading}>
+      <Address id="compare-you" label="Your website" value={you} onChange={setYou} placeholder="yourdomain.com" />
+      <Address id="compare-them" label="Another website" value={them} onChange={setThem} placeholder="theirdomain.com" />
+      <button type="submit" disabled={loading}>{loading ? "Checking" : "Compare"}</button>
+    </form>
+    {loading && <div className="audit-note" role="status"><p>Reading both websites. This usually takes a few seconds.</p><div className="progress" aria-hidden="true"><span /></div></div>}
+    {failure && <div className="audit-note" role="alert"><p><strong>{failure.title}.</strong> {failure.next}</p></div>}
+    {pair && <section aria-label="Comparison">
+      <div className="compare-verdicts">{sites.map(s => <div key={s.domain}><h2>{s.domain}</h2><p>{s.verdict.headline}.</p><p><Link href={`/report/${encodeURIComponent(s.domain)}`}>Open the report for {s.domain}</Link></p></div>)}</div>
+      <table className="compare-table"><thead><tr><th scope="col">Question</th>{sites.map(s => <th scope="col" key={s.domain}>{s.domain}</th>)}</tr></thead>
+        <tbody>{pair.you.verdict.questions.map((q, i) => <tr key={q.id}><th scope="row">{q.question}</th>{sites.map(s => <td key={s.domain}><StatusMark status={s.verdict.questions[i].status} label={s.verdict.questions[i].label} /></td>)}</tr>)}</tbody></table>
+      <p className="fixes-note">We read up to 10 pages from each site, so this compares a sample rather than everything on them.</p>
+    </section>}
+  </main>;
 }

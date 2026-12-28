@@ -24,6 +24,8 @@ function transportFault(error:unknown,stage:'dns'|'request'):never {
   const code=error&&typeof error==='object'&&'code' in error?String(error.code):'';
   if(/^(E(NOTFOUND|AI_AGAIN|CONNRESET|CONNREFUSED|HOSTUNREACH|NETUNREACH|PIPE|PROTO)$|ERR_(TLS_|SSL_)|CERT_|DEPTH_ZERO_SELF_SIGNED_CERT$|SELF_SIGNED_CERT_IN_CHAIN$|UNABLE_TO_VERIFY_LEAF_SIGNATURE$)/.test(code))throw fault('transport',stage,'Transport failed');
   if(code==='ETIMEDOUT')throw fault('timeout',stage,'Fetch timeout');
+  // Hosts report a failed name lookup with many different codes. The system call identifies all of them.
+  if(stage==='dns'&&'syscall' in (error as object)&&(error as {syscall?:unknown}).syscall==='getaddrinfo')throw fault('transport',stage,'Name lookup failed');
   throw error;
 }
 

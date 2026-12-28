@@ -10,6 +10,7 @@ import {z} from "zod";
 import {validateFrozenPanel} from "@/lib/audit-panel";
 import {jsonBody,apiFailure,ApiError} from "@/lib/tenant";
 import {auditFailureResponse} from '@/lib/audit-failure';
+import { toReport } from '@/lib/verdict';
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -37,9 +38,9 @@ function gateResult(result: AuditResult): AuditResult & { locked: boolean } {
 }
 
 export async function POST(req: NextRequest) {
-  let body: { url: string; fresh?:boolean; panelUrls?:string[] };
+  let body: { url: string; fresh?:boolean; panelUrls?:string[]; view?:'report' };
   try {
-    body = z.object({url:z.string().max(2048),fresh:z.boolean().optional(),panelUrls:z.array(z.string().max(2048)).min(1).max(10).optional()}).strict().parse(await jsonBody(req));
+    body = z.object({url:z.string().max(2048),fresh:z.boolean().optional(),panelUrls:z.array(z.string().max(2048)).min(1).max(10).optional(),view:z.literal('report').optional()}).strict().parse(await jsonBody(req));
   } catch(e) {
     if(e instanceof ApiError)return apiFailure(e);
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
@@ -90,6 +91,11 @@ export async function POST(req: NextRequest) {
     await trackAuditCompleted(norm.domain, result.overallScore, sessionId);
 
     // Early access (Stripe not configured): everything is free, no gating.
+    if (body.view === 'report') {
+      const res = NextResponse.json(toReport(result));
+      if (isNew) attachSessionCookie(res, sessionId);
+      return res;
+    }
     let payload: AuditResult & { locked?: boolean; pricing?: unknown } = result;
     if (billingEnabled) {
       const fullAccess = await canAccessFullReport(sessionId, norm.domain);

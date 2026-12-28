@@ -1,22 +1,24 @@
 # LLMScore
 
-> Website audit observations for AI-search review. Confirmed issue, Advisory, Unknown, Not applicable and bounded Observed pass are distinct. No AI-answer visibility or citation outcomes are measured. Experimental legacy numbers are not readiness certification or risk indicators.
+> LLMScore checks whether AI search can reach and read a website, and gives the lines to change if it can't. It reads the site, not AI answers, so it doesn't measure mentions or citations.
 
 ## Pages
 
-- [Home](https://llmscore.io/): Run a public website audit and inspect the findings.
-- [Methodology](https://llmscore.io/onboarding): Measurement contract, actual legacy calculations, weights, coverage and limitations.
+- [Check a site](https://llmscore.io/): Find out whether AI search can reach and read a website.
+- [Compare two websites](https://llmscore.io/compare): The same questions, side by side.
+- [How it works](https://llmscore.io/onboarding): What is read, which crawlers are checked, what counts as a fault and what can't be told.
+- [LLMScoreBot](https://llmscore.io/bot): What our crawler reads and how to block it.
 
-## Check documentation
+## Checks
 
-- [llms.txt: optional page reference](https://llmscore.io/checks/llms-txt): Observed checks, prerequisites, manual interpretation, limitations and experimental legacy calculation.
-- [llms-full.txt: expanded text observations](https://llmscore.io/checks/llms-full-txt): Observed checks, prerequisites, manual interpretation, limitations and experimental legacy calculation.
-- [JSON-LD: syntax versus semantics](https://llmscore.io/checks/json-ld): Observed checks, prerequisites, manual interpretation, limitations and experimental legacy calculation.
-- [Crawler rules: purpose and policy](https://llmscore.io/checks/robots): Observed checks, prerequisites, manual interpretation, limitations and experimental legacy calculation.
-- [Static content and heading observations](https://llmscore.io/checks/extractability): Observed checks, prerequisites, manual interpretation, limitations and experimental legacy calculation.
-- [Sitemap discovery and bounded URL status](https://llmscore.io/checks/sitemap): Observed checks, prerequisites, manual interpretation, limitations and experimental legacy calculation.
-- [Canonical declaration syntax and intent](https://llmscore.io/checks/canonicals): Observed checks, prerequisites, manual interpretation, limitations and experimental legacy calculation.
-- [Social-card metadata and bounded image status](https://llmscore.io/checks/og-cards): Observed checks, prerequisites, manual interpretation, limitations and experimental legacy calculation.
-- [Sampled internal link union, not click depth](https://llmscore.io/checks/internal-links): Observed checks, prerequisites, manual interpretation, limitations and experimental legacy calculation.
-- [Brand and entity metadata](https://llmscore.io/checks/ai-visibility): Observed checks, prerequisites, manual interpretation, limitations and experimental legacy calculation.
-- [Content patterns and page-purpose review](https://llmscore.io/checks/content-gaps): Observed checks, prerequisites, manual interpretation, limitations and experimental legacy calculation.
+- [llms.txt](https://llmscore.io/checks/llms-txt): an optional file of links for AI tools.
+- [llms-full.txt](https://llmscore.io/checks/llms-full-txt): an optional longer text version.
+- [JSON-LD](https://llmscore.io/checks/json-ld): structured data and whether it can be read.
+- [AI crawler rules](https://llmscore.io/checks/robots): which crawlers robots.txt lets in.
+- [Readable content](https://llmscore.io/checks/extractability): text and headings in the first response.
+- [Sitemap](https://llmscore.io/checks/sitemap): whether listed pages exist.
+- [Canonical tags](https://llmscore.io/checks/canonicals): whether each page states its own address.
+- [Share cards](https://llmscore.io/checks/og-cards): titles, descriptions and images for links.
+- [Internal links](https://llmscore.io/checks/internal-links): links between the pages read.
+- [Brand details](https://llmscore.io/checks/ai-visibility): what a site says about its own organisation.
+- [Content patterns](https://llmscore.io/checks/content-gaps): page types and descriptions.

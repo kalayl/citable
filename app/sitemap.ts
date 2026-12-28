@@ -1,6 +1,6 @@
 import { MetadataRoute } from "next"
+import { SITE_URL } from "@/lib/page-metadata"
 
-const SITE_URL = "https://llmscore.io"
 
 const CHECK_SLUGS = [
   "llms-txt",
@@ -16,26 +16,7 @@ const CHECK_SLUGS = [
   "content-gaps",
 ]
 
+// lastModified is left out: claiming every page changed "now" teaches crawlers to ignore the date.
 export default function sitemap(): MetadataRoute.Sitemap {
-  const now = new Date()
-  return [
-    {
-      url: SITE_URL,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 1.0,
-    },
-    {
-      url: `${SITE_URL}/signin`,
-      lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.5,
-    },
-    ...CHECK_SLUGS.map((slug) => ({
-      url: `${SITE_URL}/checks/${slug}`,
-      lastModified: now,
-      changeFrequency: "monthly" as const,
-      priority: 0.8,
-    })),
-  ]
+  return ["", "/compare", "/onboarding", "/bot", "/support", "/privacy", "/terms", ...CHECK_SLUGS.map(slug => `/checks/${slug}`)].map(path => ({ url: SITE_URL + path }));
 }

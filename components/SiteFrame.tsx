@@ -4,19 +4,17 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import AccountMenu from "./AccountMenu";
 import Logo from "./Logo";
+import SiteFooter from "./SiteFooter";
 
 const destinations = [
-  { href: "/", label: "Audit" },
+  { href: "/", label: "Check a site" },
   { href: "/compare", label: "Compare" },
-  { href: "/monitoring", label: "Monitoring" },
-  { href: "/visibility", label: "API panels" },
-  { href: "/schedules", label: "History" },
-  { href: "/sharing", label: "Sharing" },
+  { href: "/onboarding", label: "How it works" },
 ];
 
 export default function SiteFrame({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const publicPage = pathname === "/" || pathname.startsWith("/checks/");
+  const publicPage = pathname === "/" || pathname.startsWith("/checks/") || pathname.startsWith("/report/") || pathname === "/compare";
   return (
     <div className={publicPage ? "public-surface" : "app-surface"}>
       <a className="skip-link" href="#content">Skip to content</a>
@@ -31,12 +29,12 @@ export default function SiteFrame({ children }: { children: React.ReactNode }) {
             <summary>Menu</summary>
             <nav aria-label="Mobile navigation">
               {destinations.map(({ href, label }) => <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}>{label}</Link>)}
-              <Link href="/onboarding">Methodology</Link>
             </nav>
           </details>
         </div>
       </header>
       <div id="content" tabIndex={-1}>{children}</div>
+      <SiteFooter />
     </div>
   );
 }

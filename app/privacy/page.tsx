@@ -1,4 +1,6 @@
-export const metadata = { title: "Privacy draft - LLMScore" };
+import { pageMetadata } from "@/lib/page-metadata";
+
+export const metadata = pageMetadata("/privacy", "Privacy notice (draft)", "What LLMScore stores and why.");
 export default function PrivacyPage() {
   return <main className="max-w-2xl mx-auto px-4 py-12"><h1 className="text-3xl font-bold">Privacy notice: operator approval required</h1>
     <p className="mt-4">This is a technical disclosure draft, not an approved legal policy. Legal operator identity, contact address, jurisdiction, retention schedule and subprocessors must be approved before public launch.</p>

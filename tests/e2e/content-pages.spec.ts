@@ -1,20 +1,14 @@
 import { test, expect } from "@playwright/test";
 
 const PAGES = [
-  { slug: "llms-txt", h1: /llms\.txt/i },
-  { slug: "llms-full-txt", h1: /llms-full\.txt/i },
-  { slug: "json-ld", h1: /JSON-LD/i },
-  { slug: "robots", h1: /GPTBot|robots/i },
-  { slug: "extractability", h1: /extractab/i },
-  { slug: "sitemap", h1: /sitemap/i },
-  { slug: "canonicals", h1: /canonical/i },
-  { slug: "og-cards", h1: /OG|cards/i },
-  { slug: "internal-links", h1: /internal linking/i },
+  { slug: "llms-txt", h1: /llms\.txt/ }, { slug: "llms-full-txt", h1: /llms-full\.txt/ }, { slug: "json-ld", h1: /JSON-LD/ },
+  { slug: "robots", h1: /robots\.txt/ }, { slug: "extractability", h1: /Readable content/ }, { slug: "sitemap", h1: /Sitemap/ },
+  { slug: "canonicals", h1: /Canonical/ }, { slug: "og-cards", h1: /Share cards/ }, { slug: "internal-links", h1: /Internal links/ },
 ];
 
 test.describe("content pages", () => {
   for (const { slug, h1 } of PAGES) {
-    test(`/checks/${slug} loads with H1 and TL;DR`, async ({ page }) => {
+    test(`/checks/${slug} loads with H1 and summary`, async ({ page }) => {
       const res = await page.goto(`/checks/${slug}`);
       expect(res?.status()).toBe(200);
 
@@ -23,8 +17,8 @@ test.describe("content pages", () => {
       await expect(heading).toHaveCount(1);
       await expect(heading).toContainText(h1);
 
-      // TL;DR block present
-      await expect(page.getByText("TL;DR", { exact: true })).toBeVisible();
+      // Short summary present
+      await expect(page.getByText("In short", { exact: true })).toBeVisible();
 
       // Canonical tag points at the right URL
       const canonical = page.locator('link[rel="canonical"]');
@@ -35,7 +29,7 @@ test.describe("content pages", () => {
 
       // CTA back to the audit widget
       await expect(
-        page.getByRole("link", { name: /run this check on your site/i })
+        page.getByRole("link", { name: /check my site/i })
       ).toBeVisible();
     });
   }

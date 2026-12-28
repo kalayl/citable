@@ -32,6 +32,8 @@ export interface AuditResult {
   measurement?: import("./audit-measurement").PublicMeasurement;
   legacyScore?: { experimental: true; certification: false; riskIndicator: false; calculation: string; weights: Record<string, number>; limitations: string[] };
   trackingEvidence?: {version:'native-inputs-v1';receipts:import('./audit-inputs').InputReceipt[];checks:import('./audit-checks').AtomicCheck[];limitations:string[]};
+  /** Plain answer shown to visitors. Absent on results saved before it existed. */
+  verdict?: import('./verdict').Verdict;
   domain: string;
   url: string;
   overallScore: number;

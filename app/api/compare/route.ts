@@ -5,6 +5,8 @@ import { checkRateLimit, getClientIp } from "@/lib/ratelimit";
 import { isStripeConfigured } from "@/lib/stripe";
 import { getRecord } from "@/lib/credits";
 import type { AuditResult } from "@/lib/types";
+import { auditFailureResponse } from "@/lib/audit-failure";
+import { toReport } from "@/lib/verdict";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -12,7 +14,7 @@ export const maxDuration = 60;
 /** Run an audit for a domain, preferring the 1h cache when fresh. */
 async function auditFor(url: string, domain: string): Promise<AuditResult> {
   const cached = await getCachedAudit(domain);
-  if (cached) return cached;
+  if (cached?.verdict) return cached;
   return runAudit(url);
 }
 
@@ -71,47 +73,21 @@ export async function POST(req: NextRequest) {
     return res;
   }
 
+  let failedDomain: string | undefined;
+  const namingSite = <T,>(domain: string, work: Promise<T>) => work.catch(e => { failedDomain ??= domain; throw e; });
   try {
     const [youResult, themResult] = await Promise.all([
-      auditFor(you, youNorm.domain),
-      auditFor(them, themNorm.domain),
+      namingSite(youNorm.domain, auditFor(you, youNorm.domain)),
+      namingSite(themNorm.domain, auditFor(them, themNorm.domain)),
     ]);
 
-    const youByKey = new Map(
-      youResult.categories.map((c) => [c.key ?? c.name, c]),
-    );
-    const themByKey = new Map(
-      themResult.categories.map((c) => [c.key ?? c.name, c]),
-    );
-    const keys = new Set([...youByKey.keys(), ...themByKey.keys()]);
-
-    const deltas = Array.from(keys)
-      .map((key) => {
-        const youCat = youByKey.get(key);
-        const themCat = themByKey.get(key);
-        const name = youCat?.name ?? themCat?.name ?? key;
-        const youScore = youCat?.score ?? 0;
-        const themScore = themCat?.score ?? 0;
-        return {
-          category: name,
-          youScore,
-          themScore,
-          diff: youScore - themScore,
-        };
-      })
-      .sort((a, b) => a.diff - b.diff);
-
-    const res = NextResponse.json({
-      you: youResult,
-      them: themResult,
-      deltas,
-      comparison: {experimentalLegacy:true, aggregateComparable:false, limitations:["Fixed category rules do not establish matched scope, applicability or purpose.","Numeric differences are not readiness certification, risk indicators or verified improvements."]},
-    });
+    const res = NextResponse.json({ you: toReport(youResult), them: toReport(themResult) });
     if (isNew) attachSessionCookie(res, sessionId);
     return res;
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Comparison failed";
-    const res = NextResponse.json({ error: message }, { status: 500 });
+    const failure = auditFailureResponse(e);
+    const res = NextResponse.json({ ...failure.body, domain: failedDomain }, { status: failure.status });
+    res.headers.set("Cache-Control", "no-store");
     if (isNew) attachSessionCookie(res, sessionId);
     return res;
   }

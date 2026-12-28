@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { auditCache } from "@/db/schema";
 import { AuditResult, CategoryResult, CrawlContext, PageData } from "./types";
-import { fetchTextObservation, matchAll, withFetchSignal, type TextObservation } from "./http";
+import { fetchText, fetchTextObservation, matchAll, withFetchSignal, type TextObservation } from "./http";
 import { AuditFailure, type FetchFailure } from './audit-failure';
 import { safeUrl } from "./safety";
 import { auditLlmsTxt } from "./auditors/llms-txt";
@@ -23,6 +23,7 @@ import { priorityFixes } from './auditors/util';
 import { withAuditInputs, withInputConsumer, recordInput, type InputReceipt } from './audit-inputs';
 import { buildMeasurement, issueOutcome, LEGACY_NOTICE, LEGACY_WEIGHTS } from "./audit-measurement";
 import { atomicChecks } from './audit-checks';
+import { buildVerdict } from './verdict';
 
 export const AUDIT_METHOD_VERSION = "heuristic-readiness-v9-blockquote-entries-fetch-receipts";
 export function isCurrentAudit(result: AuditResult): boolean {
@@ -217,11 +218,13 @@ export async function runAudit(
     const ctx = await buildContext(norm.baseUrl, norm.domain,options.panelUrls,scopedRead);
     if (!ctx.homepage) throw new AuditFailure(ctx.homepageFailure??{kind:'unknown',upstreamStatus:null,stage:null});
 
+    // Kept from the crawler check so the verdict never reads robots.txt a second time.
+    let robots: Awaited<ReturnType<typeof fetchText>> = null;
     const categories: CategoryResult[] = await Promise.all([
       withInputConsumer('llms-txt',()=>auditLlmsTxt(ctx)),
       withInputConsumer('llms-full',()=>auditLlmsFull(ctx)),
       withInputConsumer('json-ld',()=>auditJsonLd(ctx)),
-      withInputConsumer('robots',()=>auditRobots(ctx)),
+      withInputConsumer('robots',()=>auditRobots(ctx,async(url,timeout)=>robots=await fetchText(url,timeout))),
       withInputConsumer('extractability',()=>auditExtractability(ctx)),
       withInputConsumer('sitemap',()=>auditSitemap(ctx)),
       withInputConsumer('canonicals',()=>auditCanonicals(ctx)),
@@ -245,6 +248,7 @@ export async function runAudit(
     const topFixes = priorityFixes(categories);
 
     const result: AuditResult = {
+      verdict: buildVerdict({ ctx, categories, robots }),
       measurement,
       legacyScore: {experimental:true,certification:false,riskIndicator:false,calculation:LEGACY_NOTICE,weights:LEGACY_WEIGHTS,limitations:['Fixed-weight legacy heuristics retain unknown-input and optional-convention behavior; not a measurement of adequacy.','Brand and entity metadata attainable ceiling is 75/100; external identity and unused allowance are not evaluated.']},
       trackingEvidence:{version:'native-inputs-v1',receipts,checks,limitations:['Only bounded confirmed rules have atomic identities; unrepresented rules remain not measured.','All actual auxiliary calls retained by consumer; discovery scopes may differ.','No aggregate comparability or accuracy claim.']},

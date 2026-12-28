@@ -1,12 +1,10 @@
+import { pageMetadata } from "@/lib/page-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import AuthButtons from "@/components/AuthButtons";
 import SignInForm from "@/components/SignInForm";
 
-export const metadata: Metadata = {
-  title: "Sign in — LLMScore",
-  description: "Sign in to LLMScore to manage credits, subscriptions and fixes.",
-};
+export const metadata = pageMetadata("/signin", "Sign in", "Sign in to LLMScore.", { index: false });
 
 export default function SignInPage() {
   return (

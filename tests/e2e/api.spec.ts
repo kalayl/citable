@@ -1,7 +1,8 @@
 import { test, expect } from "@playwright/test";
 
 test.describe("API endpoints", () => {
-  test("POST /api/audit with valid URL returns audit result", async ({
+  // Reads a real website, so it needs the internet and a configured rate limiter.
+  (process.env.LIVE_AUDIT ? test : test.skip)("POST /api/audit with valid URL returns audit result", async ({
     request,
   }) => {
     const res = await request.post("/api/audit", {

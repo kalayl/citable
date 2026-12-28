@@ -1,31 +1,25 @@
-import Link from "next/link";
-import Logo from "@/components/Logo";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import ReportView from "@/components/ReportView";
+import { safeUrl } from "@/lib/safety";
 
-export default async function ReportPage({
-  params,
-}: {
-  params: Promise<{ domain: string }>;
-}) {
-  const { domain } = await params;
-  const decoded = decodeURIComponent(domain);
+type Props = { params: Promise<{ domain: string }> };
 
-  return (
-    <main className="min-h-screen bg-white text-gray-900">
-      <header className="border-b border-gray-100">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
-          <Link href="/">
-            <Logo />
-          </Link>
-          <Link
-            href="/"
-            className="text-sm text-gray-500 hover:text-gray-900"
-          >
-            New audit
-          </Link>
-        </div>
-      </header>
-      <ReportView domain={decoded} />
-    </main>
-  );
+/** Only a plain public hostname makes a report page, so the address can't put arbitrary words on it. */
+function hostname(raw: string): string | null {
+  try {
+    const value = decodeURIComponent(raw).toLowerCase(), url = safeUrl(value);
+    return url.host === value ? value : null;
+  } catch { return null; }
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const domain = hostname((await params).domain);
+  return { title: domain ? `Can AI search read ${domain}?` : "Page not found", robots: { index: false, follow: false } };
+}
+
+export default async function ReportPage({ params }: Props) {
+  const domain = hostname((await params).domain);
+  if (!domain) notFound();
+  return <main className="report page-frame"><ReportView domain={domain} /></main>;
 }

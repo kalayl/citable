@@ -80,20 +80,7 @@ export default function AccountMenu() {
               </p>
             )}
           </div>
-          <a
-            href="/#pricing"
-            className="block rounded px-3 py-2 text-gray-700 hover:bg-gray-50"
-            onClick={() => setOpen(false)}
-          >
-            Preview availability
-          </a>
-          <a
-            href="/#pricing"
-            className="block rounded px-3 py-2 text-gray-700 hover:bg-gray-50"
-            onClick={() => setOpen(false)}
-          >
-            Preview scope
-          </a>
+          {[["/monitoring", "Monitoring"], ["/visibility", "API panels"], ["/schedules", "History"], ["/sharing", "Sharing"]].map(([href, label]) => <a key={href} href={href} className="block rounded px-3 py-2 text-gray-700 hover:bg-gray-50" onClick={() => setOpen(false)}>{label}</a>)}
           <button
             type="button"
             onClick={() => signOut({ callbackUrl: "/" })}

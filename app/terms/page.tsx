@@ -1,4 +1,6 @@
-export const metadata = { title: "Terms — LLMScore" };
+import { pageMetadata } from "@/lib/page-metadata";
+
+export const metadata = pageMetadata("/terms", "Terms (draft)", "Terms for using LLMScore.");
 
 export default function TermsPage() {
   return (

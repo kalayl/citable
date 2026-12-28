@@ -1,34 +1,20 @@
-export const metadata = { title: "Support — LLMScore" };
+import Link from "next/link";
+import { pageMetadata } from "@/lib/page-metadata";
+export const metadata = pageMetadata("/support", "Support", "Help with LLMScore checks and what they can and can't tell you.");
 
 export default function SupportPage() {
   return (
-    <main className="max-w-2xl mx-auto px-4 py-12">
-      <h1 className="text-3xl font-bold mb-6">Support</h1>
-      <div className="space-y-4 text-neutral-700">
-        <div>
-          <h2 className="text-xl font-semibold mb-2">Getting help</h2>
-          <p>For issues, questions, or feedback, please contact the operator (support channel to be published before launch).</p>
-        </div>
-        <div>
-          <h2 className="text-xl font-semibold mb-2">Incident response</h2>
-          <ol className="list-decimal list-inside space-y-1">
-            <li>Check the health endpoint at <code>/api/health</code></li>
-            <li>Review Sentry for errors (if configured)</li>
-            <li>Check database connectivity</li>
-            <li>Verify environment variables are set</li>
-            <li>Contact the operator for production issues</li>
-          </ol>
-        </div>
-        <div>
-          <h2 className="text-xl font-semibold mb-2">Known limitations</h2>
-          <ul className="list-disc list-inside space-y-1">
-            <li>Audit scores are heuristic, not measured visibility</li>
-            <li>PR fixes and payments are disabled during early access</li>
-            <li>Visibility measurement requires an OpenAI API key and daily budget</li>
-            <li>Results may vary between runs due to provider API variability</li>
-          </ul>
-        </div>
-      </div>
+    <main className="reading">
+      <h1>Support</h1>
+      <p className="lead">LLMScore is a free preview, and it doesn&apos;t have a support address yet. These answers cover the usual questions.</p>
+      <h2>The check couldn&apos;t read my site</h2>
+      <p>Some sites block automated visits. If yours does, AI search crawlers may be turned away too. Ask whoever runs your hosting or firewall to allow the crawlers listed on <Link href="/onboarding">How it works</Link>.</p>
+      <h2>I fixed something but the result is the same</h2>
+      <p>Results are kept for up to an hour. Choose “Check again” under your report to read the site afresh.</p>
+      <h2>The result says a block I put there on purpose is a problem</h2>
+      <p>Choose “It&apos;s on purpose, hide this” next to it. Only you see that change, and it lasts until you leave the page.</p>
+      <h2>Does a clean result mean AI will mention me?</h2>
+      <p>No. It means AI search can read your site. What it says depends on much more, including what other sites say about you.</p>
     </main>
   );
 }

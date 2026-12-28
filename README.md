@@ -2,6 +2,16 @@
 
 API-authoritative heuristic AI-search readiness audits. The validated core scores 11 categories and returns issues, recommendation text and sampled-page provenance. This is not a measurement of real AI answers, citations, rankings or conversions.
 
+## What visitors see
+
+A plain verdict, not a score: can AI search reach the site, can it read the pages, and are the pages clear?
+
+- `lib/crawlers.ts` lists the AI crawlers by purpose and reads robots.txt the way RFC 9309 describes.
+- `lib/verdict.ts` turns a finished audit into the verdict. A blocked AI search crawler always gives **Blocked**. Only clear faults are fixes; matters of taste are tips.
+- `lib/report.ts` is the small shape the pages use. Ask for it with `POST /api/audit {"url":"...","view":"report"}` or `GET /api/audit/<domain>?view=report`.
+
+The old 0 to 100 score stays in the full API response for existing tools. It isn't shown on the site.
+
 ## Start here
 
 The existing checkout and installed dependencies provide the API, local stdio MCP server, minimal CLI and shared Node TypeScript client. No separately published SDK or remotely hosted MCP service is provided.
@@ -32,6 +42,7 @@ npm run lint                 # limited static hygiene, not ESLint
 npm test                     # safety and existing deterministic unit tests
 npm run mcp:test             # red failures fail the command; fixtures, not live audits
 npm run build
+npx playwright test             # needs a build and AUTH_SECRET; set PLAYWRIGHT_CHROME to use an installed Chrome
 ```
 
 Database/integration acceptance has separate prerequisites and is not implied by unit fixtures or dependency readiness. Preserve existing protected deployments and operator documentation.
