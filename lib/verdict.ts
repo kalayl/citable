@@ -19,7 +19,7 @@ const wordCount = (text: string) => text.split(/\s+/).filter(Boolean).length;
  * Nearly no text, plus a sign that scripts are expected to supply it. Short static pages are left alone.
  * Uses the parser throughout: page text is untrusted, and patterns that backtrack across it can be made very slow.
  */
-function emptyWithoutScripts(html: string): boolean {
+export function emptyWithoutScripts(html: string): boolean {
   if (!staticElements(html, "script").length) return false;
   const notes = staticElements(html, "noscript").map(n => stripTags(n.rawText.slice(0, 5000)));
   const words = wordCount(stripTags(html)) - wordCount(notes.join(" ")) - wordCount(titleValues(html).join(" "));
@@ -27,23 +27,23 @@ function emptyWithoutScripts(html: string): boolean {
   const emptyRoot = staticElements(html, "#root, #app, #__next, #__nuxt, #svelte").some(n => !n.text.trim());
   return emptyRoot || notes.some(note => /javascript/i.test(note));
 }
-function noindex(html: string, names = ["robots", "googlebot"]): boolean {
+export function noindex(html: string, names = ["robots", "googlebot"]): boolean {
   return names.some(name => metadataValues(html, "name", name).some(v => /(^|[\s,])(noindex|none)([\s,]|$)/i.test(v)));
 }
-function canonicalOf(page: PageData): string | null {
+export function canonicalOf(page: PageData): string | null {
   const href = staticElements(page.html, "link").find(n => n.getAttribute("rel")?.toLowerCase().split(/\s+/).includes("canonical"))?.getAttribute("href")?.trim();
   if (!href) return null;
   try { return new URL(href, page.url).href; } catch { return null; }
 }
-const isHome = (url: string) => /^\/(index\.\w+|home\/?)?$/i.test(new URL(url).pathname);
+export const isHome = (url: string) => /^\/(index\.\w+|home\/?)?$/i.test(new URL(url).pathname);
 /** /en or /en-gb is often a deliberate copy of the homepage. */
 const isLocaleHome = (url: string) => /^\/[a-z]{2}([-_][a-z]{2})?\/?$/i.test(new URL(url).pathname);
 
 const SIGN_IN = /(^|\/)(log-?in|sign-?in|sso|auth)(\/|\.\w+$|$)/i;
 /** Pages nobody expects to find in search: signing in, paying, managing an account. Blocking them is good practice. */
-const PRIVATE = /(^|\/)(log-?in|log-?out|sign-?in|sign-?up|sign-?out|register|sso|auth|account|my-account|cart|basket|checkout|admin|wp-admin|password)(\/|\.\w+$|$)/i;
+export const PRIVATE = /(^|\/)(log-?in|log-?out|sign-?in|sign-?up|sign-?out|register|sso|auth|account|my-account|cart|basket|checkout|admin|wp-admin|password)(\/|\.\w+$|$)/i;
 const pathOf = (url: string) => new URL(url).pathname;
-const asksToSignIn = (url: string) => SIGN_IN.test(pathOf(url)) || /^(login|signin|auth|accounts|sso)\./i.test(new URL(url).hostname);
+export const asksToSignIn = (url: string) => SIGN_IN.test(pathOf(url)) || /^(login|signin|auth|accounts|sso)\./i.test(new URL(url).hostname);
 
 export interface VerdictInput { ctx: CrawlContext; categories: CategoryResult[]; robots: { status: number; text: string } | null; server?: ServerAccess | null }
 

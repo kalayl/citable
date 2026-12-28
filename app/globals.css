@@ -365,6 +365,7 @@ button.map-mark { cursor: pointer; } button.map-mark svg { inline-size: 28px; bl
 .watched-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-block: 20px 8px; }
 .watch-strip { display: flex; flex-wrap: wrap; gap: 4px; margin-block: 14px 18px; } .watch-strip li { inline-size: 18px; block-size: 28px; border-radius: 3px; background: #b6beb2; } .watch-strip .strip-good { background: var(--good); } .watch-strip .strip-fix { background: var(--warn); } .watch-strip .strip-blocked { background: var(--bad); }
 .watch-events > li { padding-block: 14px; border-block-start: 1px solid var(--rule); } .watch-events ul li { display: grid; grid-template-columns: 104px 1fr; gap: 12px; padding-block: 6px; } .watch-events p { margin: 0; } .watch-events .fix-pages li { display: block; }
+.release-result { margin-block-start: 28px; } .release-result h2 { margin-block-end: 14px; } .release-more { margin-block-start: 20px; } .release-more ul { padding-inline-start: 20px !important; list-style: disc !important; margin-block-end: 12px; } .reading p + .button-main { margin-block-start: 8px; }
 .watch-end { margin-block-start: 28px !important; }
 .tool-tiles strong { display: block; } .tool-tiles a { text-decoration: none !important; }
 @media (max-width: 760px) { .watch-email > div { grid-template-columns: 1fr; } .watch-events ul li { grid-template-columns: 1fr; gap: 2px; } }

@@ -21,6 +21,7 @@ import { safeUrl } from "./safety";
 import { StayOut, type Robots } from "./site-reading";
 import type { AuditResult, CrawlContext, PageData } from "./types";
 import { buildVerdict, robotsTextOf, toReport } from "./verdict";
+import { ReleaseAddress, releaseText, type ReleaseResult } from "./release-check";
 import { WatchProblem, type Frequency, type WatchView } from "./watch";
 import { addressKey, readLine, summariseVisits, type AddressAnswer, type Visit } from "./visits";
 
@@ -32,6 +33,7 @@ export interface McpBackend {
   open(url: string): Promise<{ page: PinnedResponse; robots: Robots }>;
   server(url: string, robots: string | null): Promise<ServerAccess | null>;
   search(baseUrl: string, question: string): Promise<{ pages: PageData[]; known: number }>;
+  release(input: { live?: string; preview?: string; robots?: string }): Promise<ReleaseResult>;
   watch(site: string, frequency: Frequency, email?: string): Promise<{ link: string; domain: string; email: string | null }>;
   watched(link: string): Promise<WatchView | null>;
   addresses(items: { token: string; address: string }[]): Promise<Record<string, AddressAnswer>>;
@@ -84,13 +86,14 @@ Start with check_website. Work through the fixes in order. If a fix says to ask 
 - read_page: what a crawler that runs no scripts receives from one page. Your own browsing tool may show a cached, shortened or rendered copy.
 - find_answer: whether a site answers a question in text a crawler can read, and which passage does.
 - check_visits: which AI crawler visits in a server log were real, and what the server gave them. This is the only proof of what happens to the real crawlers.
+- check_release: compare a preview, or a new robots.txt, with the live site before it goes out.
 - watch_site: keep checking a site and email the owner when something breaks. Ask before using it, because it sets up a repeating check. watch_status reads the result.
 Before publishing a change, test it with test_robots_txt or test_page. After publishing, call check_website with fresh set to true.
 Blocking AI training crawlers is a separate choice and never a fault. Optional items are not faults.
 LLMScore reads the site, not AI answers, so never present a clean result as proof that AI mentions or recommends the site. There is no score.`;
 
 export function createMcpServer(backend: McpBackend): McpServer {
-  const server = new McpServer({ name: "llmscore", title: "LLMScore", version: "1.2.0", websiteUrl: SITE_URL }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: "llmscore", title: "LLMScore", version: "1.3.0", websiteUrl: SITE_URL }, { instructions: INSTRUCTIONS });
   const address = z.string().min(1).max(2048);
   const looks = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true };
   const local = { ...looks, openWorldHint: false };
@@ -121,7 +124,7 @@ export function createMcpServer(backend: McpBackend): McpServer {
       throw said ? new ToolProblem(`${said.title}. ${said.next}`) : error;
     }
   }
-  const telling = <T,>(work: () => Promise<T>): Promise<T> => work().catch(error => { throw error instanceof WatchProblem ? new ToolProblem(error.message) : error; });
+  const telling = <T,>(work: () => Promise<T>): Promise<T> => work().catch(error => { throw error instanceof WatchProblem || error instanceof ReleaseAddress ? new ToolProblem(error.message) : error; });
   const safely = <A,>(work: (args: A) => Promise<Reply>) => async (args: A): Promise<Reply> => {
     try { return await work(args); } catch (error) {
       if (!(error instanceof ToolProblem)) console.error("[mcp] tool failed:", error);
@@ -229,6 +232,15 @@ export function createMcpServer(backend: McpBackend): McpServer {
           ...report.visitors.map(v => `| ${v.token} (${v.label}) | ${v.requests} | ${v.real + v.viaProxy}${v.viaProxy ? ` (${v.viaProxy} reported by a proxy)` : ""} | ${v.notListed} | ${v.unproven} | ${v.got.page} | ${v.got.refused} | ${v.got.failed} | ${v.lastReal ?? "none"} |`), "",
           ...report.visitors.filter(v => v.refusedPages.length).map(v => `${v.token} was refused at: ${v.refusedPages.map(p => p.replace(/[^\x21-\x7e]/g, "")).join(", ")}`)] : [`Read ${count(lines.length, "line")}. A log line needs the visitor's name (user agent) to be checked.`]),
         "", "Real means the address is on the company's published list. Not listed usually means something else borrowed the name."].join("\n").trim(), { ...report });
+    }));
+
+  server.registerTool("check_release", { title: "Check a release before launch", annotations: looks,
+    description: "Compare a new version of a website with the live one, before it goes out. Reads the same pages on both and says whether the release would shut out AI search crawlers, remove pages, add noindex, leave pages empty without scripts or put them behind a sign-in. Reports only what gets worse. Give a public preview address, the text of a new robots.txt, or both. To run it on every change in GitHub, see https://llmscore.io/release-check.",
+    inputSchema: { live: address.optional().describe("The live website, such as example.com. Leave it out if the site isn't live yet."), preview: address.optional().describe("A public address of the new version, such as https://my-branch.vercel.app"), robots_txt: z.string().max(100_000).optional().describe("The full text of the new robots.txt, if you have it") } },
+    safely(async ({ live, preview, robots_txt }: { live?: string; preview?: string; robots_txt?: string }) => {
+      await admit();
+      const result = await telling(() => backend.release({ live, preview, robots: robots_txt }));
+      return reply(releaseText(result), { ...result });
     }));
 
   server.registerTool("watch_site", { title: "Watch a site for changes", annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },

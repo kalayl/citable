@@ -17,9 +17,10 @@ export const sendMail: Send = async mail => {
     });
     if (res.ok) return "sent";
     // The status and the service's own error name say what to put right, and hold nothing about the reader.
-    const name = String((await res.json().catch(() => ({})))?.name ?? "").replace(/[^a-z_]/gi, "").slice(0, 60);
-    console.error(`[email] not sent: ${res.status} ${name}`);
-    return [401, 403].includes(res.status) ? "off" : "failed";
+    const said = await res.json().catch(() => ({})), badKey = /api key/i.test(String(said?.message ?? ""));
+    const name = String(said?.name ?? "").replace(/[^a-z_]/gi, "").slice(0, 60);
+    console.error(`[email] not sent: ${res.status} ${badKey ? "the API key is wrong" : name}`);
+    return badKey || [401, 403].includes(res.status) ? "off" : "failed";
   } catch (error) { console.error("[email] not sent:", error instanceof Error ? error.name : "unknown"); return "failed"; }
 };
 
