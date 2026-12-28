@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
-const none = { level: "no", url: null, heading: null, text: null, missing: ["x"] };
-export const RESULT = { headline: "You cover 1 of 4 questions. rival.example covers 1.", you: { domain: "shop.example", pagesRead: 31, pagesFound: 120 }, them: { domain: "rival.example", pagesRead: 18, pagesFound: 18 }, rows: [
-  { question: "Do you repair electric bikes?", group: "behind", you: { ...none, missing: ["repair", "electric"] }, them: { level: "yes", url: "https://rival.example/repairs", heading: "Repairs", text: "We repair every make of electric bike, usually within three days.", missing: [] } },
+const none = { level: "no", url: null, heading: null, text: null, lacks: "" };
+export const RESULT = { judgedBy: "ai", headline: "You cover 1 of 4 questions. rival.example covers 1.", you: { domain: "shop.example", pagesRead: 31, pagesFound: 120 }, them: { domain: "rival.example", pagesRead: 18, pagesFound: 18 }, rows: [
+  { question: "Do you repair electric bikes?", group: "behind", you: { ...none }, them: { level: "yes", url: "https://rival.example/repairs", heading: "Repairs", text: "We repair every make of electric bike, usually within three days.", lacks: "" } },
   { question: "Can I return a sale item?", group: "nobody", you: none, them: none },
-  { question: "Which bike suits a ten-year-old?", group: "level", you: { level: "part", url: "https://shop.example/children/a-rather-long-address-for-a-page", heading: "Children", text: "Our children's bikes come in four sizes.", missing: ["ten"] }, them: { level: "part", url: "https://rival.example/kids", heading: null, text: "Kids' bikes.", missing: ["ten", "suits"] } },
-  { question: "How much does delivery cost?", group: "ahead", you: { level: "yes", url: "https://shop.example/delivery", heading: "Delivery", text: "Delivery costs £4, or nothing over £50.", missing: [] }, them: none }] };
+  { question: "Which bike suits a ten-year-old?", group: "level", you: { level: "part", url: "https://shop.example/children/a-rather-long-address-for-a-page", heading: "Children", text: "Our children's bikes come in four sizes.", lacks: "which size fits a ten-year-old" }, them: { level: "part", url: "https://rival.example/kids", heading: null, text: "Kids' bikes.", lacks: "sizes by age" } },
+  { question: "How much does delivery cost?", group: "ahead", you: { level: "yes", url: "https://shop.example/delivery", heading: "Delivery", text: "Delivery costs £4, or nothing over £50.", lacks: "" }, them: none }] };
 for (const width of [1280, 360]) test(`questions are compared side by side at ${width}px`, async ({ page }) => {
   let sent = ""; await page.setViewportSize({ width, height: 844 });
   await page.route("**/api/questions", route => { sent = route.request().postData()!; return route.fulfill({ json: RESULT }); });

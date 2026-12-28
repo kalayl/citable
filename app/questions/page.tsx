@@ -11,6 +11,6 @@ export default function QuestionsPage() {
     <Questions />
     <h2>How it works</h2>
     <ol className="tiles steps">{STEPS.map(([picture, label]) => <li key={label}><Picture name={picture} /><span>{label}</span></li>)}</ol>
-    <p>Your AI can do this too, and judge the meaning. <a href="/connect">Connect it</a>, then give it your questions.</p>
+    <p>Your AI can do this too. <a href="/connect">Connect it</a>, then give it your questions.</p>
   </main>;
 }

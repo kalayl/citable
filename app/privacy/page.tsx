@@ -25,7 +25,7 @@ export default function PrivacyPage() {
         <p>We count visits and actions, such as starting a check, under a random number kept in your browser. The websites you check are left out, and we keep the counts for up to a year. You can turn this off at the bottom of any page.</p></div></li>
       <li><Icon name="shield" size={28} /><div><h2>Who else handles it</h2>
         <p>Vercel hosts the site in the United States and keeps short-term technical logs. A database company stores what&apos;s described above. GitHub or Google handles sign-in if you choose it. Resend delivers alerts and handles email to our support address.</p>
-        <p>Questions to AI services are switched off. We&apos;ll update this page before that changes.</p></div></li>
+        <p>If you compare answers to customer questions, those questions and short passages from the websites go to OpenAI, through Vercel, to be judged. We don&apos;t send who you are, and we don&apos;t keep the questions. Nothing else goes to an AI service.</p></div></li>
       <li><Icon name="mention" size={28} /><div><h2>Your choices</h2>
         <p>Write to {mail} to get a copy of your data, correct it, or have it or your account deleted. If you&apos;re in the UK and unhappy with our answer, you can complain to the <a href="https://ico.org.uk/make-a-complaint/">Information Commissioner&apos;s Office</a>.</p></div></li>
     </ul>

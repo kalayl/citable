@@ -14,7 +14,7 @@ function root(word: string): string {
   return w.replace(/(?:ies|ied|y)$/, "i").replace(/(?:ing|ers?|ed|es|e|s)$/, m => w.length - m.length >= 3 ? "" : m).replace(/(.)\1$/, "$1");
 }
 /** Different words people use for the same thing. A question about "shipping" should find a page about "delivery". */
-const SAME: Map<string, string> = new Map([["cost", "price", "pricing", "prices", "fee", "charge", "rate", "tariff", "expensive", "cheap"], ["delivery", "shipping", "ship", "postage", "dispatch"], ["return", "refund", "exchange"], ["buy", "purchase", "order"],
+const SAME: Map<string, string> = new Map([["cost", "price", "pricing", "prices", "fee", "charge", "tariff", "expensive", "cheap"], ["delivery", "shipping", "ship", "postage", "dispatch"], ["return", "refund", "exchange"], ["buy", "purchase", "order"],
   ["job", "career", "vacancy", "hiring", "recruitment"], ["phone", "telephone", "call"], ["cancel", "cancellation"], ["guarantee", "warranty"], ["book", "booking", "reservation", "reserve"], ["area", "region", "location"], ["fix", "repair", "mend"], ["safe", "safety", "secure", "security"]]
   .flatMap(group => group.map(word => [root(word), root(group[0])] as const)));
 const meaning = (word: string) => { const r = root(word); return SAME.get(r) ?? r; };
