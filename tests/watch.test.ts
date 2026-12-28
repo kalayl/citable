@@ -95,4 +95,4 @@ test('the web addresses need the right link, and email links do only their own j
   assert.equal((await stopClick(new Request(stop, { method: 'POST' }))).status, 200); assert.equal((await viewWatch(id))!.email, null); assert.equal((await post(confirm)).status, 404);
   assert.equal((await DELETE(ask(makeToken(id, 'open')))).status, 200); assert.equal((await GET(ask(makeToken(id, 'open')))).status, 404);
 });
-test('anyone may call the schedule, because it only does due work', async () => { assert.deepEqual(await (await run()).json(), { checked: 0, sent: 0 }); });
+test('anyone may call the schedule, because it only does due work', async () => { assert.deepEqual(await (await run()).json(), { checked: 0, sent: 0, asked: 0 }); });

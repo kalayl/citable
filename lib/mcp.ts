@@ -39,6 +39,7 @@ export interface McpBackend {
   questions(input: { you: string; them?: string; questions: string[] }): Promise<QuestionsResult>;
   release(input: { live?: string; preview?: string; robots?: string }): Promise<ReleaseResult>;
   watch(site: string, frequency: Frequency, email?: string): Promise<{ link: string; domain: string; email: string | null }>;
+  track(link: string, input: { name: string; rivals?: string[]; questions: string[] }): Promise<boolean>;
   watched(link: string): Promise<WatchView | null>;
   addresses(items: { token: string; address: string }[]): Promise<Record<string, AddressAnswer>>;
 }
@@ -92,13 +93,14 @@ Start with check_website. Work through the fixes in order. If a fix says to ask 
 - compare_answers: the same for up to 20 questions, beside a rival. Use it to find what a site should write next.
 - check_visits: which AI crawler visits in a server log were real, and what the server gave them. This is the only proof of what happens to the real crawlers.
 - check_release: compare a preview, or a new robots.txt, with the live site before it goes out.
+- track_ai_mentions: ask AI models a watched site's customer questions every week and record who they name. watch_status reads the results.
 - watch_site: keep checking a site and email the owner when something breaks. Ask before using it, because it sets up a repeating check. watch_status reads the result.
 Before publishing a change, test it with test_robots_txt or test_page. After publishing, call check_website with fresh set to true.
 Blocking AI training crawlers is a separate choice and never a fault. Optional items are not faults.
-LLMScore reads the site, not AI answers, so never present a clean result as proof that AI mentions or recommends the site. There is no score.`;
+Apart from track_ai_mentions, LLMScore reads the site, not AI answers, so never present a clean result as proof that AI mentions or recommends the site. There is no score.`;
 
 export function createMcpServer(backend: McpBackend): McpServer {
-  const server = new McpServer({ name: "llmscore", title: "LLMScore", version: "1.5.0", websiteUrl: SITE_URL }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: "llmscore", title: "LLMScore", version: "1.6.0", websiteUrl: SITE_URL }, { instructions: INSTRUCTIONS });
   const address = z.string().min(1).max(2048);
   const looks = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true };
   const local = { ...looks, openWorldHint: false };
@@ -269,6 +271,15 @@ export function createMcpServer(backend: McpBackend): McpServer {
       return reply([`# Watching ${made.domain}, ${frequency}`, "", `Private page: ${made.link}`, mail, "", "The first check is running now. Call watch_status with the link in a minute to see it. Anyone with the link can see and change this watch."].join("\n"), { domain: made.domain, frequency, link: made.link, email: made.email });
     }));
 
+  server.registerTool("track_ai_mentions", { title: "Track whether AI mentions a site", annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    description: "Every week, ask a ChatGPT model and Perplexity, both searching the web, up to 5 questions a customer would ask, and record whether they name the site, link to it, or name its rivals. Needs a watched site's private link, and the person must have confirmed an email address for alerts on it, because each question costs LLMScore money. Only use this when the person asks. Agree the questions with them, and never put their own name in one. Read the results with watch_status a few minutes later.",
+    inputSchema: { link: z.string().min(1).max(500).describe("The private link, such as https://llmscore.io/watch#..."), name: z.string().min(2).max(60).describe("The name customers use for the business or product"), questions: z.array(z.string().min(8).max(200)).min(1).max(5).describe("Questions to ask, in a customer's words, without the business's name"), rivals: z.array(z.string().min(2).max(60)).max(3).optional().describe("Names of rivals to look for in the same answers") } },
+    safely(async ({ link, name, questions, rivals }: { link: string; name: string; questions: string[]; rivals?: string[] }) => {
+      await admit();
+      if (!await telling(() => backend.track(link, { name, questions, rivals }))) throw new ToolProblem("That private link doesn't open a watched site. Check it was copied in full.");
+      return reply(`Asking ${within(count(questions.length, "question"))} every week and looking for ${name}. The first answers take a few minutes. Read them with watch_status.`, { tracking: true, name, questions, rivals: rivals ?? [] });
+    }));
+
   server.registerTool("watch_status", { title: "See what changed on a watched site", annotations: looks,
     description: "Read a site watched with LLMScore: the latest result, what broke or got better since, the real AI visits if they are connected, and when the next check is. Needs the private link from watch_site or from the person.",
     inputSchema: { link: z.string().min(1).max(500).describe("The private link, such as https://llmscore.io/watch#...") } },
@@ -279,8 +290,9 @@ export function createMcpServer(backend: McpBackend): McpServer {
       return reply([`# ${view.domain}: ${view.problem ?? view.headline ?? "the first check is still running"}`, "", view.lastRun ? `Checked ${view.lastRun}, ${view.frequency}. Next check ${view.nextRun}.` : "No result yet. Try again in a minute.", "", "## What changed", "",
         ...(view.events.length ? view.events.flatMap(e => e.changes.map(c => `- ${e.at.slice(0, 10)}, ${c.kind}: ${c.text}${c.pages.length ? ` (${c.pages.join(", ")})` : ""}`)) : ["Nothing since watching started."]), "",
         ...(view.visits.lastHeard ? ["## Real AI visits, last 30 days", "", ...(view.visits.visitors.length ? view.visits.visitors.map(v => `- ${v.label}: ${v.real} real${v.refused ? `, ${v.refused} refused` : ""}${v.failed ? `, ${v.failed} server errors` : ""}${v.otherName ? `. ${v.otherName} more used its name from an address its company doesn't list` : ""}. Last seen ${v.last}.${v.refusedPages.length ? ` Refused at: ${v.refusedPages.join(", ")}` : ""}`) : ["Connected, but no AI crawler has visited yet."]), ""] : [`Real AI visits aren't connected. To count them, the site's host or server can send its log lines to ${view.visitsAddress} (only the owner should set this up).`, ""]),
+        ...(view.mentions ? [`## AI mentions of ${view.mentions.name}`, "", ...(view.mentions.note ? [view.mentions.note] : !view.mentions.answers ? ["Still asking. Try again in a few minutes."] : [`Named in ${view.mentions.named} of ${view.mentions.answers} answers on ${view.mentions.asked}.`, ...view.mentions.rows.map(r => `- ${r.question} ${Object.entries(r.told).map(([e, a]) => `${e}: ${a!.named ? "named" : "not named"}${a!.linked ? ", linked" : ""}`).join("; ")}`), ...(view.mentions.others.length ? [`Rivals: ${view.mentions.others.map(o => `${o.name} in ${o.named}`).join(", ")}.`] : []), `Sites used most: ${view.mentions.sites.map(s => `${s.domain} (${s.answers})`).join(", ") || "none"}.`, "These are the companies' AI models with web search on, not their apps, and answers vary from day to day."]), ""] : []),
         `Alerts by email: ${view.emailConfirmed ? "on" : view.email ? "waiting for the person to confirm" : "off"}.`].join("\n"),
-        { domain: view.domain, status: view.status, headline: view.headline, frequency: view.frequency, lastRun: view.lastRun, nextRun: view.nextRun, problem: view.problem, thingsToFix: view.fixes, events: view.events, visits: view.visits, visitsAddress: view.visitsAddress, emailAlerts: view.emailConfirmed });
+        { domain: view.domain, status: view.status, headline: view.headline, frequency: view.frequency, lastRun: view.lastRun, nextRun: view.nextRun, problem: view.problem, thingsToFix: view.fixes, events: view.events, visits: view.visits, mentions: view.mentions, visitsAddress: view.visitsAddress, emailAlerts: view.emailConfirmed });
     }));
 
   server.registerTool("check_details", { title: "Explain one check", annotations: looks,

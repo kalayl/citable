@@ -18,6 +18,7 @@ export default function PrivacyPage() {
       <li><Icon name="again" size={28} /><div><h2>If you watch a site</h2>
         <p>We keep the website address, its recent results and what changed. If you want alerts, we also keep your email address. We use it only for those alerts, and only after you confirm it. Every alert has a link to stop them.</p>
         <p>If you connect your visits, your host sends us its log. We look only at visits that use an AI crawler&apos;s name and check their addresses. We keep daily counts and refused page addresses for 90 days, never visitors&apos; addresses.</p>
+        <p>If you ask us to track AI mentions, your questions go to OpenAI and Perplexity, through Vercel. We keep the questions, short extracts from the answers and the sites they used for six months. We don&apos;t send who you are. We store a scrambled form of your email address, to limit how many sites one person can track.</p>
         <p>Anyone with your private link can open that page. Your browser remembers it on this device. Deleting the watched site removes all of it. We delete it ourselves after 60 days if there&apos;s no confirmed email and nobody opens the page.</p></div></li>
       <li><Icon name="user" size={28} /><div><h2>If you sign in</h2>
         <p>We get your name, email address and picture from GitHub or Google. A cookie keeps you signed in. We no longer save the sign-in keys they issue.</p>
@@ -27,7 +28,7 @@ export default function PrivacyPage() {
         <p>We count visits and actions, such as starting a check, under a random number kept in your browser. The websites you check are left out, and we keep the counts for up to a year. You can turn this off at the bottom of any page.</p></div></li>
       <li><Icon name="shield" size={28} /><div><h2>Who else handles it</h2>
         <p>Vercel hosts the site in the United States and keeps short-term technical logs. A database company stores what&apos;s described above. GitHub or Google handles sign-in if you choose it. Resend delivers alerts and handles email to our support address.</p>
-        <p>If you compare answers to customer questions, those questions and short passages from the websites go to OpenAI, through Vercel, to be judged. We don&apos;t send who you are, and we don&apos;t keep the questions. Nothing else goes to an AI service.</p></div></li>
+        <p>If you compare answers to customer questions, those questions and short passages from the websites go to OpenAI, through Vercel, to be judged. We don&apos;t send who you are, and we don&apos;t keep the questions.</p></div></li>
       <li><Icon name="mention" size={28} /><div><h2>Your choices</h2>
         <p>Write to {mail} to get a copy of your data, correct it, or have it or your account deleted. If you&apos;re in the UK and unhappy with our answer, you can complain to the <a href="https://ico.org.uk/make-a-complaint/">Information Commissioner&apos;s Office</a>.</p></div></li>
     </ul>

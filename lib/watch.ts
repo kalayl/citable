@@ -6,6 +6,8 @@ import { pinnedFetch } from "./http";
 import { letter, sendMail, type Send } from "./email";
 import { OPERATOR, SITE_URL } from "./page-metadata";
 import type { Report } from "./report";
+import { viewMentions, type Mentions } from "./mentions";
+import { WatchProblem } from "./watch-problem";
 import { trackedVisits, type Tracked } from "./visit-tracking";
 import { query, type Row } from "./store";
 import { addressHash, makeToken, newId } from "./watch-token";
@@ -13,7 +15,7 @@ import { changes, snapshot, type Change, type Snapshot } from "./watch-changes";
 import { toReport } from "./verdict";
 
 export type Frequency = "daily" | "weekly";
-export class WatchProblem extends Error { constructor(message: string, public status = 400) { super(message); } }
+export { WatchProblem };
 const DAY = 86_400_000, HOUR = 3_600_000;
 const EVERY: Record<Frequency, number> = { daily: DAY, weekly: 7 * DAY };
 const MAX_WATCHES = 3000, MAX_PER_SITE = 25, MAX_LETTERS_A_DAY = 500, KEEP_CHECKS = 60;
@@ -38,18 +40,18 @@ export async function createWatch(site: string, frequency: Frequency): Promise<{
 export interface WatchView {
   domain: string; frequency: Frequency; email: string | null; emailConfirmed: boolean; status: string | null; headline: string | null; fixes: number;
   lastRun: string | null; nextRun: string; problem: string | null; since: string;
-  /** Where a host can send visits. It can add to this page but not open it. */ visitsAddress: string; visits: Tracked;
+  /** Where a host can send visits. It can add to this page but not open it. */ visitsAddress: string; visits: Tracked; mentions: Mentions | null;
   checks: { at: string; status: string; headline: string }[]; events: { at: string; changes: Change[]; urgent: boolean; emailed: boolean }[];
 }
 const iso = (value: unknown) => value ? new Date(value as string).toISOString() : null;
 export async function viewWatch(id: string): Promise<WatchView | null> {
   const [row] = await query("UPDATE watches SET seen_at = now() WHERE id = $1 RETURNING *", [id]);
   if (!row) return null;
-  const [visits, checks, events] = await Promise.all([trackedVisits(id, iso(row.visits_at)), query("SELECT at, status, headline FROM watch_checks WHERE watch_id = $1 ORDER BY at DESC LIMIT 30", [id]),
+  const [visits, mentions, checks, events] = await Promise.all([trackedVisits(id, iso(row.visits_at)), viewMentions(id, row.domain, row.mentions, iso(row.ask_at), row.ask_note), query("SELECT at, status, headline FROM watch_checks WHERE watch_id = $1 ORDER BY at DESC LIMIT 30", [id]),
     query("SELECT at, changes, urgent, emailed_at FROM watch_events WHERE watch_id = $1 ORDER BY at DESC LIMIT 20", [id])]);
   const state = row.state as Snapshot | null;
   return { domain: row.domain, frequency: row.frequency, email: row.email, emailConfirmed: !!row.email_confirmed_at, status: state?.status ?? null, headline: state?.headline ?? null, fixes: state?.fixes.length ?? 0,
-    lastRun: iso(row.last_run_at), nextRun: iso(row.next_run_at)!, problem: row.last_error, since: iso(row.created_at)!, visits, visitsAddress: `${SITE_URL}/api/visits/in?key=${makeToken(id, "visits")}`,
+    lastRun: iso(row.last_run_at), nextRun: iso(row.next_run_at)!, problem: row.last_error, since: iso(row.created_at)!, visits, mentions, visitsAddress: `${SITE_URL}/api/visits/in?key=${makeToken(id, "visits")}`,
     checks: checks.map(c => ({ at: iso(c.at)!, status: c.status, headline: c.headline })), events: events.map(e => ({ at: iso(e.at)!, changes: e.changes, urgent: e.urgent, emailed: !!e.emailed_at })) };
 }
 export async function setFrequency(id: string, frequency: Frequency) {
